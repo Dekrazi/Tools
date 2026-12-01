@@ -1,3 +1,5 @@
+[Releases](https://github.com/Dekrazi/Tools/releases)
+
 # Tools
 
 A single-file **Windows technician toolbox**: 203 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a one-screen console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
