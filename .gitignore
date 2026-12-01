@@ -1,0 +1,7 @@
+# build output
+*.exe
+*.pdb
+*.zip
+bin/
+obj/
+Thumbs.db

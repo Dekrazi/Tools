@@ -9,7 +9,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("5.9.0.0")]
+[assembly: AssemblyVersion("6.0.0.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -82,6 +82,7 @@ namespace RepairToolkit
         ExecutionPanel execution;
         WorkspacePage catalogTab, consoleTab;
         ContextMenuStrip menuQuick;
+        readonly HashSet<string> collapsedGroups = new HashSet<string> { "Reference" };   // Knowledge Base starts collapsed
         readonly Dictionary<string, Entry> entryByTitle = new Dictionary<string, Entry>();
         readonly List<LinkSpan> links = new List<LinkSpan>();
 
@@ -157,6 +158,7 @@ namespace RepairToolkit
             };
             Shown += (s, e) =>
             {
+                FitStatusBar();
                 FitToScreen();
                 try
                 {
@@ -263,6 +265,13 @@ namespace RepairToolkit
             b.BackColor = active ? Skin.AccentBg : Skin.Panel;
         }
 
+        // The status-bar texts are longer in Polish: size the two right-hand labels to their real text.
+        void FitStatusBar()
+        {
+            lblAdmin.Width = TextRenderer.MeasureText(lblAdmin.Text, lblAdmin.Font).Width + lblAdmin.Padding.Horizontal + 30;
+            linkAdmin.Width = linkAdmin.Visible ? TextRenderer.MeasureText(linkAdmin.Text, linkAdmin.Font).Width + 40 : 0;
+        }
+
         Control BuildStatusBar()
         {
             var p = new Panel { Dock = DockStyle.Fill, BackColor = surface, Margin = Padding.Empty };
@@ -334,12 +343,38 @@ namespace RepairToolkit
                 b.X = isGroup ? 14 : 26;
                 b.Width -= b.X;
                 using (var font = new Font("Segoe UI", isGroup ? 9f : 10f, isGroup ? FontStyle.Bold : FontStyle.Regular))
-                    TextRenderer.DrawText(e.Graphics, e.Node.Text, font, b, sel ? accent : (isGroup ? Skin.Accent : text),
+                    TextRenderer.DrawText(e.Graphics, (isGroup ? (e.Node.IsExpanded ? "\u25BE  " : "\u25B8  ") : "") + e.Node.Text, font, b, sel ? accent : (isGroup ? Skin.Accent : text),
                         TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
             };
             nav.AfterSelect += (s, e) => { if (!updating && e.Node != null && e.Node.Tag is Category) ShowCategory((Category)e.Node.Tag); };
-            // Clicking a group header (not a category) selects nothing, so keep the previous category selected.
-            nav.BeforeSelect += (s, e) => { if (!updating && e.Node != null && !(e.Node.Tag is Category)) e.Cancel = true; };
+            // A group header is never selected; clicking it expands or collapses the group, and the arrow keys skip over it.
+            nav.BeforeSelect += (s, e) =>
+            {
+                if (updating || e.Node == null || e.Node.Tag is Category) return;
+                e.Cancel = true;
+                if (e.Action == TreeViewAction.ByKeyboard)
+                {
+                    TreeNode cur = nav.SelectedNode;
+                    bool down = cur == null || e.Node.Bounds.Y > cur.Bounds.Y;
+                    TreeNode t = down ? e.Node.NextVisibleNode : e.Node.PrevVisibleNode;
+                    while (t != null && !(t.Tag is Category)) t = down ? t.NextVisibleNode : t.PrevVisibleNode;
+                    if (t != null) { TreeNode go = t; BeginInvoke(new Action(() => nav.SelectedNode = go)); }
+                }
+            };
+            nav.NodeMouseClick += (s, e) => { if (e.Button == MouseButtons.Left && !(e.Node.Tag is Category)) ToggleGroup(e.Node); };
+        }
+
+        void ToggleGroup(TreeNode g)
+        {
+            bool wasUpdating = updating;
+            updating = true;   // collapsing a group that holds the selected category moves the selection; do not react to it
+            try
+            {
+                if (g.IsExpanded) { g.Collapse(); collapsedGroups.Add(g.Name); }
+                else { g.Expand(); collapsedGroups.Remove(g.Name); }
+            }
+            finally { updating = wasUpdating; }
+            nav.Invalidate();
         }
 
         string Query { get { return search.Text.Trim(); } }
@@ -374,6 +409,7 @@ namespace RepairToolkit
                 if (results.Entries.Count > 0)
                 {
                     var rg = nav.Nodes.Add(GroupLabel("Search"));
+                    rg.Name = "Search";
                     resultsNode = rg.Nodes.Add(results.Name + "  (" + results.Entries.Count + ")");
                     resultsNode.Tag = results;
                 }
@@ -383,6 +419,7 @@ namespace RepairToolkit
                 var members = group.Where(c => CategoryMatches(c, q)).ToList();
                 if (members.Count == 0) continue;
                 var groupNode = nav.Nodes.Add(GroupLabel(group.Key));
+                groupNode.Name = group.Key;
                 foreach (var c in members)
                 {
                     bool catMatch = Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl, q);
@@ -394,6 +431,8 @@ namespace RepairToolkit
                 }
             }
             nav.ExpandAll();
+            TreeNode keep = resultsNode ?? chosen ?? first;
+            foreach (TreeNode g0 in nav.Nodes) if (collapsedGroups.Contains(g0.Name) && (keep == null || keep.Parent != g0)) g0.Collapse();
             nav.EndUpdate();
             updating = false;
             nav.SelectedNode = resultsNode ?? chosen ?? first;

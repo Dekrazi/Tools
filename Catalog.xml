@@ -4,722 +4,94 @@
     <command title="PC overview (one screen)" titlePl="Przegląd komputera (jeden ekran)" risk="safe" shell="PowerShell" admin="false" quick="ps">
       <description>Computer, user, domain, Windows, uptime, CPU, RAM, free space on the system drive, IP address, whether the app runs as administrator, pending restart and battery.</description>
       <descriptionPl>Komputer, użytkownik, domena, Windows, czas pracy, procesor, RAM, wolne miejsce na dysku systemowym, adres IP, czy aplikacja działa jako administrator, oczekujący restart i bateria.</descriptionPl>
-      <code>$os = Get-CimInstance Win32_OperatingSystem
+      <code>function Show([string]$en, [string]$pl, $Text) { "{0,-28} {1}" -f (Tr $en $pl), $Text }
+function YN($b) { if ($b) { Tr 'yes' 'tak' } else { Tr 'no' 'nie' } }
+$os = Get-CimInstance Win32_OperatingSystem
 $cs = Get-CimInstance Win32_ComputerSystem
 $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
-function Show([string]$Label, $Text) { "{0,-24} {1}" -f $Label, $Text }
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $up = (Get-Date) - $os.LastBootUpTime
 $drive = Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':'))
 $ip = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } | Select-Object -First 1).IPv4Address.IPAddress
 $rb = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')
 $bat = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1
-Show 'Computer' $cs.Name
-Show 'Signed-in user' ([Security.Principal.WindowsIdentity]::GetCurrent().Name)
-if ($cs.PartOfDomain) { Show 'Domain' $cs.Domain } else { Show 'Workgroup' $cs.Workgroup }
-Show 'Windows' ($os.Caption + ' ' + $os.Version + ' (build ' + $os.BuildNumber + ')')
-Show 'Installed on' ($os.InstallDate.ToString('yyyy-MM-dd'))
-Show 'Uptime' ('{0} days {1} h {2} min' -f $up.Days, $up.Hours, $up.Minutes)
-Show 'CPU' $cpu.Name
-Show 'RAM' ('{0} GB total, {1} GB free' -f [math]::Round($os.TotalVisibleMemorySize / 1MB, 1), [math]::Round($os.FreePhysicalMemory / 1MB, 1))
-Show 'System drive' ('{0} GB free of {1} GB' -f [math]::Round($drive.Free / 1GB, 1), [math]::Round(($drive.Used + $drive.Free) / 1GB, 1))
-Show 'IP address' $ip
-Show 'Running as administrator' $admin
-Show 'Restart pending' $rb
-if ($bat) { Show 'Battery' ([string]$bat.EstimatedChargeRemaining + '%') } else { Show 'Battery' 'none (desktop)' }</code>
+Show 'Computer' 'Komputer' $cs.Name
+Show 'Signed-in user' 'Zalogowany użytkownik' ([Security.Principal.WindowsIdentity]::GetCurrent().Name)
+if ($cs.PartOfDomain) { Show 'Domain' 'Domena' $cs.Domain } else { Show 'Workgroup' 'Grupa robocza' $cs.Workgroup }
+Show 'Windows' 'Windows' ($os.Caption + ' ' + $os.Version + ' (build ' + $os.BuildNumber + ')')
+Show 'Installed on' 'Zainstalowano' ($os.InstallDate.ToString('yyyy-MM-dd'))
+Show 'Uptime' 'Czas pracy' (Tr ('{0} days {1} h {2} min' -f $up.Days, $up.Hours, $up.Minutes) ('{0} dni {1} godz. {2} min' -f $up.Days, $up.Hours, $up.Minutes))
+Show 'CPU' 'Procesor' $cpu.Name
+Show 'RAM' 'RAM' (Tr ('{0} GB total, {1} GB free' -f [math]::Round($os.TotalVisibleMemorySize / 1MB, 1), [math]::Round($os.FreePhysicalMemory / 1MB, 1)) ('{0} GB razem, {1} GB wolne' -f [math]::Round($os.TotalVisibleMemorySize / 1MB, 1), [math]::Round($os.FreePhysicalMemory / 1MB, 1)))
+Show 'System drive' 'Dysk systemowy' (Tr ('{0} GB free of {1} GB' -f [math]::Round($drive.Free / 1GB, 1), [math]::Round(($drive.Used + $drive.Free) / 1GB, 1)) ('{0} GB wolne z {1} GB' -f [math]::Round($drive.Free / 1GB, 1), [math]::Round(($drive.Used + $drive.Free) / 1GB, 1)))
+Show 'IP address' 'Adres IP' $ip
+Show 'Running as administrator' 'Działa jako administrator' (YN $admin)
+Show 'Restart pending' 'Oczekuje restart' (YN $rb)
+if ($bat) { Show 'Battery' 'Bateria' ([string]$bat.EstimatedChargeRemaining + '%') } else { Show 'Battery' 'Bateria' (Tr 'none (desktop)' 'brak (komputer stacjonarny)') }</code>
     </command>
-  </category>
-  <category id="workstation" group="Setup" title="Workstation Setup" titlePl="Przygotowanie stanowiska" description="Prepare every new PC the same way. Run the numbered steps in order; Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates)." descriptionPl="Przygotuj każdy nowy komputer tak samo. Uruchamiaj ponumerowane kroki po kolei; Przywróć cofa zapisane ustawienia. Ustawienia są zapisywane do pliku kopii za pierwszym razem (to jedyne pliki tej sekcji).">
-    <command title="Preview setup (no changes)" titlePl="Podgląd przygotowania (bez zmian)" risk="safe" shell="PowerShell" admin="false">
-      <description>Lists what the steps would do and the current state of each setting. Changes nothing and writes no file; works without administrator rights.</description>
-      <descriptionPl>Wypisuje, co zrobią kroki, i bieżący stan każdego ustawienia. Niczego nie zmienia i nie zapisuje plików; działa bez uprawnień administratora.</descriptionPl>
-      <code>"PREVIEW - nothing is changed and no file is written."
-""
-"Step 1 - machine settings (admin):"
-"  - Search and Widgets taskbar policies (Pro or higher)"
-"  - High Performance power plan, named for the Windows language (created and tuned if missing)"
-"    display off: 15 min on AC / 10 min on battery; sleep: never on AC / after 1 hour on battery"
-"  - System Protection on, up to 5% disk space for restore points"
-"  - Startup and Recovery: no automatic restart, write an event to the system log"
-"  - 'Change brightness based on content' off (where the display supports it)"
-"  - Network discovery and File and printer sharing on (Domain and Private profiles)"
-"Step 2 - user settings (signed-in user):"
-"  - Dark mode, built-in wallpaper, File Explorer opens to This PC with Compact view"
-"  - Taskbar Search, Widgets, Task View hidden; Start menu: no recent items, All apps as a list; Explorer restarts"
-"Step 3 - Windows Update window: Microsoft products, latest updates and optional-updates options on, then Check for updates"
-"Step 4 - Optional updates page: select everything and click Download &amp; install (run after the check finishes)"
-"Step 5 - browser searches: chrome, Adobe Reader, the graphics driver for the detected GPU, 7-Zip"
-"Step 6 - Installed apps page"
-""
-"Current state of this PC:"
-function Show([string]$Label, $Text) { "  {0,-38} {1}" -f $Label, $Text }
-$os = Get-CimInstance Win32_OperatingSystem
-Show 'Windows' ($os.Caption + ' (build ' + $os.BuildNumber + ')')
-if ([int]$os.BuildNumber -lt 22000 -or $os.ProductType -ne 1) { Show 'Supported by this setup' 'NO - Windows 11 client editions only' } else { Show 'Supported by this setup' 'yes' }
-Show 'Domain joined' ((Get-CimInstance Win32_ComputerSystem).PartOfDomain)
-$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$active = [string](Get-CimInstance Win32_ComputerSystem).UserName
-Show 'This run / signed-in user' ($me + ' / ' + $active)
-if ($active -and $me -ne $active) { Show 'Per-user steps' 'WOULD BE REFUSED (different account)' } else { Show 'Per-user steps' 'would run for this user' }
-$pz = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue
-$ex = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -ErrorAction SilentlyContinue
-$se = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -ErrorAction SilentlyContinue
-$st = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start' -ErrorAction SilentlyContinue
-if ($pz.AppsUseLightTheme -eq 0) { Show 'Apps theme' 'dark' } else { Show 'Apps theme' 'light / not set' }
-if ($ex.LaunchTo -eq 1) { Show 'File Explorer opens to' 'This PC' } else { Show 'File Explorer opens to' 'not This PC' }
-if ($ex.UseCompactMode -eq 1) { Show 'Explorer Compact view' 'on' } else { Show 'Explorer Compact view' 'off' }
-if ($se.SearchboxTaskbarMode -eq 0) { Show 'Taskbar Search' 'hidden' } else { Show 'Taskbar Search' 'shown' }
-if ($ex.TaskbarDa -eq 0) { Show 'Taskbar Widgets' 'hidden' } else { Show 'Taskbar Widgets' 'shown / not set' }
-if ($ex.ShowTaskViewButton -eq 0) { Show 'Taskbar Task View' 'hidden' } else { Show 'Taskbar Task View' 'shown / not set' }
-if ($ex.Start_TrackDocs -eq 0) { Show 'Start: recent items' 'hidden' } else { Show 'Start: recent items' 'shown / not set' }
-if ($st.ShowRecentList -eq 0) { Show 'Start: recently added apps' 'hidden' } else { Show 'Start: recently added apps' 'shown / not set' }
-$modes = @{0 = 'category'; 1 = 'grid'; 2 = 'list'}
-if ($null -ne $st.AllAppsViewMode) { Show 'Start: All apps view' $modes[[int]$st.AllAppsViewMode] } else { Show 'Start: All apps view' 'not set (default)' }
-function Get-PowerValue([string]$Sub, [string]$Setting, [bool]$Ac) {
-  $out = powercfg /query SCHEME_CURRENT $Sub $Setting 2&gt;&amp;1 | Out-String
-  $m = [regex]::Matches($out, '0x[0-9a-fA-F]{8}')
-  if ($m.Count -ge 2) {
-    $i = $m.Count - 1; if ($Ac) { $i = $m.Count - 2 }
-    return [int64][Convert]::ToInt64($m[$i].Value.Substring(2), 16)
-  }
-  return $null
-}
-function Get-ActiveScheme {
-  $out = powercfg /getactivescheme 2&gt;&amp;1 | Out-String
-  $g = [regex]::Match($out, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
-  if ($g) { return $g }
-  return $null
-}
-Show 'Active power plan GUID' (Get-ActiveScheme)
-foreach ($row in @(@('Display off after, AC (min)', 'SUB_VIDEO', 'VIDEOIDLE', $true), @('Display off after, battery (min)', 'SUB_VIDEO', 'VIDEOIDLE', $false), @('Sleep after, AC (min, 0 = never)', 'SUB_SLEEP', 'STANDBYIDLE', $true), @('Sleep after, battery (min)', 'SUB_SLEEP', 'STANDBYIDLE', $false))) {
-  $v = Get-PowerValue $row[1] $row[2] $row[3]
-  if ($null -ne $v) { Show $row[0] ([string][math]::Round($v / 60)) }
-}
-$cc = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' -ErrorAction SilentlyContinue
-Show 'Automatic restart after a crash (1 = on)' $cc.AutoReboot
-Show 'Write crash event to system log (1 = on)' $cc.LogEvent
-Show 'Brightness based on content (0 = off)' (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -ErrorAction SilentlyContinue).CABCOption
-$mu = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings' -ErrorAction SilentlyContinue
-Show 'Microsoft Update (other products)' $mu.AllowMUUpdateService
-Show 'Latest updates as soon as available' $mu.IsContinuousInnovationOptedIn
-Show 'Saved user backup' (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup\user.json'))
-Show 'Saved machine backup' (Test-Path -LiteralPath (Join-Path $env:ProgramData 'ToolsSetupBackup\machine.json'))</code>
-    </command>
-    <command title="1. Machine settings (admin)" titlePl="1. Ustawienia komputera (admin)" risk="caution" shell="PowerShell (admin)" admin="true">
-      <description>Search / Widgets policies; High Performance plan (named for the Windows language; display 15 min AC / 10 min battery, sleep never AC / 1 h battery); System Protection on with 5% disk space; no automatic restart after a crash and the event logged; brightness-by-content off; Network discovery and File and printer sharing on. Saves a backup first.</description>
-      <descriptionPl>Zasady Search / Widgets; plan Wysoka wydajność (nazwa zależna od języka Windows; ekran 15 min zasilanie / 10 min bateria, uśpienie nigdy zasilanie / 1 h bateria); Ochrona systemu włączona z 5% miejsca; brak automatycznego restartu po awarii i zapis zdarzenia; wyłączona zmiana jasności według zawartości; włączone Odnajdowanie sieci i Udostępnianie plików i drukarek. Najpierw zapisuje kopię.</descriptionPl>
-      <code>$os = Get-CimInstance Win32_OperatingSystem
+    <command title="Hardware inventory (what this PC has)" titlePl="Wykaz sprzętu (z czego składa się komputer)" risk="safe" shell="PowerShell" admin="false" quick="ps">
+      <description>Lists every component in one place: computer, motherboard and BIOS, processor, each RAM module, graphics, disks and volumes, network adapters, displays, audio, battery, Bluetooth and camera.</description>
+      <descriptionPl>Wypisuje wszystkie podzespoły w jednym miejscu: komputer, płyta główna i BIOS, procesor, każda kość RAM, grafika, dyski i woluminy, karty sieciowe, monitory, dźwięk, bateria, Bluetooth i kamera.</descriptionPl>
+      <code>function Show([string]$en, [string]$pl, $Text) { "  {0,-24} {1}" -f (Tr $en $pl), $Text }
+function Head([string]$en, [string]$pl) { ""; "==== " + (Tr $en $pl) + " ====" }
 $cs = Get-CimInstance Win32_ComputerSystem
-if ([int]$os.BuildNumber -lt 22000 -or $os.ProductType -ne 1) {
-  "Stopped: this setup is for Windows 11 client editions (found: " + $os.Caption + ")."
-  $global:LASTEXITCODE = 1
-} else {
-  $isPro = $os.Caption -match 'Pro|Enterprise|Education|IoT'
-  $domain = [bool]$cs.PartOfDomain
-  $errors = New-Object System.Collections.Generic.List[string]
-  $warn = New-Object System.Collections.Generic.List[string]
-  $dir = Join-Path $env:ProgramData 'ToolsSetupBackup'
-  $file = Join-Path $dir 'machine.json'
-  New-Item -ItemType Directory -Path $dir -Force | Out-Null
-function Get-RegSnap([string]$Path, [string]$Name) {
-  $exists = $false; $value = $null; $kind = $null
-  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
-  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+$bb = Get-CimInstance Win32_BaseBoard
+$bios = Get-CimInstance Win32_BIOS
+$enc = Get-CimInstance Win32_SystemEnclosure | Select-Object -First 1
+$chassis = @{1='Other';2='Unknown';3='Desktop';4='Low profile desktop';6='Mini tower';7='Tower';8='Portable';9='Laptop';10='Notebook';11='Handheld';13='All in one';14='Sub notebook';23='Rack mount';30='Tablet';31='Convertible';32='Detachable';35='Mini PC';36='Stick PC'}
+Head 'COMPUTER' 'KOMPUTER'
+Show 'Manufacturer' 'Producent' $cs.Manufacturer
+Show 'Model' 'Model' $cs.Model
+Show 'Chassis' 'Obudowa' (($enc.ChassisTypes | ForEach-Object { $chassis[[int]$_] }) -join ', ')
+Head 'MOTHERBOARD AND BIOS' 'PŁYTA GŁÓWNA I BIOS'
+Show 'Manufacturer' 'Producent' $bb.Manufacturer
+Show 'Model' 'Model' $bb.Product
+Show 'BIOS' 'BIOS' ($bios.SMBIOSBIOSVersion + ' (' + $bios.Manufacturer + ')')
+Head 'PROCESSOR' 'PROCESOR'
+foreach ($c in @(Get-CimInstance Win32_Processor)) {
+  Show 'Name' 'Nazwa' $c.Name
+  Show 'Socket' 'Gniazdo' $c.SocketDesignation
+  Show 'Cores / threads' 'Rdzenie / wątki' ([string]$c.NumberOfCores + ' / ' + [string]$c.NumberOfLogicalProcessors)
+  Show 'Max clock' 'Maks. taktowanie' ([string]$c.MaxClockSpeed + ' MHz')
 }
-function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
-  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
-  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+Head 'MEMORY (RAM)' 'PAMIĘĆ (RAM)'
+$types = @{18='DDR';19='DDR2';24='DDR3';26='DDR4';30='LPDDR4';34='DDR5';35='LPDDR5'}
+$arr = Get-CimInstance Win32_PhysicalMemoryArray -ErrorAction SilentlyContinue | Select-Object -First 1
+$mods = @(Get-CimInstance Win32_PhysicalMemory -ErrorAction SilentlyContinue)
+$total = [math]::Round((($mods | Measure-Object Capacity -Sum).Sum) / 1GB, 1)
+if ($arr) { Show 'Installed / slots' 'Zainstalowano / sloty' (Tr "$total GB in $($mods.Count) of $($arr.MemoryDevices) slots" "$total GB w $($mods.Count) z $($arr.MemoryDevices) slotów") } else { Show 'Installed' 'Zainstalowano' "$total GB" }
+foreach ($m in $mods) {
+  $speed = $m.ConfiguredClockSpeed; if (-not $speed) { $speed = $m.Speed }
+  Show ('Slot ' + $m.DeviceLocator) ('Slot ' + $m.DeviceLocator) ('{0} GB {1} {2} MT/s  {3} {4}' -f [math]::Round($m.Capacity / 1GB, 1), $types[[int]$m.SMBIOSMemoryType], $speed, $m.Manufacturer, ([string]$m.PartNumber).Trim())
 }
-function Restore-RegSnap($Item) {
-  if ($Item.Exists) {
-    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
-    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
-    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
-  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+Head 'GRAPHICS' 'GRAFIKA'
+$vram = @{}
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue | Where-Object { $_.'HardwareInformation.qwMemorySize' } | ForEach-Object { $vram[$_.DriverDesc] = [math]::Round($_.'HardwareInformation.qwMemorySize' / 1GB, 1) }
+foreach ($g in @(Get-CimInstance Win32_VideoController)) {
+  Show 'Name' 'Nazwa' $g.Name
+  if ($vram.ContainsKey($g.Name)) { Show 'Video memory' 'Pamięć wideo' ([string]$vram[$g.Name] + ' GB') } elseif ($g.AdapterRAM) { Show 'Video memory' 'Pamięć wideo' ([string][math]::Round($g.AdapterRAM / 1GB, 1) + ' GB') }
+  Show 'Driver' 'Sterownik' ($g.DriverVersion + ' (' + $g.DriverDate.ToString('yyyy-MM-dd') + ')')
 }
-function Step([string]$Name, [scriptblock]$Body) {
-  try {
-    $o = @(&amp; $Body)
-    "[ OK ] $Name"
-    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
-  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+Head 'STORAGE' 'DYSKI'
+foreach ($d in @(Get-PhysicalDisk -ErrorAction SilentlyContinue)) {
+  Show $d.FriendlyName $d.FriendlyName ('{0} {1}, {2} GB, {3}' -f $d.MediaType, $d.BusType, [math]::Round($d.Size / 1GB), $d.HealthStatus)
 }
-function Get-PowerValue([string]$Sub, [string]$Setting, [bool]$Ac) {
-  $out = powercfg /query SCHEME_CURRENT $Sub $Setting 2&gt;&amp;1 | Out-String
-  $m = [regex]::Matches($out, '0x[0-9a-fA-F]{8}')
-  if ($m.Count -ge 2) {
-    $i = $m.Count - 1; if ($Ac) { $i = $m.Count - 2 }
-    return [int64][Convert]::ToInt64($m[$i].Value.Substring(2), 16)
-  }
-  return $null
+foreach ($v in @(Get-Volume -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter })) {
+  Show ('Volume ' + $v.DriveLetter + ':') ('Wolumin ' + $v.DriveLetter + ':') (Tr ('{0}, {1} GB, {2} GB free  {3}' -f $v.FileSystem, [math]::Round($v.Size / 1GB), [math]::Round($v.SizeRemaining / 1GB), $v.FileSystemLabel) ('{0}, {1} GB, {2} GB wolne  {3}' -f $v.FileSystem, [math]::Round($v.Size / 1GB), [math]::Round($v.SizeRemaining / 1GB), $v.FileSystemLabel))
 }
-function Get-ActiveScheme {
-  $out = powercfg /getactivescheme 2&gt;&amp;1 | Out-String
-  $g = [regex]::Match($out, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
-  if ($g) { return $g }
-  return $null
-}
-  $fwGroups = @('@FirewallAPI.dll,-32752', '@FirewallAPI.dll,-28502')
-  $fwOff = @()
-  foreach ($g in $fwGroups) { $fwOff += @(Get-NetFirewallRule -Group $g -ErrorAction SilentlyContinue | Where-Object { "$($_.Profile)" -ne 'Public' -and "$($_.Enabled)" -ne 'True' } | ForEach-Object { $_.Name }) }
-  if ($domain) { $warn.Add('This PC is domain joined: Group Policy or MDM may override some of these settings.') }
-  "Saving the current machine settings (the first backup is kept)..."
-  if (-not (Test-Path -LiteralPath $file)) {
-    $specs = @(
-      @('HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search', 'ConfigureSearchOnTaskbarMode'),
-      @('HKLM:\SOFTWARE\Policies\Microsoft\Dsh', 'AllowNewsAndInterests'),
-      @('HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl', 'AutoReboot'),
-      @('HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl', 'LogEvent'),
-      @('HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers', 'CABCOption'),
-      @('HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'IsContinuousInnovationOptedIn'),
-      @('HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'AllowMUUpdateService'),
-      @('HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'AllowOptionalContent'))
-    $snap = foreach ($s in $specs) { Get-RegSnap $s[0] $s[1] }
-    $backup = [pscustomobject]@{ CreatedAt = (Get-Date).ToString('o'); Registry = @($snap); ActivePowerScheme = (Get-ActiveScheme)
-      MonitorTimeoutAC = (Get-PowerValue 'SUB_VIDEO' 'VIDEOIDLE' $true); MonitorTimeoutDC = (Get-PowerValue 'SUB_VIDEO' 'VIDEOIDLE' $false)
-      SleepTimeoutAC = (Get-PowerValue 'SUB_SLEEP' 'STANDBYIDLE' $true); SleepTimeoutDC = (Get-PowerValue 'SUB_SLEEP' 'STANDBYIDLE' $false); FirewallRules = @($fwOff) }
-    $backup | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $file -Encoding UTF8
-    "  saved: $file"
-  } else { "  a backup already exists, keeping the original: $file" }
-  ""
-  Step 'Search taskbar policy' {
-    if ($isPro -and [int]$os.BuildNumber -ge 26100) { Set-Dword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'ConfigureSearchOnTaskbarMode' 0 }
-    else { $warn.Add('Search policy skipped (needs Pro or higher and Windows 11 24H2 or later); the per-user setting is used instead.') }
-  }
-  Step 'Widgets policy' {
-    if ($isPro -and -not $domain) { Set-Dword 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests' 0 }
-    else { $warn.Add('Widgets policy skipped (Home edition or domain joined); the per-user setting is used instead.') }
-  }
-  Step 'High Performance power plan' {
-    $hp = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
-    $plans = powercfg /list 2&gt;&amp;1 | Out-String
-    if ($plans -notmatch [regex]::Escape($hp)) {
-      $dup = powercfg /duplicatescheme SCHEME_MIN 2&gt;&amp;1 | Out-String
-      $g = [regex]::Match($dup, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
-      if (-not $g) { throw 'could not create the High Performance plan' }
-      if ((Get-UICulture).TwoLetterISOLanguageName -eq 'pl') { $pn = 'Wysoka wydajność'; $pd = 'Preferuje wydajność, ale może zużywać więcej energii.' } else { $pn = 'High performance'; $pd = 'Favors performance, but may use more energy.' }
-      powercfg /changename $g $pn $pd | Out-Null
-      powercfg /setacvalueindex $g SUB_PROCESSOR PROCTHROTTLEMIN 100 | Out-Null
-      powercfg /setdcvalueindex $g SUB_PROCESSOR PROCTHROTTLEMIN 100 | Out-Null
-      powercfg /setacvalueindex $g SUB_PROCESSOR PROCTHROTTLEMAX 100 | Out-Null
-      powercfg /setdcvalueindex $g SUB_PROCESSOR PROCTHROTTLEMAX 100 | Out-Null
-      powercfg /setacvalueindex $g SUB_PROCESSOR SYSCOOLPOL 1 | Out-Null
-      powercfg /setdcvalueindex $g SUB_PROCESSOR SYSCOOLPOL 1 | Out-Null
-      powercfg /setacvalueindex $g SUB_DISK DISKIDLE 0 | Out-Null
-      powercfg /setdcvalueindex $g SUB_DISK DISKIDLE 0 | Out-Null
-      $hp = $g
-      "created the plan '$pn' (processor 100%, active cooling, disks never off)"
-    }
-    powercfg /setactive $hp | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'powercfg could not activate the plan' }
-  }
-  Step 'Display off: 15 min on AC, 10 min on battery' {
-    powercfg /change monitor-timeout-ac 15; if ($LASTEXITCODE -ne 0) { throw 'powercfg failed' }
-    powercfg /change monitor-timeout-dc 10; if ($LASTEXITCODE -ne 0) { throw 'powercfg failed' }
-  }
-  Step 'Sleep: never on AC, after 1 hour on battery' {
-    powercfg /change standby-timeout-ac 0; if ($LASTEXITCODE -ne 0) { throw 'powercfg failed' }
-    powercfg /change standby-timeout-dc 60; if ($LASTEXITCODE -ne 0) { throw 'powercfg failed' }
-  }
-  Step 'System Protection on, 5% disk space for restore points' {
-    $d = $env:SystemDrive
-    Enable-ComputerRestore -Drive ($d + '\') -ErrorAction Stop
-    vssadmin resize shadowstorage /for=$d /on=$d /maxsize=5% | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'vssadmin could not set the maximum usage' }
-  }
-  Step 'Startup and Recovery: no automatic restart, log the crash' {
-    Set-Dword 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' 'AutoReboot' 0
-    Set-Dword 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' 'LogEvent' 1
-  }
-  Step 'Change brightness based on content: off' {
-    if ([int]$os.BuildNumber -ge 22621) { Set-Dword 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' 'CABCOption' 0; "applies only where the display supports it" }
-    else { $warn.Add('Brightness-by-content option skipped (needs Windows 11 22H2 or later).') }
-  }
-  Step 'Network discovery and File and printer sharing' {
-    foreach ($g in $fwGroups) {
-      $rules = @(Get-NetFirewallRule -Group $g -ErrorAction SilentlyContinue | Where-Object { "$($_.Profile)" -ne 'Public' })
-      if ($rules.Count -eq 0) { $warn.Add('Firewall rule group ' + $g + ' was not found.') } else { $rules | Enable-NetFirewallRule -ErrorAction Stop }
-    }
-    foreach ($svc in 'fdPHost', 'FDResPub', 'LanmanServer') {
-      try { Set-Service -Name $svc -StartupType Automatic -ErrorAction Stop; if ((Get-Service -Name $svc).Status -ne 'Running') { Start-Service -Name $svc -ErrorAction Stop } }
-      catch { $warn.Add('Service ' + $svc + ': ' + $_.Exception.Message) }
-    }
-  }
-  ""
-  if ($warn.Count -gt 0) { "Notes:"; foreach ($w in $warn) { "  - $w" } }
-  "System Protection size and the created power plan are not removed by Restore."
-  if ($errors.Count -gt 0) { "Failed steps: " + $errors.Count; $global:LASTEXITCODE = 1 } else { "All machine steps finished. No restart is needed."; $global:LASTEXITCODE = 0 }
-  "Undo with: Restore machine settings (admin)."
-}</code>
-    </command>
-    <command title="2. User settings (signed-in user)" titlePl="2. Ustawienia użytkownika (zalogowany użytkownik)" risk="caution" shell="PowerShell" admin="false" norp="true">
-      <description>Dark mode, built-in wallpaper, File Explorer opens to This PC with Compact view, taskbar Search / Widgets / Task View hidden, Start menu without recent items and with All apps as a list, Explorer restarts. Refuses to run if the app runs as a different account than the signed-in user.</description>
-      <descriptionPl>Tryb ciemny, wbudowana tapeta, Eksplorator plików otwiera Ten komputer z widokiem kompaktowym, ukryte Wyszukiwanie / Widżety / Widok zadań na pasku, menu Start bez ostatnich elementów i z Wszystkimi aplikacjami jako lista, restart Eksploratora. Odmawia działania, gdy aplikacja działa na innym koncie niż zalogowany użytkownik.</descriptionPl>
-      <code>$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$active = [string](Get-CimInstance Win32_ComputerSystem).UserName
-if ($active -and $me -ne $active) {
-  "Stopped: this run is $me, but the signed-in user is $active. Per-user settings would go to the wrong profile."
-  "Close the app and start it as $active (a normal start, or Restart as administrator with the same account)."
-  $global:LASTEXITCODE = 1
-} else {
-  $errors = New-Object System.Collections.Generic.List[string]
-  $warn = New-Object System.Collections.Generic.List[string]
-  $dir = Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup'
-  $file = Join-Path $dir 'user.json'
-  New-Item -ItemType Directory -Path $dir -Force | Out-Null
-function Get-RegSnap([string]$Path, [string]$Name) {
-  $exists = $false; $value = $null; $kind = $null
-  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
-  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
-}
-function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
-  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
-  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
-}
-function Restore-RegSnap($Item) {
-  if ($Item.Exists) {
-    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
-    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
-    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
-  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
-}
-function Step([string]$Name, [scriptblock]$Body) {
-  try {
-    $o = @(&amp; $Body)
-    "[ OK ] $Name"
-    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
-  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
-}
-function Restart-Explorer {
-  Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
-  Start-Sleep -Seconds 2
-  $t = 0
-  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1; $t++ }
-  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
-}
-function Set-WidgetsOffViaSettings {
-  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
-  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
-  Start-Process 'ms-settings:taskbar'
-  $root = [System.Windows.Automation.AutomationElement]::RootElement
-  $winCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window)
-  $all = [System.Windows.Automation.Condition]::TrueCondition
-  $pattern = '(?i)widgets|wid' + [char]0x017C + 'et|widzet'
-  $labels = @()
-  for ($attempt = 0; $attempt -lt 20 -and $labels.Count -eq 0; $attempt++) {
-    foreach ($w in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $winCond)) {
-      try {
-        $hits = @($w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $all) | Where-Object { try { $_.Current.Name -match $pattern } catch { $false } })
-        if ($hits.Count -gt 0) { $labels = $hits; break }
-      } catch { }
-    }
-    if ($labels.Count -eq 0) { Start-Sleep -Milliseconds 500 }
-  }
-  if ($labels.Count -eq 0) { throw 'the Widgets control was not found in Settings; switch it off manually' }
-  $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
-  foreach ($label in $labels) {
-    $cands = @($label)
-    try { $parent = $walker.GetParent($label); if ($parent) { $cands += $parent; foreach ($c in $parent.FindAll([System.Windows.Automation.TreeScope]::Children, $all)) { $cands += $c } } } catch { }
-    foreach ($c in $cands) {
-      try {
-        $toggle = $null
-        if ($c.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$toggle)) {
-          if ($toggle.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::Off) { return 'already Off in Settings' }
-          $toggle.Toggle(); Start-Sleep -Milliseconds 1200
-          if ($toggle.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::Off) { return 'switched Off through the Settings page' }
-        }
-      } catch { }
-    }
-  }
-  throw 'the Widgets toggle could not be switched; the Settings page was left open for you'
-}
-function Set-WidgetsOff {
-  $path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
-  $cur = $null
-  try { $cur = [int](Get-ItemProperty -LiteralPath $path -Name 'TaskbarDa' -ErrorAction Stop).TaskbarDa } catch { }
-  if ($null -ne $cur -and $cur -eq 0) { return 'already Off' }
-  try { Set-Dword $path 'TaskbarDa' 0; if ([int](Get-ItemProperty -LiteralPath $path -Name 'TaskbarDa' -ErrorAction Stop).TaskbarDa -eq 0) { return 'set in the registry' } } catch { }
-  try { $null = reg.exe add 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' /v TaskbarDa /t REG_DWORD /d 0 /f 2&gt;&amp;1; if ($LASTEXITCODE -eq 0 -and [int](Get-ItemProperty -LiteralPath $path -Name 'TaskbarDa' -ErrorAction Stop).TaskbarDa -eq 0) { return 'set with reg.exe' } } catch { }
-  return (Set-WidgetsOffViaSettings)
-}
-  "Profile: $me"
-  "Saving the current user settings (the first backup is kept)..."
-  if (-not (Test-Path -LiteralPath $file)) {
-    $specs = @(
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme'),
-      @('HKCU:\Control Panel\Desktop', 'Wallpaper'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'LaunchTo'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'UseCompactMode'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarDa'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowTaskViewButton'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_TrackDocs'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'ShowRecentList'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'AllAppsViewMode'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode'))
-    $snap = foreach ($s in $specs) { Get-RegSnap $s[0] $s[1] }
-    [pscustomobject]@{ CreatedAt = (Get-Date).ToString('o'); Registry = @($snap) } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $file -Encoding UTF8
-    "  saved: $file"
-  } else { "  a backup already exists, keeping the original: $file" }
-  ""
-  Step 'Dark mode' {
-    Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'AppsUseLightTheme' 0
-    Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'SystemUsesLightTheme' 0
-  }
-  Step 'Built-in Windows wallpaper' {
-    $wp = @((Join-Path $env:SystemRoot 'Web\Wallpaper\Windows\img19.jpg'), (Join-Path $env:SystemRoot 'Web\Wallpaper\Windows\img0.jpg')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-    if (-not $wp) { throw 'no built-in wallpaper file found; the wallpaper was left unchanged' }
-    Set-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name Wallpaper -Value $wp -ErrorAction Stop
-Add-Type -TypeDefinition @'
-using System.Runtime.InteropServices;
-public class ToolsWallpaper {
-  [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)]
-  public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
-}
-'@ -ErrorAction SilentlyContinue
-    [void][ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 3)
-  }
-  Step 'File Explorer opens to This PC' { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'LaunchTo' 1 }
-  Step 'File Explorer Compact view' { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'UseCompactMode' 1 }
-  Step 'Taskbar Search hidden' { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode' 0 }
-  Step 'Taskbar Task View hidden' { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowTaskViewButton' 0 }
-  Step 'Taskbar Widgets hidden' { Set-WidgetsOff }
-  Step 'Start menu: recent items hidden' {
-    Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_TrackDocs' 0
-    Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start' 'ShowRecentList' 0
-  }
-  Step 'Start menu: All apps shown as a list' { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start' 'AllAppsViewMode' 2 }
-  Step 'Explorer restarted' { Restart-Explorer }
-  ""
-  $checks = @(
-    @('Dark mode', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme', 0),
-    @('Explorer opens to This PC', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'LaunchTo', 1),
-    @('Explorer Compact view', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'UseCompactMode', 1),
-    @('Taskbar Search hidden', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode', 0),
-    @('Taskbar Widgets hidden', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarDa', 0),
-    @('Taskbar Task View hidden', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowTaskViewButton', 0),
-    @('Start: recent items hidden', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_TrackDocs', 0),
-    @('Start: recently added apps hidden', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'ShowRecentList', 0),
-    @('Start: All apps as a list', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'AllAppsViewMode', 2))
-  foreach ($c in $checks) {
-    try { $v = (Get-ItemProperty -LiteralPath $c[1] -Name $c[2] -ErrorAction Stop).($c[2]); if ([int]$v -eq $c[3]) { "[ OK ] verified: " + $c[0] } else { $warn.Add('verification failed for ' + $c[0] + ' (expected ' + $c[3] + ', got ' + $v + ')') } }
-    catch { $warn.Add('could not verify ' + $c[0]) }
-  }
-  ""
-  if ($warn.Count -gt 0) { "Notes:"; foreach ($w in $warn) { "  - $w" } }
-  if ($errors.Count -gt 0) { "Failed steps: " + $errors.Count; $global:LASTEXITCODE = 1 } else { "All user steps finished."; $global:LASTEXITCODE = 0 }
-  "Undo with: Restore user settings."
-}</code>
-    </command>
-    <command title="3. Windows Update: turn on options and check for updates (admin)" titlePl="3. Windows Update: włącz opcje i sprawdź aktualizacje (admin)" risk="caution" shell="PowerShell (admin)" admin="true">
-      <description>Turns on "Receive updates for other Microsoft products", "Get the latest updates as soon as they are available" and automatic optional updates, then opens Settings &gt; Windows Update and clicks Check for updates. Windows does the downloading and installing in its own window; nothing is installed by this app and no restart is forced.</description>
-      <descriptionPl>Włącza „Otrzymuj aktualizacje dla innych produktów firmy Microsoft”, „Otrzymuj najnowsze aktualizacje, gdy tylko będą dostępne” i automatyczne aktualizacje opcjonalne, potem otwiera Ustawienia &gt; Windows Update i klika Sprawdź dostępność aktualizacji. Pobieranie i instalację wykonuje Windows we własnym oknie; ta aplikacja niczego nie instaluje i nie wymusza restartu.</descriptionPl>
-      <code>$errors = New-Object System.Collections.Generic.List[string]
-function Get-RegSnap([string]$Path, [string]$Name) {
-  $exists = $false; $value = $null; $kind = $null
-  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
-  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
-}
-function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
-  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
-  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
-}
-function Restore-RegSnap($Item) {
-  if ($Item.Exists) {
-    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
-    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
-    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
-  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
-}
-function Step([string]$Name, [scriptblock]$Body) {
-  try {
-    $o = @(&amp; $Body)
-    "[ OK ] $Name"
-    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
-  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
-}
-function Get-SettingsWindows {
-  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
-  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
-  $root = [System.Windows.Automation.AutomationElement]::RootElement
-  $winCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window)
-  $found = @()
-  foreach ($w in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $winCond)) {
-    try { if ($w.Current.ClassName -eq 'ApplicationFrameWindow' -and $w.Current.Name -match '^(Settings|Ustawienia)') { $found += $w } } catch { }
-  }
-  return ,$found
-}
-function Invoke-SettingsButton([string]$Pattern, [int]$TimeoutSec) {
-  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
-  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
-  $btnCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
-  $deadline = (Get-Date).AddSeconds($TimeoutSec)
-  while ((Get-Date) -lt $deadline) {
-    foreach ($w in (Get-SettingsWindows)) {
-      try {
-        foreach ($b in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond)) {
-          $n = ''; try { $n = $b.Current.Name } catch { }
-          if ($n -match $Pattern) {
-            $inv = $null
-            if ($b.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$inv)) { $inv.Invoke(); return $n }
-          }
-        }
-      } catch { }
-    }
-    Start-Sleep -Milliseconds 700
-  }
-  return $null
-}
-"Turning on the Windows Update options..."
-Step 'Receive updates for other Microsoft products' { Set-Dword 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings' 'AllowMUUpdateService' 1 }
-Step 'Get the latest updates as soon as they are available' { Set-Dword 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings' 'IsContinuousInnovationOptedIn' 1 }
-Step 'Optional updates delivered automatically (policy)' { Set-Dword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' 'AllowOptionalContent' 1 }
-Step 'Microsoft Update service registered' {
-  $mgr = New-Object -ComObject 'Microsoft.Update.ServiceManager'
-  $mgr.ClientApplicationID = 'Tools'
-  $mu = '7971f918-a847-4430-9279-4a52d1efe18d'
-  if (-not ($mgr.Services | Where-Object { $_.ServiceID -eq $mu })) { [void]$mgr.AddService2($mu, 7, '') }
-}
-Step 'Windows Update page opened' { Start-Process 'ms-settings:windowsupdate'; Start-Sleep -Seconds 4 }
-Step 'Check for updates started' {
-  $n = Invoke-SettingsButton '(?i)check for updates|sprawd.\s+dost.pno..\s+aktualizacji' 25
-  if ($n) { "clicked the button: $n" }
-  else {
-    &amp; (Join-Path $env:SystemRoot 'System32\UsoClient.exe') StartInteractiveScan
-    "the button was not found; asked Windows to scan with UsoClient - watch the Windows Update page"
-  }
-}
-""
-"Windows now searches, downloads and installs in the Windows Update window (no restart is forced)."
-"When the check has finished, run step 4 to install the optional updates (drivers and others)."
-if ($errors.Count -gt 0) { "Failed steps: " + $errors.Count; $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = 0 }</code>
-    </command>
-    <command title="4. Windows Update: install optional updates" titlePl="4. Windows Update: zainstaluj aktualizacje opcjonalne" risk="caution" shell="PowerShell" admin="false" norp="true">
-      <description>Opens Settings &gt; Windows Update &gt; Advanced options &gt; Optional updates, expands the groups, ticks every update and clicks Download &amp; install. Run it after step 3 has finished checking. It clicks the Settings window (English and Polish labels), so it can stop working after a Windows update changes that page.</description>
-      <descriptionPl>Otwiera Ustawienia &gt; Windows Update &gt; Opcje zaawansowane &gt; Aktualizacje opcjonalne, rozwija grupy, zaznacza każdą aktualizację i klika Pobierz i zainstaluj. Uruchom po zakończeniu sprawdzania w kroku 3. Klika w oknie Ustawień (etykiety angielskie i polskie), więc może przestać działać po zmianie tej strony przez aktualizację Windows.</descriptionPl>
-      <code>$errors = New-Object System.Collections.Generic.List[string]
-function Get-RegSnap([string]$Path, [string]$Name) {
-  $exists = $false; $value = $null; $kind = $null
-  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
-  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
-}
-function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
-  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
-  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
-}
-function Restore-RegSnap($Item) {
-  if ($Item.Exists) {
-    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
-    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
-    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
-  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
-}
-function Step([string]$Name, [scriptblock]$Body) {
-  try {
-    $o = @(&amp; $Body)
-    "[ OK ] $Name"
-    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
-  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
-}
-function Get-SettingsWindows {
-  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
-  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
-  $root = [System.Windows.Automation.AutomationElement]::RootElement
-  $winCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window)
-  $found = @()
-  foreach ($w in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $winCond)) {
-    try { if ($w.Current.ClassName -eq 'ApplicationFrameWindow' -and $w.Current.Name -match '^(Settings|Ustawienia)') { $found += $w } } catch { }
-  }
-  return ,$found
-}
-function Invoke-SettingsButton([string]$Pattern, [int]$TimeoutSec) {
-  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
-  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
-  $btnCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
-  $deadline = (Get-Date).AddSeconds($TimeoutSec)
-  while ((Get-Date) -lt $deadline) {
-    foreach ($w in (Get-SettingsWindows)) {
-      try {
-        foreach ($b in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond)) {
-          $n = ''; try { $n = $b.Current.Name } catch { }
-          if ($n -match $Pattern) {
-            $inv = $null
-            if ($b.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$inv)) { $inv.Invoke(); return $n }
-          }
-        }
-      } catch { }
-    }
-    Start-Sleep -Milliseconds 700
-  }
-  return $null
-}
-function Select-OptionalUpdates([int]$TimeoutSec) {
-  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
-  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
-  $all = [System.Windows.Automation.Condition]::TrueCondition
-  $cbCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::CheckBox)
-  $deadline = (Get-Date).AddSeconds($TimeoutSec)
-  $expanded = 0; $selected = 0
-  while ((Get-Date) -lt $deadline -and $selected -eq 0) {
-    foreach ($w in (Get-SettingsWindows)) {
-      try {
-        foreach ($el in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $all)) {
-          $p = $null
-          if ($el.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$p)) {
-            if ($p.Current.ExpandCollapseState -eq [System.Windows.Automation.ExpandCollapseState]::Collapsed) { $p.Expand(); $expanded++ }
-          }
-        }
-        Start-Sleep -Milliseconds 800
-        foreach ($cb in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cbCond)) {
-          $t = $null
-          if ($cb.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$t)) {
-            if ($t.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::Off) { $t.Toggle(); $selected++ }
-          }
-        }
-      } catch { }
-    }
-    if ($selected -eq 0) { Start-Sleep -Milliseconds 700 }
-  }
-  return "expanded $expanded group(s), selected $selected update(s)"
-}
-Step 'Optional updates page opened' { Start-Process 'ms-settings:windowsupdate-optionalupdates'; Start-Sleep -Seconds 4 }
-Step 'Optional updates selected' { Select-OptionalUpdates 25 }
-Step 'Download and install started' {
-  $n = Invoke-SettingsButton '(?i)download.*install|pobierz.*zainstaluj' 15
-  if ($n) { "clicked the button: $n" } else { throw 'the Download and install button was not found (no optional updates yet, or the window layout changed)' }
-}
-""
-"Watch the progress in the Windows Update window."
-if ($errors.Count -gt 0) { "Failed steps: " + $errors.Count; $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = 0 }</code>
-    </command>
-    <command title="5. Open app download searches" titlePl="5. Otwórz wyszukiwania programów do pobrania" risk="safe" shell="PowerShell" admin="false">
-      <description>Opens browser searches for chrome, Adobe Reader, the graphics driver of the detected GPU (NVIDIA, AMD or Intel; none for Basic Display) and 7-Zip. Nothing is downloaded. Best run without administrator rights.</description>
-      <descriptionPl>Otwiera w przeglądarce wyszukiwania chrome, Adobe Reader, sterownika karty graficznej wykrytego GPU (NVIDIA, AMD lub Intel; brak dla Podstawowej karty) i 7-Zip. Nic nie jest pobierane. Najlepiej uruchamiać bez uprawnień administratora.</descriptionPl>
-      <code>$urls = New-Object System.Collections.Generic.List[string]
-$urls.Add('https://www.google.com/search?q=' + [uri]::EscapeDataString('chrome'))
-$urls.Add('https://www.google.com/search?q=' + [uri]::EscapeDataString('adobe reader'))
-$gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
-$vendors = @()
-foreach ($n in $gpus) {
-  if ($n -match 'NVIDIA|GeForce|Quadro|RTX') { $vendors += 'nvidia drivers' }
-  elseif ($n -match 'AMD|Radeon') { $vendors += 'amd drivers' }
-  elseif ($n -match 'Intel') { $vendors += 'intel graphics drivers' }
-}
-if ($vendors.Count -gt 0) { "Detected graphics: " + ($gpus -join ', ') } else { "No NVIDIA, AMD or Intel graphics adapter found (" + ($gpus -join ', ') + ") - no graphics driver tab." }
-foreach ($v in ($vendors | Select-Object -Unique)) { $urls.Add('https://www.google.com/search?q=' + [uri]::EscapeDataString($v)) }
-$urls.Add('https://www.google.com/search?q=' + [uri]::EscapeDataString('7 zip official'))
-foreach ($u in $urls) { Start-Process $u; Start-Sleep -Milliseconds 700 }
-"Opened " + $urls.Count + " search tabs in the default browser. Check that each result is the vendor's official site before downloading."</code>
-    </command>
-    <command title="6. Open Installed apps" titlePl="6. Otwórz Zainstalowane aplikacje" risk="safe" shell="Settings" admin="false" launch="true">
-      <description>Opens Settings &gt; Installed apps (kept separate so it is not covered by other windows).</description>
-      <descriptionPl>Otwiera Ustawienia &gt; Zainstalowane aplikacje (osobno, aby nie przykrywały go inne okna).</descriptionPl>
-      <code>ms-settings:appsfeatures</code>
-    </command>
-    <command title="Restore user settings" titlePl="Przywróć ustawienia użytkownika" risk="caution" shell="PowerShell" admin="false" norp="true">
-      <description>Puts back the user settings saved by step 2 (theme, wallpaper, Explorer, taskbar, Start menu) and redraws the wallpaper.</description>
-      <descriptionPl>Przywraca ustawienia użytkownika zapisane w kroku 2 (motyw, tapeta, Eksplorator, pasek zadań, menu Start) i odświeża tapetę.</descriptionPl>
-      <code>$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$active = [string](Get-CimInstance Win32_ComputerSystem).UserName
-if ($active -and $me -ne $active) {
-  "Stopped: this run is $me, but the signed-in user is $active. Per-user settings would go to the wrong profile."
-  "Close the app and start it as $active (a normal start, or Restart as administrator with the same account)."
-  $global:LASTEXITCODE = 1
-} else {
-  $file = Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup\user.json'
-  if (-not (Test-Path -LiteralPath $file)) { "No saved user backup found at $file (run step 2 first)."; $global:LASTEXITCODE = 1 } else {
-    $errors = New-Object System.Collections.Generic.List[string]
-function Get-RegSnap([string]$Path, [string]$Name) {
-  $exists = $false; $value = $null; $kind = $null
-  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
-  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
-}
-function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
-  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
-  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
-}
-function Restore-RegSnap($Item) {
-  if ($Item.Exists) {
-    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
-    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
-    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
-  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
-}
-function Step([string]$Name, [scriptblock]$Body) {
-  try {
-    $o = @(&amp; $Body)
-    "[ OK ] $Name"
-    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
-  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
-}
-function Restart-Explorer {
-  Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
-  Start-Sleep -Seconds 2
-  $t = 0
-  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1; $t++ }
-  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
-}
-Add-Type -TypeDefinition @'
-using System.Runtime.InteropServices;
-public class ToolsWallpaper {
-  [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)]
-  public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
-}
-'@ -ErrorAction SilentlyContinue
-    $b = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
-    "Restoring the user settings saved on " + $b.CreatedAt + " ..."
-    foreach ($i in $b.Registry) { Step ('Restored ' + $i.Name) { Restore-RegSnap $i } }
-    Step 'Wallpaper redrawn' {
-      $wp = (Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name Wallpaper -ErrorAction SilentlyContinue).Wallpaper
-      if ($null -eq $wp) { $wp = '' }
-      [void][ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 3)
-    }
-    Step 'Explorer restarted' { Restart-Explorer }
-    if ($errors.Count -gt 0) { "Failed steps: " + $errors.Count; $global:LASTEXITCODE = 1 } else { "User settings restored."; $global:LASTEXITCODE = 0 }
-  }
-}</code>
-    </command>
-    <command title="Restore machine settings (admin)" titlePl="Przywróć ustawienia komputera (admin)" risk="caution" shell="PowerShell (admin)" admin="true" norp="true">
-      <description>Puts back the machine settings saved by step 1 (policies, crash handling, brightness option, update options, power timeouts, firewall rules). System Protection size, the created power plan and installed updates are not undone.</description>
-      <descriptionPl>Przywraca ustawienia komputera zapisane w kroku 1 (zasady, obsługa awarii, opcja jasności, opcje aktualizacji, limity zasilania, reguły zapory). Rozmiar Ochrony systemu, utworzony plan zasilania i zainstalowane aktualizacje nie są cofane.</descriptionPl>
-      <code>$file = Join-Path $env:ProgramData 'ToolsSetupBackup\machine.json'
-if (-not (Test-Path -LiteralPath $file)) { "No saved machine backup found at $file (run step 1 first)."; $global:LASTEXITCODE = 1 } else {
-  $errors = New-Object System.Collections.Generic.List[string]
-function Get-RegSnap([string]$Path, [string]$Name) {
-  $exists = $false; $value = $null; $kind = $null
-  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
-  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
-}
-function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
-  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
-  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
-}
-function Restore-RegSnap($Item) {
-  if ($Item.Exists) {
-    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
-    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
-    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
-  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
-}
-function Step([string]$Name, [scriptblock]$Body) {
-  try {
-    $o = @(&amp; $Body)
-    "[ OK ] $Name"
-    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
-  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
-}
-  $b = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
-  "Restoring the machine settings saved on " + $b.CreatedAt + " ..."
-  foreach ($i in $b.Registry) { Step ('Restored ' + $i.Name) { Restore-RegSnap $i } }
-  if ($b.ActivePowerScheme) { Step 'Power plan' { powercfg /setactive $b.ActivePowerScheme; if ($LASTEXITCODE -ne 0) { throw 'powercfg could not activate the saved plan' } } }
-  if ($null -ne $b.MonitorTimeoutAC) { Step 'Display timeout (AC)' { powercfg /change monitor-timeout-ac ([int][math]::Round([double]$b.MonitorTimeoutAC / 60)) } }
-  if ($null -ne $b.MonitorTimeoutDC) { Step 'Display timeout (battery)' { powercfg /change monitor-timeout-dc ([int][math]::Round([double]$b.MonitorTimeoutDC / 60)) } }
-  if ($null -ne $b.SleepTimeoutAC) { Step 'Sleep timeout (AC)' { powercfg /change standby-timeout-ac ([int][math]::Round([double]$b.SleepTimeoutAC / 60)) } }
-  if ($null -ne $b.SleepTimeoutDC) { Step 'Sleep timeout (battery)' { powercfg /change standby-timeout-dc ([int][math]::Round([double]$b.SleepTimeoutDC / 60)) } }
-  if ($b.FirewallRules) { Step 'Firewall rules switched off again' { foreach ($n in $b.FirewallRules) { Disable-NetFirewallRule -Name $n -ErrorAction SilentlyContinue } } }
-  "Not undone: System Protection size, the created power plan, installed updates."
-  if ($errors.Count -gt 0) { "Failed steps: " + $errors.Count; $global:LASTEXITCODE = 1 } else { "Machine settings restored."; $global:LASTEXITCODE = 0 }
-}</code>
+Head 'NETWORK ADAPTERS' 'KARTY SIECIOWE'
+foreach ($n in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue)) { Show $n.InterfaceDescription $n.InterfaceDescription ('{0}, {1}, {2}' -f $n.Status, $n.LinkSpeed, $n.MacAddress) }
+Head 'DISPLAYS' 'MONITORY'
+$mon = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue)
+if ($mon.Count -eq 0) { Tr '  none reported' '  brak danych' } else { foreach ($m in $mon) { Show 'Monitor' 'Monitor' ((-join ($m.UserFriendlyName | Where-Object { $_ -ne 0 } | ForEach-Object { [char]$_ })) + ' (' + $m.YearOfManufacture + ')') } }
+Head 'AUDIO' 'DŹWIĘK'
+foreach ($s in @(Get-CimInstance Win32_SoundDevice -ErrorAction SilentlyContinue)) { Show 'Device' 'Urządzenie' $s.Name }
+Head 'BATTERY' 'BATERIA'
+$bat = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($bat) { Show 'Battery' 'Bateria' ($bat.Name + ', ' + $bat.EstimatedChargeRemaining + '%') } else { Tr '  none (desktop)' '  brak (komputer stacjonarny)' }
+Head 'OTHER (Bluetooth, camera)' 'INNE (Bluetooth, kamera)'
+$other = @(Get-PnpDevice -PresentOnly -Class Bluetooth,Camera,Image -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'OK' })
+if ($other.Count -eq 0) { Tr '  none found' '  nic nie znaleziono' } else { foreach ($o in $other) { Show $o.Class $o.Class $o.FriendlyName } }</code>
     </command>
   </category>
   <category id="sysinfo" title="System Information" group="Diagnostics" description="Identify Windows, uptime and installed software; open the system report or save a support bundle." titlePl="Informacje o systemie" descriptionPl="Rozpoznaj system, czas pracy i zainstalowane oprogramowanie; otwórz raport systemu lub zapisz pakiet diagnostyczny.">
@@ -2012,6 +1384,706 @@ if (-not (Test-Path -LiteralPath $root -PathType Container)) { "Folder not found
       <code>if (-not (Get-Command winsat.exe -ErrorAction SilentlyContinue)) { "WinSAT is not available on this version of Windows." } else { "Running the Windows benchmark - this takes a few minutes, please wait..."; winsat formal | Out-Null; $w = Get-CimInstance Win32_WinSAT -ErrorAction SilentlyContinue; if ($w -and $w.WinSATAssessmentState -eq 1) { [pscustomobject]@{ "Overall score (your weakest part)" = $w.WinSPRLevel; "Processor" = $w.CPUScore; "Memory" = $w.MemoryScore; "Graphics (desktop)" = $w.GraphicsScore; "Graphics (3D, gaming)" = $w.D3DScore; "System disk" = $w.DiskScore } | Format-List; "Scores run from 1.0 to 9.9 - higher is better. The overall score is the lowest of the others, so it shows what holds your PC back." } else { "The benchmark did not produce valid results. Run as Administrator, plug in a laptop and close other programs." } }</code>
     </command>
   </category>
+  <category id="workstation" group="Maintenance" title="Workstation Setup" titlePl="Przygotowanie stanowiska" description="Prepare every new PC the same way. Run the numbered steps in order; Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). Output follows the app language." descriptionPl="Przygotuj każdy nowy komputer tak samo. Uruchamiaj ponumerowane kroki po kolei; Przywróć cofa zapisane ustawienia. Ustawienia są zapisywane do pliku kopii za pierwszym razem (to jedyne pliki tej sekcji). Wynik jest w języku aplikacji.">
+    <command title="Preview setup (no changes)" titlePl="Podgląd przygotowania (bez zmian)" risk="safe" shell="PowerShell" admin="false">
+      <description>Lists what the steps would do and the current state of each setting. Changes nothing and writes no file; works without administrator rights.</description>
+      <descriptionPl>Wypisuje, co zrobią kroki, i bieżący stan każdego ustawienia. Niczego nie zmienia i nie zapisuje plików; działa bez uprawnień administratora.</descriptionPl>
+      <code>function YN($b) { if ($b) { Tr 'yes' 'tak' } else { Tr 'no' 'nie' } }
+function Show([string]$en, [string]$pl, $Text) { "  {0,-46} {1}" -f (Tr $en $pl), $Text }
+Tr 'PREVIEW - nothing is changed and no file is written.' 'PODGLĄD - nic nie jest zmieniane i żaden plik nie jest zapisywany.'
+""
+Tr 'Step 1 - machine settings (admin):' 'Krok 1 - ustawienia komputera (admin):'
+Tr '  - Search and Widgets taskbar policies (Pro or higher)' '  - Zasady paska zadań Search i Widgets (Pro lub wyższa)'
+Tr '  - High Performance power plan, named for the Windows language (created and tuned if missing)' '  - Plan zasilania Wysoka wydajność, nazwany zgodnie z językiem Windows (tworzony i dostrajany, jeśli go brak)'
+Tr '    display off: 15 min on AC / 10 min on battery; sleep: never on AC / after 1 hour on battery' '    wyłączenie ekranu: 15 min na zasilaniu / 10 min na baterii; uśpienie: nigdy na zasilaniu / po 1 godz. na baterii'
+Tr '  - System Protection on, up to 5% disk space for restore points' '  - Ochrona systemu włączona, do 5% miejsca na dysku na punkty przywracania'
+Tr '  - Startup and Recovery: no automatic restart, write an event to the system log' '  - Uruchamianie i odzyskiwanie: bez automatycznego restartu, zapis zdarzenia do dziennika systemu'
+Tr '  - Fast Startup off' '  - Szybkie uruchamianie wyłączone'
+Tr "  - 'Change brightness based on content' off (where the display supports it)" "  - wyłączona opcja 'Zmieniaj jasność na podstawie zawartości' (jeśli ekran ją obsługuje)"
+Tr '  - Network discovery and File and printer sharing on (Domain and Private profiles)' '  - Odnajdowanie sieci i Udostępnianie plików i drukarek włączone (profile Domena i Prywatny)'
+Tr 'Step 2 - user settings (signed-in user):' 'Krok 2 - ustawienia użytkownika (zalogowany użytkownik):'
+Tr '  - Dark mode, built-in wallpaper, File Explorer opens to This PC with Compact view' '  - Tryb ciemny, wbudowana tapeta, Eksplorator plików otwiera Ten komputer z widokiem kompaktowym'
+Tr '  - Taskbar Search, Widgets, Task View hidden; Start menu: no recent items, All apps as a list; Explorer restarts' '  - Wyszukiwanie, Widżety i Widok zadań na pasku ukryte; menu Start: bez ostatnich elementów, Wszystkie aplikacje jako lista; restart Eksploratora'
+Tr 'Step 3 - Windows Update window: Microsoft products, latest updates and optional-updates options on, then Check for updates' 'Krok 3 - okno Windows Update: włączone opcje produktów Microsoft, najnowszych i opcjonalnych aktualizacji, potem Sprawdź dostępność aktualizacji'
+Tr 'Step 4 - Optional updates page: select everything and click Download &amp; install (run after the check finishes)' 'Krok 4 - strona Aktualizacje opcjonalne: zaznacz wszystko i kliknij Pobierz i zainstaluj (po zakończeniu sprawdzania)'
+Tr 'Step 5 - browser searches: chrome, Adobe Reader, the graphics driver for the detected GPU, 7-Zip' 'Krok 5 - wyszukiwania w przeglądarce: chrome, Adobe Reader, sterownik wykrytej karty graficznej, 7-Zip'
+Tr 'Step 6 - Programs and Features (Control Panel)' 'Krok 6 - Programy i funkcje (Panel sterowania)'
+""
+Tr 'Current state of this PC:' 'Aktualny stan tego komputera:'
+$os = Get-CimInstance Win32_OperatingSystem
+Show 'Windows' 'Windows' ($os.Caption + ' (build ' + $os.BuildNumber + ')')
+if ([int]$os.BuildNumber -lt 22000 -or $os.ProductType -ne 1) { Show 'Supported by this setup' 'Obsługiwane przez to przygotowanie' (Tr 'NO - Windows 11 client editions only' 'NIE - tylko klienckie edycje Windows 11') } else { Show 'Supported by this setup' 'Obsługiwane przez to przygotowanie' (Tr 'yes' 'tak') }
+Show 'Domain joined' 'Dołączony do domeny' (YN (Get-CimInstance Win32_ComputerSystem).PartOfDomain)
+$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$active = [string](Get-CimInstance Win32_ComputerSystem).UserName
+Show 'This run / signed-in user' 'To uruchomienie / zalogowany użytkownik' ($me + ' / ' + $active)
+if ($active -and $me -ne $active) { Show 'Per-user steps' 'Kroki użytkownika' (Tr 'WOULD BE REFUSED (different account)' 'ZOSTAŁYBY ODRZUCONE (inne konto)') } else { Show 'Per-user steps' 'Kroki użytkownika' (Tr 'would run for this user' 'uruchomiłyby się dla tego użytkownika') }
+$pz = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue
+$ex = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -ErrorAction SilentlyContinue
+$se = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -ErrorAction SilentlyContinue
+$st = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start' -ErrorAction SilentlyContinue
+$hid = Tr 'hidden' 'ukryte'
+if ($pz.AppsUseLightTheme -eq 0) { Show 'Apps theme' 'Motyw aplikacji' (Tr 'dark' 'ciemny') } else { Show 'Apps theme' 'Motyw aplikacji' (Tr 'light / not set' 'jasny / nie ustawiono') }
+if ($ex.LaunchTo -eq 1) { Show 'File Explorer opens to' 'Eksplorator plików otwiera' (Tr 'This PC' 'Ten komputer') } else { Show 'File Explorer opens to' 'Eksplorator plików otwiera' (Tr 'not This PC' 'nie Ten komputer') }
+if ($ex.UseCompactMode -eq 1) { Show 'Explorer Compact view' 'Widok kompaktowy Eksploratora' (Tr 'on' 'włączony') } else { Show 'Explorer Compact view' 'Widok kompaktowy Eksploratora' (Tr 'off' 'wyłączony') }
+if ($se.SearchboxTaskbarMode -eq 0) { Show 'Taskbar Search' 'Wyszukiwanie na pasku' $hid } else { Show 'Taskbar Search' 'Wyszukiwanie na pasku' (Tr 'shown' 'widoczne') }
+if ($ex.TaskbarDa -eq 0) { Show 'Taskbar Widgets' 'Widżety na pasku' $hid } else { Show 'Taskbar Widgets' 'Widżety na pasku' (Tr 'shown / not set' 'widoczne / nie ustawiono') }
+if ($ex.ShowTaskViewButton -eq 0) { Show 'Taskbar Task View' 'Widok zadań na pasku' $hid } else { Show 'Taskbar Task View' 'Widok zadań na pasku' (Tr 'shown / not set' 'widoczne / nie ustawiono') }
+if ($ex.Start_TrackDocs -eq 0) { Show 'Start: recent items' 'Start: ostatnie elementy' $hid } else { Show 'Start: recent items' 'Start: ostatnie elementy' (Tr 'shown / not set' 'widoczne / nie ustawiono') }
+if ($st.ShowRecentList -eq 0) { Show 'Start: recently added apps' 'Start: ostatnio dodane aplikacje' $hid } else { Show 'Start: recently added apps' 'Start: ostatnio dodane aplikacje' (Tr 'shown / not set' 'widoczne / nie ustawiono') }
+if ($null -ne $st.AllAppsViewMode) { $mode = @((Tr 'category' 'kategorie'), (Tr 'grid' 'siatka'), (Tr 'list' 'lista'))[[int]$st.AllAppsViewMode]; Show 'Start: All apps view' 'Start: widok Wszystkich aplikacji' $mode } else { Show 'Start: All apps view' 'Start: widok Wszystkich aplikacji' (Tr 'not set (default)' 'nie ustawiono (domyślny)') }
+function Get-PowerValue([string]$Sub, [string]$Setting, [bool]$Ac) {
+  $out = powercfg /query SCHEME_CURRENT $Sub $Setting 2&gt;&amp;1 | Out-String
+  $m = [regex]::Matches($out, '0x[0-9a-fA-F]{8}')
+  if ($m.Count -ge 2) {
+    $i = $m.Count - 1; if ($Ac) { $i = $m.Count - 2 }
+    return [int64][Convert]::ToInt64($m[$i].Value.Substring(2), 16)
+  }
+  return $null
+}
+function Get-ActiveScheme {
+  $out = powercfg /getactivescheme 2&gt;&amp;1 | Out-String
+  $g = [regex]::Match($out, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+  if ($g) { return $g }
+  return $null
+}
+Show 'Active power plan GUID' 'GUID aktywnego planu zasilania' (Get-ActiveScheme)
+foreach ($row in @(@('Display off after, AC (min)', 'Wyłączenie ekranu, zasilanie (min)', 'SUB_VIDEO', 'VIDEOIDLE', $true), @('Display off after, battery (min)', 'Wyłączenie ekranu, bateria (min)', 'SUB_VIDEO', 'VIDEOIDLE', $false), @('Sleep after, AC (min, 0 = never)', 'Uśpienie, zasilanie (min, 0 = nigdy)', 'SUB_SLEEP', 'STANDBYIDLE', $true), @('Sleep after, battery (min)', 'Uśpienie, bateria (min)', 'SUB_SLEEP', 'STANDBYIDLE', $false))) {
+  $v = Get-PowerValue $row[2] $row[3] $row[4]
+  if ($null -ne $v) { Show $row[0] $row[1] ([string][math]::Round($v / 60)) }
+}
+$cc = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' -ErrorAction SilentlyContinue
+Show 'Automatic restart after a crash (1 = on)' 'Automatyczny restart po awarii (1 = włączony)' $cc.AutoReboot
+Show 'Write crash event to system log (1 = on)' 'Zapis zdarzenia awarii w dzienniku (1 = włączony)' $cc.LogEvent
+Show 'Fast Startup (1 = on)' 'Szybkie uruchamianie (1 = włączone)' (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -ErrorAction SilentlyContinue).HiberbootEnabled
+Show 'Brightness based on content (0 = off)' 'Jasność według zawartości (0 = wyłączona)' (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -ErrorAction SilentlyContinue).CABCOption
+$mu = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings' -ErrorAction SilentlyContinue
+Show 'Microsoft Update (other products)' 'Microsoft Update (inne produkty)' $mu.AllowMUUpdateService
+Show 'Latest updates as soon as available' 'Najnowsze aktualizacje od razu po udostępnieniu' $mu.IsContinuousInnovationOptedIn
+Show 'Saved user backup' 'Zapisana kopia użytkownika' (YN (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup\user.json')))
+Show 'Saved machine backup' 'Zapisana kopia komputera' (YN (Test-Path -LiteralPath (Join-Path $env:ProgramData 'ToolsSetupBackup\machine.json')))</code>
+    </command>
+    <command title="1. Machine settings (admin)" titlePl="1. Ustawienia komputera (admin)" risk="caution" shell="PowerShell (admin)" admin="true">
+      <description>Search / Widgets policies; High Performance plan (named for the Windows language; display 15 min AC / 10 min battery, sleep never AC / 1 h battery); System Protection on with 5% disk space; no automatic restart after a crash and the event logged; Fast Startup off; brightness-by-content off; Network discovery and File and printer sharing on. Saves a backup first.</description>
+      <descriptionPl>Zasady Search / Widgets; plan Wysoka wydajność (nazwa zależna od języka Windows; ekran 15 min zasilanie / 10 min bateria, uśpienie nigdy zasilanie / 1 h bateria); Ochrona systemu włączona z 5% miejsca; brak automatycznego restartu po awarii i zapis zdarzenia; wyłączone szybkie uruchamianie; wyłączona zmiana jasności według zawartości; włączone Odnajdowanie sieci i Udostępnianie plików i drukarek. Najpierw zapisuje kopię.</descriptionPl>
+      <code>$os = Get-CimInstance Win32_OperatingSystem
+$cs = Get-CimInstance Win32_ComputerSystem
+if ([int]$os.BuildNumber -lt 22000 -or $os.ProductType -ne 1) {
+  Tr ("Stopped: this setup is for Windows 11 client editions (found: " + $os.Caption + ").") ("Zatrzymano: to przygotowanie jest dla klienckich edycji Windows 11 (znaleziono: " + $os.Caption + ").")
+  $global:LASTEXITCODE = 1
+} else {
+  $isPro = $os.Caption -match 'Pro|Enterprise|Education|IoT'
+  $domain = [bool]$cs.PartOfDomain
+  $errors = New-Object System.Collections.Generic.List[string]
+  $warn = New-Object System.Collections.Generic.List[string]
+  $dir = Join-Path $env:ProgramData 'ToolsSetupBackup'
+  $file = Join-Path $dir 'machine.json'
+  New-Item -ItemType Directory -Path $dir -Force | Out-Null
+function Get-RegSnap([string]$Path, [string]$Name) {
+  $exists = $false; $value = $null; $kind = $null
+  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+}
+function Restore-RegSnap($Item) {
+  if ($Item.Exists) {
+    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
+  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+}
+function Step([string]$Name, [scriptblock]$Body) {
+  try {
+    $o = @(&amp; $Body)
+    "[ OK ] $Name"
+    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
+  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+}
+function Get-PowerValue([string]$Sub, [string]$Setting, [bool]$Ac) {
+  $out = powercfg /query SCHEME_CURRENT $Sub $Setting 2&gt;&amp;1 | Out-String
+  $m = [regex]::Matches($out, '0x[0-9a-fA-F]{8}')
+  if ($m.Count -ge 2) {
+    $i = $m.Count - 1; if ($Ac) { $i = $m.Count - 2 }
+    return [int64][Convert]::ToInt64($m[$i].Value.Substring(2), 16)
+  }
+  return $null
+}
+function Get-ActiveScheme {
+  $out = powercfg /getactivescheme 2&gt;&amp;1 | Out-String
+  $g = [regex]::Match($out, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+  if ($g) { return $g }
+  return $null
+}
+  $fwGroups = @('@FirewallAPI.dll,-32752', '@FirewallAPI.dll,-28502')
+  $fwOff = @()
+  foreach ($g in $fwGroups) { $fwOff += @(Get-NetFirewallRule -Group $g -ErrorAction SilentlyContinue | Where-Object { "$($_.Profile)" -ne 'Public' -and "$($_.Enabled)" -ne 'True' } | ForEach-Object { $_.Name }) }
+  if ($domain) { $warn.Add((Tr 'This PC is domain joined: Group Policy or MDM may override some of these settings.' 'Ten komputer jest w domenie: zasady grupy lub MDM mogą nadpisać część tych ustawień.')) }
+  Tr 'Saving the current machine settings (the first backup is kept)...' 'Zapisywanie bieżących ustawień komputera (zachowywana jest pierwsza kopia)...'
+  if (-not (Test-Path -LiteralPath $file)) {
+    $specs = @(
+      @('HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search', 'ConfigureSearchOnTaskbarMode'),
+      @('HKLM:\SOFTWARE\Policies\Microsoft\Dsh', 'AllowNewsAndInterests'),
+      @('HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl', 'AutoReboot'),
+      @('HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl', 'LogEvent'),
+      @('HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power', 'HiberbootEnabled'),
+      @('HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers', 'CABCOption'),
+      @('HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'IsContinuousInnovationOptedIn'),
+      @('HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings', 'AllowMUUpdateService'),
+      @('HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'AllowOptionalContent'))
+    $snap = foreach ($s in $specs) { Get-RegSnap $s[0] $s[1] }
+    $backup = [pscustomobject]@{ CreatedAt = (Get-Date).ToString('o'); Registry = @($snap); ActivePowerScheme = (Get-ActiveScheme)
+      MonitorTimeoutAC = (Get-PowerValue 'SUB_VIDEO' 'VIDEOIDLE' $true); MonitorTimeoutDC = (Get-PowerValue 'SUB_VIDEO' 'VIDEOIDLE' $false)
+      SleepTimeoutAC = (Get-PowerValue 'SUB_SLEEP' 'STANDBYIDLE' $true); SleepTimeoutDC = (Get-PowerValue 'SUB_SLEEP' 'STANDBYIDLE' $false); FirewallRules = @($fwOff) }
+    $backup | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $file -Encoding UTF8
+    Tr "  saved: $file" "  zapisano: $file"
+  } else { Tr "  a backup already exists, keeping the original: $file" "  kopia już istnieje, zachowuję oryginał: $file" }
+  ""
+  Step (Tr 'Search taskbar policy' 'Zasada Search na pasku zadań') {
+    if ($isPro -and [int]$os.BuildNumber -ge 26100) { Set-Dword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'ConfigureSearchOnTaskbarMode' 0 }
+    else { $warn.Add((Tr 'Search policy skipped (needs Pro or higher and Windows 11 24H2 or later); the per-user setting is used instead.' 'Pominięto zasadę Search (wymaga Pro lub wyższej i Windows 11 24H2 lub nowszego); użyto ustawienia użytkownika.')) }
+  }
+  Step (Tr 'Widgets policy' 'Zasada Widgets') {
+    if ($isPro -and -not $domain) { Set-Dword 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests' 0 }
+    else { $warn.Add((Tr 'Widgets policy skipped (Home edition or domain joined); the per-user setting is used instead.' 'Pominięto zasadę Widgets (edycja Home lub komputer w domenie); użyto ustawienia użytkownika.')) }
+  }
+  Step (Tr 'High Performance power plan' 'Plan zasilania Wysoka wydajność') {
+    $hp = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
+    $plans = powercfg /list 2&gt;&amp;1 | Out-String
+    if ($plans -notmatch [regex]::Escape($hp)) {
+      $dup = powercfg /duplicatescheme SCHEME_MIN 2&gt;&amp;1 | Out-String
+      $g = [regex]::Match($dup, '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+      if (-not $g) { throw (Tr 'could not create the High Performance plan' 'nie udało się utworzyć planu Wysoka wydajność') }
+      if ((Get-UICulture).TwoLetterISOLanguageName -eq 'pl') { $pn = 'Wysoka wydajność'; $pd = 'Preferuje wydajność, ale może zużywać więcej energii.' } else { $pn = 'High performance'; $pd = 'Favors performance, but may use more energy.' }
+      powercfg /changename $g $pn $pd | Out-Null
+      powercfg /setacvalueindex $g SUB_PROCESSOR PROCTHROTTLEMIN 100 | Out-Null
+      powercfg /setdcvalueindex $g SUB_PROCESSOR PROCTHROTTLEMIN 100 | Out-Null
+      powercfg /setacvalueindex $g SUB_PROCESSOR PROCTHROTTLEMAX 100 | Out-Null
+      powercfg /setdcvalueindex $g SUB_PROCESSOR PROCTHROTTLEMAX 100 | Out-Null
+      powercfg /setacvalueindex $g SUB_PROCESSOR SYSCOOLPOL 1 | Out-Null
+      powercfg /setdcvalueindex $g SUB_PROCESSOR SYSCOOLPOL 1 | Out-Null
+      powercfg /setacvalueindex $g SUB_DISK DISKIDLE 0 | Out-Null
+      powercfg /setdcvalueindex $g SUB_DISK DISKIDLE 0 | Out-Null
+      $hp = $g
+      Tr "created the plan '$pn' (processor 100%, active cooling, disks never off)" "utworzono plan '$pn' (procesor 100%, aktywne chłodzenie, dyski nigdy nie wyłączane)"
+    }
+    powercfg /setactive $hp | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw (Tr 'powercfg could not activate the plan' 'powercfg nie mógł aktywować planu') }
+  }
+  Step (Tr 'Display off: 15 min on AC, 10 min on battery' 'Ekran wyłączany: 15 min na zasilaniu, 10 min na baterii') {
+    powercfg /change monitor-timeout-ac 15; if ($LASTEXITCODE -ne 0) { throw (Tr 'powercfg failed' 'powercfg zgłosił błąd') }
+    powercfg /change monitor-timeout-dc 10; if ($LASTEXITCODE -ne 0) { throw (Tr 'powercfg failed' 'powercfg zgłosił błąd') }
+  }
+  Step (Tr 'Sleep: never on AC, after 1 hour on battery' 'Uśpienie: nigdy na zasilaniu, po 1 godz. na baterii') {
+    powercfg /change standby-timeout-ac 0; if ($LASTEXITCODE -ne 0) { throw (Tr 'powercfg failed' 'powercfg zgłosił błąd') }
+    powercfg /change standby-timeout-dc 60; if ($LASTEXITCODE -ne 0) { throw (Tr 'powercfg failed' 'powercfg zgłosił błąd') }
+  }
+  Step (Tr 'System Protection on, 5% disk space for restore points' 'Ochrona systemu włączona, 5% miejsca na punkty przywracania') {
+    $d = $env:SystemDrive
+    Enable-ComputerRestore -Drive ($d + '\') -ErrorAction Stop
+    vssadmin resize shadowstorage /for=$d /on=$d /maxsize=5% | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw (Tr 'vssadmin could not set the maximum usage' 'vssadmin nie mógł ustawić maksymalnego użycia') }
+  }
+  Step (Tr 'Startup and Recovery: no automatic restart, log the crash' 'Uruchamianie i odzyskiwanie: bez automatycznego restartu, zapis awarii w dzienniku') {
+    Set-Dword 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' 'AutoReboot' 0
+    Set-Dword 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' 'LogEvent' 1
+  }
+  Step (Tr 'Fast Startup off' 'Szybkie uruchamianie wyłączone') { Set-Dword 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 0 }
+  Step (Tr 'Change brightness based on content: off' 'Zmiana jasności według zawartości: wyłączona') {
+    if ([int]$os.BuildNumber -ge 22621) { Set-Dword 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' 'CABCOption' 0; Tr 'applies only where the display supports it' 'działa tylko tam, gdzie ekran to obsługuje' }
+    else { $warn.Add((Tr 'Brightness-by-content option skipped (needs Windows 11 22H2 or later).' 'Pominięto opcję jasności według zawartości (wymaga Windows 11 22H2 lub nowszego).')) }
+  }
+  Step (Tr 'Network discovery and File and printer sharing' 'Odnajdowanie sieci i Udostępnianie plików i drukarek') {
+    foreach ($g in $fwGroups) {
+      $rules = @(Get-NetFirewallRule -Group $g -ErrorAction SilentlyContinue | Where-Object { "$($_.Profile)" -ne 'Public' })
+      if ($rules.Count -eq 0) { $warn.Add((Tr "Firewall rule group $g was not found." "Nie znaleziono grupy reguł zapory $g.")) } else { $rules | Enable-NetFirewallRule -ErrorAction Stop }
+    }
+    foreach ($svc in 'fdPHost', 'FDResPub', 'LanmanServer') {
+      try { Set-Service -Name $svc -StartupType Automatic -ErrorAction Stop; if ((Get-Service -Name $svc).Status -ne 'Running') { Start-Service -Name $svc -ErrorAction Stop } }
+      catch { $warn.Add((Tr ('Service ' + $svc + ': ' + $_.Exception.Message) ('Usługa ' + $svc + ': ' + $_.Exception.Message))) }
+    }
+  }
+  ""
+  if ($warn.Count -gt 0) { Tr 'Notes:' 'Uwagi:'; foreach ($w in $warn) { "  - $w" } }
+  Tr 'System Protection size and the created power plan are not removed by Restore.' 'Rozmiar Ochrony systemu i utworzony plan zasilania nie są usuwane przez Przywracanie.'
+  if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { Tr 'All machine steps finished. No restart is needed.' 'Wszystkie kroki komputera zakończone. Restart nie jest potrzebny.'; $global:LASTEXITCODE = 0 }
+  Tr 'Undo with: Restore machine settings (admin).' 'Cofnij przez: Przywróć ustawienia komputera (admin).'
+}</code>
+    </command>
+    <command title="2. User settings (signed-in user)" titlePl="2. Ustawienia użytkownika (zalogowany użytkownik)" risk="caution" shell="PowerShell" admin="false" norp="true">
+      <description>Dark mode, built-in wallpaper, File Explorer opens to This PC with Compact view, taskbar Search / Widgets / Task View hidden, Start menu without recent items and with All apps as a list, Explorer restarts. Refuses to run if the app runs as a different account than the signed-in user.</description>
+      <descriptionPl>Tryb ciemny, wbudowana tapeta, Eksplorator plików otwiera Ten komputer z widokiem kompaktowym, ukryte Wyszukiwanie / Widżety / Widok zadań na pasku, menu Start bez ostatnich elementów i z Wszystkimi aplikacjami jako lista, restart Eksploratora. Odmawia działania, gdy aplikacja działa na innym koncie niż zalogowany użytkownik.</descriptionPl>
+      <code>$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$active = [string](Get-CimInstance Win32_ComputerSystem).UserName
+if ($active -and $me -ne $active) {
+  Tr "Stopped: this run is $me, but the signed-in user is $active. Per-user settings would go to the wrong profile." "Zatrzymano: to uruchomienie działa jako $me, a zalogowany użytkownik to $active. Ustawienia użytkownika trafiłyby do niewłaściwego profilu."
+  Tr "Close the app and start it as $active (a normal start, or Restart as administrator with the same account)." "Zamknij aplikację i uruchom ją jako $active (zwykły start lub Uruchom ponownie jako administrator tym samym kontem)."
+  $global:LASTEXITCODE = 1
+} else {
+  $errors = New-Object System.Collections.Generic.List[string]
+  $warn = New-Object System.Collections.Generic.List[string]
+  $dir = Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup'
+  $file = Join-Path $dir 'user.json'
+  New-Item -ItemType Directory -Path $dir -Force | Out-Null
+function Get-RegSnap([string]$Path, [string]$Name) {
+  $exists = $false; $value = $null; $kind = $null
+  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+}
+function Restore-RegSnap($Item) {
+  if ($Item.Exists) {
+    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
+  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+}
+function Step([string]$Name, [scriptblock]$Body) {
+  try {
+    $o = @(&amp; $Body)
+    "[ OK ] $Name"
+    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
+  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+}
+function Restart-Explorer {
+  Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 2
+  $t = 0
+  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1; $t++ }
+  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+}
+function Set-WidgetsOffViaSettings {
+  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
+  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
+  Start-Process 'ms-settings:taskbar'
+  $root = [System.Windows.Automation.AutomationElement]::RootElement
+  $winCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window)
+  $all = [System.Windows.Automation.Condition]::TrueCondition
+  $pattern = '(?i)widgets|wid' + [char]0x017C + 'et|widzet'
+  $labels = @()
+  for ($attempt = 0; $attempt -lt 20 -and $labels.Count -eq 0; $attempt++) {
+    foreach ($w in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $winCond)) {
+      try {
+        $hits = @($w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $all) | Where-Object { try { $_.Current.Name -match $pattern } catch { $false } })
+        if ($hits.Count -gt 0) { $labels = $hits; break }
+      } catch { }
+    }
+    if ($labels.Count -eq 0) { Start-Sleep -Milliseconds 500 }
+  }
+  if ($labels.Count -eq 0) { throw (Tr 'the Widgets control was not found in Settings; switch it off manually' 'nie znaleziono przełącznika Widżetów w Ustawieniach; wyłącz go ręcznie') }
+  $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+  foreach ($label in $labels) {
+    $cands = @($label)
+    try { $parent = $walker.GetParent($label); if ($parent) { $cands += $parent; foreach ($c in $parent.FindAll([System.Windows.Automation.TreeScope]::Children, $all)) { $cands += $c } } } catch { }
+    foreach ($c in $cands) {
+      try {
+        $toggle = $null
+        if ($c.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$toggle)) {
+          if ($toggle.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::Off) { return (Tr 'already Off in Settings' 'już wyłączone w Ustawieniach') }
+          $toggle.Toggle(); Start-Sleep -Milliseconds 1200
+          if ($toggle.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::Off) { return (Tr 'switched Off through the Settings page' 'wyłączono przez stronę Ustawień') }
+        }
+      } catch { }
+    }
+  }
+  throw (Tr 'the Widgets toggle could not be switched; the Settings page was left open for you' 'nie udało się przełączyć Widżetów; strona Ustawień została otwarta dla Ciebie')
+}
+function Set-WidgetsOff {
+  $path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+  $cur = $null
+  try { $cur = [int](Get-ItemProperty -LiteralPath $path -Name 'TaskbarDa' -ErrorAction Stop).TaskbarDa } catch { }
+  if ($null -ne $cur -and $cur -eq 0) { return (Tr 'already Off' 'już wyłączone') }
+  try { Set-Dword $path 'TaskbarDa' 0; if ([int](Get-ItemProperty -LiteralPath $path -Name 'TaskbarDa' -ErrorAction Stop).TaskbarDa -eq 0) { return (Tr 'set in the registry' 'ustawiono w rejestrze') } } catch { }
+  try { $null = reg.exe add 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' /v TaskbarDa /t REG_DWORD /d 0 /f 2&gt;&amp;1; if ($LASTEXITCODE -eq 0 -and [int](Get-ItemProperty -LiteralPath $path -Name 'TaskbarDa' -ErrorAction Stop).TaskbarDa -eq 0) { return (Tr 'set with reg.exe' 'ustawiono przez reg.exe') } } catch { }
+  return (Set-WidgetsOffViaSettings)
+}
+  Tr "Profile: $me" "Profil: $me"
+  Tr 'Saving the current user settings (the first backup is kept)...' 'Zapisywanie bieżących ustawień użytkownika (zachowywana jest pierwsza kopia)...'
+  if (-not (Test-Path -LiteralPath $file)) {
+    $specs = @(
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme'),
+      @('HKCU:\Control Panel\Desktop', 'Wallpaper'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'LaunchTo'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'UseCompactMode'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarDa'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowTaskViewButton'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_TrackDocs'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'ShowRecentList'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'AllAppsViewMode'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode'))
+    $snap = foreach ($s in $specs) { Get-RegSnap $s[0] $s[1] }
+    [pscustomobject]@{ CreatedAt = (Get-Date).ToString('o'); Registry = @($snap) } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $file -Encoding UTF8
+    Tr "  saved: $file" "  zapisano: $file"
+  } else { Tr "  a backup already exists, keeping the original: $file" "  kopia już istnieje, zachowuję oryginał: $file" }
+  ""
+  Step (Tr 'Dark mode' 'Tryb ciemny') {
+    Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'AppsUseLightTheme' 0
+    Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'SystemUsesLightTheme' 0
+  }
+  Step (Tr 'Built-in Windows wallpaper' 'Wbudowana tapeta Windows') {
+    $wp = @((Join-Path $env:SystemRoot 'Web\Wallpaper\Windows\img19.jpg'), (Join-Path $env:SystemRoot 'Web\Wallpaper\Windows\img0.jpg')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $wp) { throw (Tr 'no built-in wallpaper file found; the wallpaper was left unchanged' 'nie znaleziono wbudowanego pliku tapety; tapeta bez zmian') }
+    Set-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name Wallpaper -Value $wp -ErrorAction Stop
+Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+public class ToolsWallpaper {
+  [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)]
+  public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
+}
+'@ -ErrorAction SilentlyContinue
+    [void][ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 3)
+  }
+  Step (Tr 'File Explorer opens to This PC' 'Eksplorator plików otwiera Ten komputer') { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'LaunchTo' 1 }
+  Step (Tr 'File Explorer Compact view' 'Widok kompaktowy Eksploratora plików') { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'UseCompactMode' 1 }
+  Step (Tr 'Taskbar Search hidden' 'Wyszukiwanie na pasku ukryte') { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode' 0 }
+  Step (Tr 'Taskbar Task View hidden' 'Widok zadań na pasku ukryty') { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowTaskViewButton' 0 }
+  Step (Tr 'Taskbar Widgets hidden' 'Widżety na pasku ukryte') { Set-WidgetsOff }
+  Step (Tr 'Start menu: recent items hidden' 'Menu Start: ostatnie elementy ukryte') {
+    Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_TrackDocs' 0
+    Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start' 'ShowRecentList' 0
+  }
+  Step (Tr 'Start menu: All apps shown as a list' 'Menu Start: Wszystkie aplikacje jako lista') { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start' 'AllAppsViewMode' 2 }
+  Step (Tr 'Explorer restarted' 'Eksplorator zrestartowany') { Restart-Explorer }
+  ""
+  $checks = @(
+    @('Dark mode', 'Tryb ciemny', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme', 0),
+    @('Explorer opens to This PC', 'Eksplorator otwiera Ten komputer', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'LaunchTo', 1),
+    @('Explorer Compact view', 'Widok kompaktowy Eksploratora', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'UseCompactMode', 1),
+    @('Taskbar Search hidden', 'Wyszukiwanie na pasku ukryte', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode', 0),
+    @('Taskbar Widgets hidden', 'Widżety na pasku ukryte', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarDa', 0),
+    @('Taskbar Task View hidden', 'Widok zadań na pasku ukryty', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowTaskViewButton', 0),
+    @('Start: recent items hidden', 'Start: ostatnie elementy ukryte', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_TrackDocs', 0),
+    @('Start: recently added apps hidden', 'Start: ostatnio dodane aplikacje ukryte', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'ShowRecentList', 0),
+    @('Start: All apps as a list', 'Start: Wszystkie aplikacje jako lista', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'AllAppsViewMode', 2))
+  foreach ($c in $checks) {
+    $label = Tr $c[0] $c[1]
+    try { $v = (Get-ItemProperty -LiteralPath $c[2] -Name $c[3] -ErrorAction Stop).($c[3]); if ([int]$v -eq $c[4]) { (Tr '[ OK ] verified: ' '[ OK ] zweryfikowano: ') + $label } else { $warn.Add((Tr ("verification failed for $label (expected " + $c[4] + ", got $v)") ("weryfikacja nie powiodła się dla $label (oczekiwano " + $c[4] + ", jest $v)"))) } }
+    catch { $warn.Add((Tr "could not verify $label" "nie można zweryfikować: $label")) }
+  }
+  ""
+  if ($warn.Count -gt 0) { Tr 'Notes:' 'Uwagi:'; foreach ($w in $warn) { "  - $w" } }
+  if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { Tr 'All user steps finished.' 'Wszystkie kroki użytkownika zakończone.'; $global:LASTEXITCODE = 0 }
+  Tr 'Undo with: Restore user settings.' 'Cofnij przez: Przywróć ustawienia użytkownika.'
+}</code>
+    </command>
+    <command title="3. Windows Update: turn on options and check for updates (admin)" titlePl="3. Windows Update: włącz opcje i sprawdź aktualizacje (admin)" risk="caution" shell="PowerShell (admin)" admin="true">
+      <description>Turns on "Receive updates for other Microsoft products", "Get the latest updates as soon as they are available" and automatic optional updates, then opens Settings &gt; Windows Update and clicks Check for updates. Windows does the downloading and installing in its own window; nothing is installed by this app and no restart is forced.</description>
+      <descriptionPl>Włącza „Otrzymuj aktualizacje dla innych produktów firmy Microsoft”, „Otrzymuj najnowsze aktualizacje, gdy tylko będą dostępne” i automatyczne aktualizacje opcjonalne, potem otwiera Ustawienia &gt; Windows Update i klika Sprawdź dostępność aktualizacji. Pobieranie i instalację wykonuje Windows we własnym oknie; ta aplikacja niczego nie instaluje i nie wymusza restartu.</descriptionPl>
+      <code>$errors = New-Object System.Collections.Generic.List[string]
+function Get-RegSnap([string]$Path, [string]$Name) {
+  $exists = $false; $value = $null; $kind = $null
+  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+}
+function Restore-RegSnap($Item) {
+  if ($Item.Exists) {
+    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
+  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+}
+function Step([string]$Name, [scriptblock]$Body) {
+  try {
+    $o = @(&amp; $Body)
+    "[ OK ] $Name"
+    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
+  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+}
+function Get-SettingsWindows {
+  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
+  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
+  $root = [System.Windows.Automation.AutomationElement]::RootElement
+  $winCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window)
+  $found = @()
+  foreach ($w in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $winCond)) {
+    try { if ($w.Current.ClassName -eq 'ApplicationFrameWindow' -and $w.Current.Name -match '^(Settings|Ustawienia)') { $found += $w } } catch { }
+  }
+  return ,$found
+}
+function Invoke-SettingsButton([string]$Pattern, [int]$TimeoutSec) {
+  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
+  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
+  $btnCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+  $deadline = (Get-Date).AddSeconds($TimeoutSec)
+  while ((Get-Date) -lt $deadline) {
+    foreach ($w in (Get-SettingsWindows)) {
+      try {
+        foreach ($b in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond)) {
+          $n = ''; try { $n = $b.Current.Name } catch { }
+          if ($n -match $Pattern) {
+            $inv = $null
+            if ($b.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$inv)) { $inv.Invoke(); return $n }
+          }
+        }
+      } catch { }
+    }
+    Start-Sleep -Milliseconds 700
+  }
+  return $null
+}
+Tr 'Turning on the Windows Update options...' 'Włączanie opcji Windows Update...'
+Step (Tr 'Receive updates for other Microsoft products' 'Otrzymuj aktualizacje dla innych produktów firmy Microsoft') { Set-Dword 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings' 'AllowMUUpdateService' 1 }
+Step (Tr 'Get the latest updates as soon as they are available' 'Otrzymuj najnowsze aktualizacje, gdy tylko będą dostępne') { Set-Dword 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings' 'IsContinuousInnovationOptedIn' 1 }
+Step (Tr 'Optional updates delivered automatically (policy)' 'Aktualizacje opcjonalne dostarczane automatycznie (zasada)') { Set-Dword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' 'AllowOptionalContent' 1 }
+Step (Tr 'Microsoft Update service registered' 'Usługa Microsoft Update zarejestrowana') {
+  $mgr = New-Object -ComObject 'Microsoft.Update.ServiceManager'
+  $mgr.ClientApplicationID = 'Tools'
+  $mu = '7971f918-a847-4430-9279-4a52d1efe18d'
+  if (-not ($mgr.Services | Where-Object { $_.ServiceID -eq $mu })) { [void]$mgr.AddService2($mu, 7, '') }
+}
+Step (Tr 'Windows Update page opened' 'Strona Windows Update otwarta') { Start-Process 'ms-settings:windowsupdate'; Start-Sleep -Seconds 4 }
+Step (Tr 'Check for updates started' 'Sprawdzanie aktualizacji rozpoczęte') {
+  $n = Invoke-SettingsButton '(?i)check for updates|sprawd.\s+dost.pno..\s+aktualizacji' 25
+  if ($n) { Tr "clicked the button: $n" "kliknięto przycisk: $n" }
+  else {
+    &amp; (Join-Path $env:SystemRoot 'System32\UsoClient.exe') StartInteractiveScan
+    Tr 'the button was not found; asked Windows to scan with UsoClient - watch the Windows Update page' 'nie znaleziono przycisku; poproszono Windows o skanowanie przez UsoClient - obserwuj stronę Windows Update'
+  }
+}
+""
+Tr 'Windows now searches, downloads and installs in the Windows Update window (no restart is forced).' 'Windows wyszukuje, pobiera i instaluje teraz w oknie Windows Update (restart nie jest wymuszany).'
+Tr 'When the check has finished, run step 4 to install the optional updates (drivers and others).' 'Po zakończeniu sprawdzania uruchom krok 4, aby zainstalować aktualizacje opcjonalne (sterowniki i inne).'
+if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = 0 }</code>
+    </command>
+    <command title="4. Windows Update: install optional updates" titlePl="4. Windows Update: zainstaluj aktualizacje opcjonalne" risk="caution" shell="PowerShell" admin="false" norp="true">
+      <description>Opens Settings &gt; Windows Update &gt; Advanced options &gt; Optional updates, expands the groups, ticks every update and clicks Download &amp; install. Run it after step 3 has finished checking. It clicks the Settings window (English and Polish labels), so it can stop working after a Windows update changes that page.</description>
+      <descriptionPl>Otwiera Ustawienia &gt; Windows Update &gt; Opcje zaawansowane &gt; Aktualizacje opcjonalne, rozwija grupy, zaznacza każdą aktualizację i klika Pobierz i zainstaluj. Uruchom po zakończeniu sprawdzania w kroku 3. Klika w oknie Ustawień (etykiety angielskie i polskie), więc może przestać działać po zmianie tej strony przez aktualizację Windows.</descriptionPl>
+      <code>$errors = New-Object System.Collections.Generic.List[string]
+function Get-RegSnap([string]$Path, [string]$Name) {
+  $exists = $false; $value = $null; $kind = $null
+  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+}
+function Restore-RegSnap($Item) {
+  if ($Item.Exists) {
+    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
+  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+}
+function Step([string]$Name, [scriptblock]$Body) {
+  try {
+    $o = @(&amp; $Body)
+    "[ OK ] $Name"
+    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
+  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+}
+function Get-SettingsWindows {
+  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
+  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
+  $root = [System.Windows.Automation.AutomationElement]::RootElement
+  $winCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window)
+  $found = @()
+  foreach ($w in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $winCond)) {
+    try { if ($w.Current.ClassName -eq 'ApplicationFrameWindow' -and $w.Current.Name -match '^(Settings|Ustawienia)') { $found += $w } } catch { }
+  }
+  return ,$found
+}
+function Invoke-SettingsButton([string]$Pattern, [int]$TimeoutSec) {
+  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
+  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
+  $btnCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+  $deadline = (Get-Date).AddSeconds($TimeoutSec)
+  while ((Get-Date) -lt $deadline) {
+    foreach ($w in (Get-SettingsWindows)) {
+      try {
+        foreach ($b in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond)) {
+          $n = ''; try { $n = $b.Current.Name } catch { }
+          if ($n -match $Pattern) {
+            $inv = $null
+            if ($b.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$inv)) { $inv.Invoke(); return $n }
+          }
+        }
+      } catch { }
+    }
+    Start-Sleep -Milliseconds 700
+  }
+  return $null
+}
+function Select-OptionalUpdates([int]$TimeoutSec) {
+  Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
+  Add-Type -AssemblyName UIAutomationTypes -ErrorAction Stop
+  $all = [System.Windows.Automation.Condition]::TrueCondition
+  $cbCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::CheckBox)
+  $deadline = (Get-Date).AddSeconds($TimeoutSec)
+  $expanded = 0; $selected = 0
+  while ((Get-Date) -lt $deadline -and $selected -eq 0) {
+    foreach ($w in (Get-SettingsWindows)) {
+      try {
+        foreach ($el in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $all)) {
+          $p = $null
+          if ($el.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$p)) {
+            if ($p.Current.ExpandCollapseState -eq [System.Windows.Automation.ExpandCollapseState]::Collapsed) { $p.Expand(); $expanded++ }
+          }
+        }
+        Start-Sleep -Milliseconds 800
+        foreach ($cb in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cbCond)) {
+          $t = $null
+          if ($cb.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$t)) {
+            if ($t.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::Off) { $t.Toggle(); $selected++ }
+          }
+        }
+      } catch { }
+    }
+    if ($selected -eq 0) { Start-Sleep -Milliseconds 700 }
+  }
+  return (Tr "expanded $expanded group(s), selected $selected update(s)" "rozwinięto grup: $expanded, zaznaczono aktualizacji: $selected")
+}
+Step (Tr 'Optional updates page opened' 'Strona aktualizacji opcjonalnych otwarta') { Start-Process 'ms-settings:windowsupdate-optionalupdates'; Start-Sleep -Seconds 4 }
+Step (Tr 'Optional updates selected' 'Aktualizacje opcjonalne zaznaczone') { Select-OptionalUpdates 25 }
+Step (Tr 'Download and install started' 'Pobieranie i instalacja rozpoczęte') {
+  $n = Invoke-SettingsButton '(?i)download.*install|pobierz.*zainstaluj' 15
+  if ($n) { Tr "clicked the button: $n" "kliknięto przycisk: $n" } else { throw (Tr 'the Download and install button was not found (no optional updates yet, or the window layout changed)' 'nie znaleziono przycisku Pobierz i zainstaluj (brak aktualizacji opcjonalnych lub zmienił się układ okna)') }
+}
+""
+Tr 'Watch the progress in the Windows Update window.' 'Postęp widać w oknie Windows Update.'
+if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = 0 }</code>
+    </command>
+    <command title="5. Open app download searches" titlePl="5. Otwórz wyszukiwania programów do pobrania" risk="safe" shell="PowerShell" admin="false">
+      <description>Opens browser searches for chrome, Adobe Reader, the graphics driver of the detected GPU (NVIDIA, AMD or Intel; none for Basic Display) and 7-Zip. Nothing is downloaded. Best run without administrator rights.</description>
+      <descriptionPl>Otwiera w przeglądarce wyszukiwania chrome, Adobe Reader, sterownika karty graficznej wykrytego GPU (NVIDIA, AMD lub Intel; brak dla Podstawowej karty) i 7-Zip. Nic nie jest pobierane. Najlepiej uruchamiać bez uprawnień administratora.</descriptionPl>
+      <code>$urls = New-Object System.Collections.Generic.List[string]
+$urls.Add('https://www.google.com/search?q=' + [uri]::EscapeDataString('chrome'))
+$urls.Add('https://www.google.com/search?q=' + [uri]::EscapeDataString('adobe reader'))
+$gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+$vendors = @()
+foreach ($n in $gpus) {
+  if ($n -match 'NVIDIA|GeForce|Quadro|RTX') { $vendors += 'nvidia drivers' }
+  elseif ($n -match 'AMD|Radeon') { $vendors += 'amd drivers' }
+  elseif ($n -match 'Intel') { $vendors += 'intel graphics drivers' }
+}
+$names = $gpus -join ', '
+if ($vendors.Count -gt 0) { Tr "Detected graphics: $names" "Wykryta grafika: $names" } else { Tr "No NVIDIA, AMD or Intel graphics adapter found ($names) - no graphics driver tab." "Nie znaleziono karty graficznej NVIDIA, AMD ani Intel ($names) - bez karty ze sterownikiem grafiki." }
+foreach ($v in ($vendors | Select-Object -Unique)) { $urls.Add('https://www.google.com/search?q=' + [uri]::EscapeDataString($v)) }
+$urls.Add('https://www.google.com/search?q=' + [uri]::EscapeDataString('7 zip official'))
+foreach ($u in $urls) { Start-Process $u; Start-Sleep -Milliseconds 700 }
+Tr ("Opened " + $urls.Count + " search tabs in the default browser. Check that each result is the vendor's official site before downloading.") ("Otwarto " + $urls.Count + " kart wyszukiwania w domyślnej przeglądarce. Przed pobraniem sprawdź, czy każdy wynik to oficjalna strona producenta.")</code>
+    </command>
+    <command title="6. Open Programs and Features (Control Panel)" titlePl="6. Otwórz Programy i funkcje (Panel sterowania)" risk="safe" shell="Control Panel" admin="false" launch="true">
+      <description>Opens the classic Control Panel list of installed programs (appwiz.cpl), kept separate so no other window covers it.</description>
+      <descriptionPl>Otwiera klasyczną listę zainstalowanych programów w Panelu sterowania (appwiz.cpl), osobno, aby nie przykrywały jej inne okna.</descriptionPl>
+      <code>appwiz.cpl</code>
+    </command>
+    <command title="Restore user settings" titlePl="Przywróć ustawienia użytkownika" risk="caution" shell="PowerShell" admin="false" norp="true">
+      <description>Puts back the user settings saved by step 2 (theme, wallpaper, Explorer, taskbar, Start menu) and redraws the wallpaper.</description>
+      <descriptionPl>Przywraca ustawienia użytkownika zapisane w kroku 2 (motyw, tapeta, Eksplorator, pasek zadań, menu Start) i odświeża tapetę.</descriptionPl>
+      <code>$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$active = [string](Get-CimInstance Win32_ComputerSystem).UserName
+if ($active -and $me -ne $active) {
+  Tr "Stopped: this run is $me, but the signed-in user is $active. Per-user settings would go to the wrong profile." "Zatrzymano: to uruchomienie działa jako $me, a zalogowany użytkownik to $active. Ustawienia użytkownika trafiłyby do niewłaściwego profilu."
+  Tr "Close the app and start it as $active (a normal start, or Restart as administrator with the same account)." "Zamknij aplikację i uruchom ją jako $active (zwykły start lub Uruchom ponownie jako administrator tym samym kontem)."
+  $global:LASTEXITCODE = 1
+} else {
+  $file = Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup\user.json'
+  if (-not (Test-Path -LiteralPath $file)) { Tr "No saved user backup found at $file (run step 2 first)." "Nie znaleziono kopii użytkownika w $file (najpierw uruchom krok 2)."; $global:LASTEXITCODE = 1 } else {
+    $errors = New-Object System.Collections.Generic.List[string]
+function Get-RegSnap([string]$Path, [string]$Name) {
+  $exists = $false; $value = $null; $kind = $null
+  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+}
+function Restore-RegSnap($Item) {
+  if ($Item.Exists) {
+    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
+  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+}
+function Step([string]$Name, [scriptblock]$Body) {
+  try {
+    $o = @(&amp; $Body)
+    "[ OK ] $Name"
+    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
+  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+}
+function Restart-Explorer {
+  Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 2
+  $t = 0
+  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1; $t++ }
+  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+}
+Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+public class ToolsWallpaper {
+  [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)]
+  public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
+}
+'@ -ErrorAction SilentlyContinue
+    $b = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+    Tr ("Restoring the user settings saved on " + $b.CreatedAt + " ...") ("Przywracanie ustawień użytkownika zapisanych " + $b.CreatedAt + " ...")
+    foreach ($i in $b.Registry) { Step ((Tr 'Restored ' 'Przywrócono ') + $i.Name) { Restore-RegSnap $i } }
+    Step (Tr 'Wallpaper redrawn' 'Tapeta odświeżona') {
+      $wp = (Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name Wallpaper -ErrorAction SilentlyContinue).Wallpaper
+      if ($null -eq $wp) { $wp = '' }
+      [void][ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 3)
+    }
+    Step (Tr 'Explorer restarted' 'Eksplorator zrestartowany') { Restart-Explorer }
+    if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { Tr 'User settings restored.' 'Ustawienia użytkownika przywrócone.'; $global:LASTEXITCODE = 0 }
+  }
+}</code>
+    </command>
+    <command title="Restore machine settings (admin)" titlePl="Przywróć ustawienia komputera (admin)" risk="caution" shell="PowerShell (admin)" admin="true" norp="true">
+      <description>Puts back the machine settings saved by step 1 (policies, crash handling, Fast Startup, brightness option, update options, power timeouts, firewall rules). System Protection size, the created power plan and installed updates are not undone.</description>
+      <descriptionPl>Przywraca ustawienia komputera zapisane w kroku 1 (zasady, obsługa awarii, szybkie uruchamianie, opcja jasności, opcje aktualizacji, limity zasilania, reguły zapory). Rozmiar Ochrony systemu, utworzony plan zasilania i zainstalowane aktualizacje nie są cofane.</descriptionPl>
+      <code>$file = Join-Path $env:ProgramData 'ToolsSetupBackup\machine.json'
+if (-not (Test-Path -LiteralPath $file)) { Tr "No saved machine backup found at $file (run step 1 first)." "Nie znaleziono kopii komputera w $file (najpierw uruchom krok 1)."; $global:LASTEXITCODE = 1 } else {
+  $errors = New-Object System.Collections.Generic.List[string]
+function Get-RegSnap([string]$Path, [string]$Name) {
+  $exists = $false; $value = $null; $kind = $null
+  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+}
+function Restore-RegSnap($Item) {
+  if ($Item.Exists) {
+    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
+  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+}
+function Step([string]$Name, [scriptblock]$Body) {
+  try {
+    $o = @(&amp; $Body)
+    "[ OK ] $Name"
+    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
+  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+}
+  $b = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+  Tr ("Restoring the machine settings saved on " + $b.CreatedAt + " ...") ("Przywracanie ustawień komputera zapisanych " + $b.CreatedAt + " ...")
+  foreach ($i in $b.Registry) { Step ((Tr 'Restored ' 'Przywrócono ') + $i.Name) { Restore-RegSnap $i } }
+  if ($b.ActivePowerScheme) { Step (Tr 'Power plan' 'Plan zasilania') { powercfg /setactive $b.ActivePowerScheme; if ($LASTEXITCODE -ne 0) { throw (Tr 'powercfg could not activate the saved plan' 'powercfg nie mógł aktywować zapisanego planu') } } }
+  if ($null -ne $b.MonitorTimeoutAC) { Step (Tr 'Display timeout (AC)' 'Limit czasu ekranu (zasilanie)') { powercfg /change monitor-timeout-ac ([int][math]::Round([double]$b.MonitorTimeoutAC / 60)) } }
+  if ($null -ne $b.MonitorTimeoutDC) { Step (Tr 'Display timeout (battery)' 'Limit czasu ekranu (bateria)') { powercfg /change monitor-timeout-dc ([int][math]::Round([double]$b.MonitorTimeoutDC / 60)) } }
+  if ($null -ne $b.SleepTimeoutAC) { Step (Tr 'Sleep timeout (AC)' 'Limit uśpienia (zasilanie)') { powercfg /change standby-timeout-ac ([int][math]::Round([double]$b.SleepTimeoutAC / 60)) } }
+  if ($null -ne $b.SleepTimeoutDC) { Step (Tr 'Sleep timeout (battery)' 'Limit uśpienia (bateria)') { powercfg /change standby-timeout-dc ([int][math]::Round([double]$b.SleepTimeoutDC / 60)) } }
+  if ($b.FirewallRules) { Step (Tr 'Firewall rules switched off again' 'Reguły zapory ponownie wyłączone') { foreach ($n in $b.FirewallRules) { Disable-NetFirewallRule -Name $n -ErrorAction SilentlyContinue } } }
+  Tr 'Not undone: System Protection size, the created power plan, installed updates.' 'Nie cofnięto: rozmiar Ochrony systemu, utworzony plan zasilania, zainstalowane aktualizacje.'
+  if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { Tr 'Machine settings restored.' 'Ustawienia komputera przywrócone.'; $global:LASTEXITCODE = 0 }
+}</code>
+    </command>
+  </category>
   <category id="help" group="Reference" title="Using Tools" titlePl="Jak używać Tools" description="Keys, buttons, risk levels and the command line in one page." descriptionPl="Skróty klawiszowe, przyciski, poziomy ryzyka i wiersz poleceń na jednej stronie.">
     <reference>
       <block kind="heading">Basics</block>
@@ -2089,6 +2161,7 @@ Tools.exe --list --out commands.txt</block>
       <block kind="text">[[Physical disks and health]] — a failing disk can crash Windows</block>
       <block kind="text">[[Bootable memory test]] — RAM errors cause many stop codes</block>
       <block kind="text">[[Full Windows repair (SFC, DISM, SFC)]] — damaged system files</block>
+      <block kind="tip">Tip: BlueScreenView (see Recommended tools) reads the minidumps and names the faulting driver.</block>
       <block kind="tip">Hardware side (PSU, RAM seating, heat): see the Hardware bench runbook page.</block>
       <block kind="heading">Windows Update fails</block>
       <block kind="text">[[Check for a pending reboot]] — restart first</block>
@@ -2149,6 +2222,7 @@ Tools.exe --list --out commands.txt</block>
       <block kind="text">[[Physical disks and health]] — psujący się dysk potrafi wywrócić Windows</block>
       <block kind="text">[[Bootable memory test]] — błędy RAM powodują wiele kodów zatrzymania</block>
       <block kind="text">[[Full Windows repair (SFC, DISM, SFC)]] — uszkodzone pliki systemowe</block>
+      <block kind="tip">Wskazówka: BlueScreenView (zobacz Polecane narzędzia) odczytuje minidumpy i wskazuje winny sterownik.</block>
       <block kind="tip">Strona sprzętowa (zasilacz, osadzenie RAM, temperatura): zobacz stronę Warsztatowa instrukcja sprzętowa.</block>
       <block kind="heading">Windows Update zawodzi</block>
       <block kind="text">[[Check for a pending reboot]] — najpierw restart</block>
@@ -2191,7 +2265,7 @@ Tools.exe --list --out commands.txt</block>
       <block kind="heading">Safety first</block>
       <block kind="text">Unplug — pull the AC cord and hold the power button 5–10 seconds before opening. Never open a PSU casing.</block>
       <block kind="text">ESD — wrist strap to a grounded point, anti-static mat, hold boards by the edges; ESD damage is often latent and shows up weeks later.</block>
-      <block kind="text">Voltage selector — on older PSUs check 115 / 230 V before powering on (230 V in Poland).</block>
+      <block kind="text">Voltage selector — on older PSUs check 115 / 230 V before powering on (230 V in most of Europe).</block>
       <block kind="text">Stop and quarantine — burning smell, smoke, bulged or leaking capacitors, scorched connectors, a swollen battery, water damage.</block>
       <block kind="heading">No power at all</block>
       <block kind="text">1 — Test the outlet and power strip with another device; swap the AC cord; check the rear PSU switch.</block>
@@ -2238,7 +2312,7 @@ Ripple limit: 50 mV</block>
       <block kind="heading">Najpierw bezpieczeństwo</block>
       <block kind="text">Odłącz — wyjmij kabel zasilający i przytrzymaj przycisk zasilania 5–10 sekund przed otwarciem. Nigdy nie otwieraj obudowy zasilacza.</block>
       <block kind="text">ESD — opaska na nadgarstek podłączona do uziemienia, mata antystatyczna, płyty trzymaj za krawędzie; uszkodzenia ESD są często ukryte i ujawniają się po tygodniach.</block>
-      <block kind="text">Przełącznik napięcia — w starszych zasilaczach sprawdź 115 / 230 V przed włączeniem (w Polsce 230 V).</block>
+      <block kind="text">Przełącznik napięcia — w starszych zasilaczach sprawdź 115 / 230 V przed włączeniem (w większości Europy 230 V).</block>
       <block kind="text">Stop i kwarantanna — zapach spalenizny, dym, spęczniałe lub cieknące kondensatory, przypalone złącza, spuchnięta bateria, zalanie.</block>
       <block kind="heading">Brak jakiegokolwiek zasilania</block>
       <block kind="text">1 — Sprawdź gniazdko i listwę innym urządzeniem; wymień kabel zasilający; sprawdź wyłącznik z tyłu zasilacza.</block>
@@ -2640,78 +2714,6 @@ shutdown /r /t 0</block>
       <block kind="text">/28 — 255.255.255.240 (14 hostów)</block>
     </reference>
   </category>
-  <category id="vendors" group="Reference" title="Official support and driver sites" titlePl="Oficjalne strony wsparcia i sterowników" description="Where to get drivers and BIOS files: the vendors' own sites only." descriptionPl="Gdzie pobierać sterowniki i pliki BIOS: tylko strony samych producentów.">
-    <reference>
-      <block kind="heading">PC and motherboard vendors</block>
-      <block kind="row">Vendor: Dell
-https://www.dell.com/support</block>
-      <block kind="row">Vendor: HP
-https://support.hp.com</block>
-      <block kind="row">Vendor: Lenovo
-https://support.lenovo.com</block>
-      <block kind="row">Vendor: ASUS
-https://www.asus.com/support/</block>
-      <block kind="row">Vendor: MSI
-https://www.msi.com/support</block>
-      <block kind="row">Vendor: Gigabyte
-https://www.gigabyte.com/Support</block>
-      <block kind="row">Vendor: ASRock
-https://www.asrock.com</block>
-      <block kind="row">Vendor: Acer
-https://www.acer.com/support</block>
-      <block kind="row">Vendor: Microsoft Surface
-https://support.microsoft.com/surface</block>
-      <block kind="heading">Chip, graphics and Microsoft</block>
-      <block kind="row">Vendor: Intel (drivers and downloads)
-https://www.intel.com/content/www/us/en/download-center/home.html</block>
-      <block kind="row">Vendor: AMD
-https://www.amd.com/en/support</block>
-      <block kind="row">Vendor: NVIDIA
-https://www.nvidia.com/Download/index.aspx</block>
-      <block kind="row">Vendor: Microsoft Update Catalog
-https://catalog.update.microsoft.com</block>
-      <block kind="row">Vendor: Windows 11 install media
-https://www.microsoft.com/software-download/windows11</block>
-      <block kind="row">Vendor: Microsoft Support
-https://support.microsoft.com/windows</block>
-      <block kind="tip">Use the vendor of the exact model: Motherboard details and BIOS version info show it. Avoid driver-pack sites.</block>
-    </reference>
-    <reference lang="pl">
-      <block kind="heading">Producenci komputerów i płyt głównych</block>
-      <block kind="row">Producent: Dell
-https://www.dell.com/support</block>
-      <block kind="row">Producent: HP
-https://support.hp.com</block>
-      <block kind="row">Producent: Lenovo
-https://support.lenovo.com</block>
-      <block kind="row">Producent: ASUS
-https://www.asus.com/support/</block>
-      <block kind="row">Producent: MSI
-https://www.msi.com/support</block>
-      <block kind="row">Producent: Gigabyte
-https://www.gigabyte.com/Support</block>
-      <block kind="row">Producent: ASRock
-https://www.asrock.com</block>
-      <block kind="row">Producent: Acer
-https://www.acer.com/support</block>
-      <block kind="row">Producent: Microsoft Surface
-https://support.microsoft.com/surface</block>
-      <block kind="heading">Układy, grafika i Microsoft</block>
-      <block kind="row">Producent: Intel (drivers and downloads)
-https://www.intel.com/content/www/us/en/download-center/home.html</block>
-      <block kind="row">Producent: AMD
-https://www.amd.com/en/support</block>
-      <block kind="row">Producent: NVIDIA
-https://www.nvidia.com/Download/index.aspx</block>
-      <block kind="row">Producent: Microsoft Update Catalog
-https://catalog.update.microsoft.com</block>
-      <block kind="row">Producent: Windows 11 install media
-https://www.microsoft.com/software-download/windows11</block>
-      <block kind="row">Producent: Microsoft Support
-https://support.microsoft.com/windows</block>
-      <block kind="tip">Użyj strony producenta dokładnego modelu: Szczegóły płyty głównej i Informacje o wersji BIOS go pokazują. Unikaj stron z paczkami sterowników.</block>
-    </reference>
-  </category>
   <category id="licences" group="Reference" title="Tool licences (commercial use)" titlePl="Licencje narzędzi (użytek komercyjny)" description="Which recommended tools are free for commercial use. Checked in November 2026; licences change." descriptionPl="Które polecane narzędzia są darmowe do użytku komercyjnego. Sprawdzone w listopadzie 2026; licencje się zmieniają.">
     <reference>
       <block kind="heading">Free for commercial use (checked)</block>
@@ -2731,6 +2733,7 @@ https://support.microsoft.com/windows</block>
       <block kind="text">TreeSize Free — the sources disagree; treat it as non-commercial</block>
       <block kind="heading">Not verified</block>
       <block kind="text">Cinebench — free from Maxon; the commercial-use terms were not verified</block>
+      <block kind="text">BlueScreenView — freeware from NirSoft; the commercial-use terms were not verified (and some antivirus products flag NirSoft tools as false positives)</block>
       <block kind="text">Rufus and Ventoy — open source (GPL) from memory, not verified here</block>
       <block kind="text">MediCat USB — bundles many third-party tools with their own licences</block>
       <block kind="tip">Licences change. Confirm on the vendor site before relying on this page.</block>
@@ -2753,6 +2756,7 @@ https://support.microsoft.com/windows</block>
       <block kind="text">TreeSize Free — źródła są niezgodne; traktuj jako niekomercyjny</block>
       <block kind="heading">Niezweryfikowane</block>
       <block kind="text">Cinebench — darmowy od Maxon; warunków użytku komercyjnego nie zweryfikowano</block>
+      <block kind="text">BlueScreenView — freeware od NirSoft; warunków użytku komercyjnego nie zweryfikowano (a niektóre programy antywirusowe oznaczają narzędzia NirSoft jako fałszywe alarmy)</block>
       <block kind="text">Rufus i Ventoy — open source (GPL) z pamięci, tutaj niezweryfikowane</block>
       <block kind="text">MediCat USB — zawiera wiele narzędzi firm trzecich z własnymi licencjami</block>
       <block kind="tip">Licencje się zmieniają. Przed poleganiem na tej stronie potwierdź na stronie producenta.</block>
@@ -2999,6 +3003,11 @@ https://crystalmark.info/en/software/crystaldiskinfo/</block>
 Use: Storage performance benchmark
 Official site: crystalmark.info
 https://crystalmark.info/en/software/crystaldiskmark/</block>
+      <block kind="row">Tool: BlueScreenView
+Use: Reads the minidump files after a blue screen and shows which driver or module caused each crash
+Caution: Freeware from NirSoft. Some antivirus products flag NirSoft utilities as suspicious (false positives), so download it only from the official site and check the licence terms for commercial use.
+Official site: nirsoft.net
+https://www.nirsoft.net/utils/blue_screen_view.html</block>
       <block kind="heading">Stress testing (use carefully)</block>
       <block kind="row">Tool: MemTest86
 Use: Bootable RAM test
@@ -3107,6 +3116,11 @@ https://crystalmark.info/en/software/crystaldiskinfo/</block>
 Zastosowanie: Test wydajności dysków
 Oficjalna strona: crystalmark.info
 https://crystalmark.info/en/software/crystaldiskmark/</block>
+      <block kind="row">Narzędzie: BlueScreenView
+Zastosowanie: Odczytuje pliki minidump po niebieskim ekranie i pokazuje, który sterownik lub moduł spowodował każdą awarię
+Uwaga: Freeware od NirSoft. Niektóre programy antywirusowe oznaczają narzędzia NirSoft jako podejrzane (fałszywe alarmy), więc pobieraj je tylko z oficjalnej strony i sprawdź warunki licencji dla użytku komercyjnego.
+Oficjalna strona: nirsoft.net
+https://www.nirsoft.net/utils/blue_screen_view.html</block>
       <block kind="heading">Testy obciążeniowe (używaj ostrożnie)</block>
       <block kind="row">Narzędzie: MemTest86
 Zastosowanie: Rozruchowy test RAM
@@ -3282,12 +3296,19 @@ Win+.                     Wybór emoji</block>
   </category>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
+      <block kind="heading">6.0</block>
+      <block kind="text">Start here — new "Hardware inventory": every component in one list (computer, motherboard and BIOS, CPU, each RAM module, graphics, disks and volumes, network adapters, displays, audio, battery, Bluetooth, camera)</block>
+      <block kind="text">Workstation Setup — moved to the end of Maintenance; the output of Preview and every step now follows the app language; new: Fast Startup off; step 6 opens Programs and Features from the Control Panel</block>
+      <block kind="text">Interface — the Knowledge Base group starts collapsed (click a group header to expand or collapse it); the bottom-right status text is no longer cut off in Polish</block>
+      <block kind="text">Knowledge Base — the Official support and driver sites page was removed (a search finds them faster)</block>
+      <block kind="text">Recommended Tools — BlueScreenView (NirSoft) added</block>
+      <block kind="text">Open source — personal names removed from the files; MIT licence and a GitHub README added</block>
       <block kind="heading">5.9</block>
       <block kind="text">Workstation Setup — new steps in the machine settings (High Performance plan named for the Windows language with 15 / 10 min display and never / 1 h sleep, System Protection 5%, no automatic restart after a crash, brightness-by-content off, Network discovery and File sharing on) and in the user settings (Start menu without recent items, All apps as a list)</block>
       <block kind="text">Windows Update — step 3 turns on the update options and clicks Check for updates in the Windows Update window; new step 4 selects and installs the optional updates there; the in-app installer is gone</block>
       <block kind="text">Fixes — Taskbar Widgets no longer reports success when the registry write is denied (it falls back to reg.exe and then the Settings page); setup steps now show details under each result</block>
-      <block kind="text">Start — new Start here group with a one-screen PC overview; Workstation Setup moved into it</block>
-      <block kind="text">Knowledge Base — Using Tools, Troubleshooting playbooks (clickable steps), Hardware bench runbook, BIOS keys / Safe Mode / recovery, Windows 11 setup without a Microsoft account, Event IDs, Windows error codes, Ports and IP ranges, Official support sites, Tool licences</block>
+      <block kind="text">Start — new Start here group with a one-screen PC overview</block>
+      <block kind="text">Knowledge Base — Using Tools, Troubleshooting playbooks (clickable steps), Hardware bench runbook, BIOS keys / Safe Mode / recovery, Windows 11 setup without a Microsoft account, Event IDs, Windows error codes, Ports and IP ranges, Tool licences</block>
       <block kind="text">Interface — group headers stand out, search results gather every match in one list, one Quick menu, tooltips, cyan is the default color</block>
       <block kind="text">Tools — links for MemTest86, OCCT, Prime95 and 3DMark, Cinebench added</block>
       <block kind="heading">5.8</block>
@@ -3327,12 +3348,19 @@ Win+.                     Wybór emoji</block>
       <block kind="text">Base — tabbed catalog, console with UAC helper, English and Polish</block>
     </reference>
     <reference lang="pl">
+      <block kind="heading">6.0</block>
+      <block kind="text">Start — nowy „Wykaz sprzętu”: wszystkie podzespoły w jednej liście (komputer, płyta główna i BIOS, CPU, każda kość RAM, grafika, dyski i woluminy, karty sieciowe, monitory, dźwięk, bateria, Bluetooth, kamera)</block>
+      <block kind="text">Przygotowanie stanowiska — przeniesione na koniec Konserwacji; wynik Podglądu i każdego kroku jest teraz w języku aplikacji; nowe: wyłączone szybkie uruchamianie; krok 6 otwiera Programy i funkcje z Panelu sterowania</block>
+      <block kind="text">Interfejs — grupa Baza wiedzy startuje zwinięta (kliknij nagłówek grupy, aby ją rozwinąć lub zwinąć); tekst w prawym dolnym rogu nie jest już ucięty po polsku</block>
+      <block kind="text">Baza wiedzy — usunięto stronę Oficjalne strony wsparcia i sterowników (wyszukiwarka znajdzie je szybciej)</block>
+      <block kind="text">Polecane narzędzia — dodano BlueScreenView (NirSoft)</block>
+      <block kind="text">Open source — usunięto z plików nazwy osobiste; dodano licencję MIT i README dla GitHuba</block>
       <block kind="heading">5.9</block>
       <block kind="text">Przygotowanie stanowiska — nowe kroki w ustawieniach komputera (plan Wysoka wydajność o nazwie zależnej od języka Windows z ekranem 15 / 10 min i uśpieniem nigdy / 1 h, Ochrona systemu 5%, brak automatycznego restartu po awarii, wyłączona jasność według zawartości, włączone Odnajdowanie sieci i Udostępnianie plików) i w ustawieniach użytkownika (menu Start bez ostatnich elementów, Wszystkie aplikacje jako lista)</block>
       <block kind="text">Windows Update — krok 3 włącza opcje aktualizacji i klika Sprawdź dostępność aktualizacji w oknie Windows Update; nowy krok 4 zaznacza i instaluje tam aktualizacje opcjonalne; wbudowany instalator zniknął</block>
       <block kind="text">Poprawki — Widżety na pasku nie zgłaszają już sukcesu, gdy zapis do rejestru jest odrzucony (następuje powrót do reg.exe, a potem do strony Ustawień); kroki przygotowania pokazują szczegóły pod każdym wynikiem</block>
-      <block kind="text">Start — nowa grupa Start z jednoekranowym przeglądem komputera; Przygotowanie stanowiska przeniesiono do niej</block>
-      <block kind="text">Baza wiedzy — Jak używać Tools, Scenariusze rozwiązywania problemów (klikalne kroki), Warsztatowa instrukcja sprzętowa, Klawisze BIOS / tryb awaryjny / odzyskiwanie, Instalacja Windows 11 bez konta Microsoft, ID zdarzeń, Kody błędów Windows, Porty i zakresy IP, Oficjalne strony wsparcia, Licencje narzędzi</block>
+      <block kind="text">Start — nowa grupa Start z jednoekranowym przeglądem komputera</block>
+      <block kind="text">Baza wiedzy — Jak używać Tools, Scenariusze rozwiązywania problemów (klikalne kroki), Warsztatowa instrukcja sprzętowa, Klawisze BIOS / tryb awaryjny / odzyskiwanie, Instalacja Windows 11 bez konta Microsoft, ID zdarzeń, Kody błędów Windows, Porty i zakresy IP, Licencje narzędzi</block>
       <block kind="text">Interfejs — wyraźniejsze nagłówki grup, wyniki wyszukiwania w jednej liście, jedno menu Szybkie, podpowiedzi, domyślny kolor cyjan</block>
       <block kind="text">Narzędzia — odnośniki do MemTest86, OCCT, Prime95 i 3DMark, dodano Cinebench</block>
       <block kind="heading">5.8</block>

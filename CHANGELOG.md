@@ -2,6 +2,35 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 6.0
+
+### New
+
+- Start here: "Hardware inventory (what this PC has)" lists every component in one place: computer, motherboard and BIOS, CPU, each RAM module and slot, graphics (with video memory and driver), disks and volumes, network adapters, displays, audio, battery, Bluetooth and camera.
+- Workstation Setup: new step "Fast Startup off" in the machine settings (restored by Restore machine settings); step 6 now opens Programs and Features from the Control Panel (appwiz.cpl) instead of the Settings page.
+- Recommended Tools and Tool licences: BlueScreenView (NirSoft) added, with a note about antivirus false positives on NirSoft tools; the blue-screen playbook points to it.
+- Command line: `--lang pl` prints the Polish messages of the bilingual commands.
+
+### Changed
+
+- Workstation Setup moved to the end of the Maintenance group; the Start group now holds only "Start here".
+- The output of Preview setup, steps 1-6, both Restore commands, PC overview and Hardware inventory follows the app language: the app passes its language to every command (including the elevated helper) as `$ToolsLang`, and commands print bilingual messages with `Tr 'English' 'Polski'`. Other commands print raw system data, which stays English.
+- The Knowledge Base group starts collapsed; click any group header to expand or collapse it, and the arrow keys now skip over headers.
+
+### Removed
+
+- The "Official support and driver sites" Knowledge Base page (a web search finds them faster).
+
+### Fixed
+
+- The status-bar texts at the bottom right were cut off in Polish: the labels are now sized to their real text.
+- The arrow keys could not move past a group header in the category tree.
+
+### Open source
+
+- Personal names and the name of a private script were removed from the files and the changelog.
+- Added an MIT LICENSE, a .gitignore and a GitHub README with navigation links, install and contributing sections.
+
 ## 5.9
 
 ### Workstation Setup
@@ -17,11 +46,11 @@ All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The
 
 ### Start group and PC overview
 
-- New first group "Start" with "Start here" (PC overview on one screen: computer, user, domain, Windows, uptime, CPU, RAM, disk space, IP, admin status, pending restart, battery) and Workstation Setup.
+- New first group "Start" with "Start here" (PC overview on one screen: computer, user, domain, Windows, uptime, CPU, RAM, disk space, IP, admin status, pending restart, battery).
 
 ### Knowledge Base (10 new pages, English and Polish)
 
-- Using Tools; Troubleshooting playbooks (symptom by symptom, **clickable steps that jump to the command**); Hardware bench runbook (condensed from the PC Hardware Troubleshooting Runbook); BIOS keys, Safe Mode and recovery; Windows 11 setup without a Microsoft account (OOBE\BYPASSNRO, start ms-cxh:localonly, registry value, other ways, with the build-dependence caveat); Event ID cheat sheet; Windows error codes (update, general, more stop codes); Ports and IP ranges; Official support and driver sites; Tool licences (commercial use).
+- Using Tools; Troubleshooting playbooks (symptom by symptom, **clickable steps that jump to the command**); Hardware bench runbook (condensed from the PC Hardware Troubleshooting Runbook); BIOS keys, Safe Mode and recovery; Windows 11 setup without a Microsoft account (OOBE\BYPASSNRO, start ms-cxh:localonly, registry value, other ways, with the build-dependence caveat); Event ID cheat sheet; Windows error codes (update, general, more stop codes); Ports and IP ranges; Tool licences (commercial use).
 
 ### Interface
 
@@ -49,7 +78,7 @@ All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The
 
 ## 5.8
 
-### New: Workstation Setup (Maintenance group; replaces Setup-Workstation-Automatic.ps1 and its .bat launchers)
+### New: Workstation Setup (Maintenance group; replaces the earlier standalone setup script and its launchers)
 
 - Preview setup (no changes): the plan plus the current state of every setting; no admin needed, writes nothing.
 - 1. Machine settings (admin)      - one chained run: backup, Search + Widgets policies, High Performance plan (created if missing), display 10 min / no sleep on AC, Microsoft Update + optional updates, Microsoft Update service registration. Numbered [ OK ] / [FAIL] lines and a closing summary.
@@ -246,7 +275,7 @@ APP
 - GUI tools (winver, msinfo32, Device Manager, Disk Management, dxdiag, msconfig, Task Manager, Resource Monitor, Event Viewer, Services, System Restore, Reliability Monitor, mdsched, wsreset, cleanmgr, sigverif, Power Options, ...) were run through the PowerShell console pipe, which waits until the window is closed. The console stayed "Running", Run was disabled and the app could not be closed. They now open normally (new launch="true" catalog attribute, 24 entries) and keep working while another command runs.
 - Notepad / Explorer entries (hosts file, boot log, SFC log, Temp folders) now use Start-Process, so they no longer block the console. The boot log entry explains how to enable logging if the file is missing.
 - Hardcoded C: / C:\Windows replaced by %SystemDrive% / %SystemRoot% (CHKDSK, fsutil, WinSAT, Windows Update reset, temp cleanup). Titles no longer say "C:".
-- Wi-Fi profile prompt rejected common names (e.g. "Marek's WiFi", brackets). New validation allows them and only blocks characters that could break out of the quoted PowerShell string (" ` $ control chars, curly quotes, trailing backslash). Elevated helper uses the same check.
+- Wi-Fi profile prompt rejected common names (e.g. names with an apostrophe or brackets). New validation allows them and only blocks characters that could break out of the quoted PowerShell string (" ` $ control chars, curly quotes, trailing backslash). Elevated helper uses the same check.
 - Elevated helper now also refuses launch-only and copy-only entries.
 - Run button was disabled for ALL entries while a command ran; now only for entries that need the console.
 - Event log reader opened publisher metadata once per event (very slow on 2000 rows); now cached per source and released at the end. Events without a message template now show their raw event data.

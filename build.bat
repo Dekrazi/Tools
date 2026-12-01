@@ -29,7 +29,7 @@ echo.
 if errorlevel 1 (
     echo.
     echo  ==== BUILD FAILED ====
-    echo  Copy the error lines above and send them to Claude - it will fix the code.
+    echo  Copy the error lines above and open an issue: https://github.com/Dekrazi/Tools/issues
     echo.
     pause
     exit /b 1

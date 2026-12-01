@@ -1,3 +1,36 @@
+TOOLS 6.0  -  changelog (vs 5.9)
+=================================
+
+NEW
+  * Start here: "Hardware inventory (what this PC has)" lists every component in one place: computer, motherboard and
+    BIOS, CPU, each RAM module and slot, graphics (with video memory and driver), disks and volumes, network adapters,
+    displays, audio, battery, Bluetooth and camera.
+  * Workstation Setup: new step "Fast Startup off" in the machine settings (restored by Restore machine settings);
+    step 6 now opens Programs and Features from the Control Panel (appwiz.cpl) instead of the Settings page.
+  * Recommended Tools and Tool licences: BlueScreenView (NirSoft) added, with a note about antivirus false positives
+    on NirSoft tools; the blue-screen playbook points to it.
+  * Command line: --lang pl prints the Polish messages of the bilingual commands.
+
+CHANGED
+  * Workstation Setup moved to the end of the Maintenance group; the Start group now holds only "Start here".
+  * The output of Preview setup, steps 1-6, both Restore commands, PC overview and Hardware inventory follows the app
+    language: the app passes its language to every command (including the elevated helper) as $ToolsLang, and commands
+    print bilingual messages with Tr 'English' 'Polski'. Other commands print raw system data, which stays English.
+  * The Knowledge Base group starts collapsed; click any group header to expand or collapse it, and the arrow keys now
+    skip over headers.
+
+REMOVED
+  * The "Official support and driver sites" Knowledge Base page (a web search finds them faster).
+
+FIXED
+  * The status-bar texts at the bottom right were cut off in Polish: the labels are now sized to their real text.
+  * The arrow keys could not move past a group header in the category tree.
+
+OPEN SOURCE
+  * Personal names and the name of a private script were removed from the files and the changelog.
+  * Added an MIT LICENSE, a .gitignore and a GitHub README with navigation links, install and contributing sections.
+
+
 TOOLS 5.9  -  changelog (vs 5.8)
 =================================
 
@@ -25,14 +58,14 @@ WORKSTATION SETUP
 
 START GROUP AND PC OVERVIEW
   * New first group "Start" with "Start here" (PC overview on one screen: computer, user, domain, Windows, uptime,
-    CPU, RAM, disk space, IP, admin status, pending restart, battery) and Workstation Setup.
+    CPU, RAM, disk space, IP, admin status, pending restart, battery).
 
 KNOWLEDGE BASE (10 NEW PAGES, ENGLISH AND POLISH)
   * Using Tools; Troubleshooting playbooks (symptom by symptom, clickable steps that jump to the command); Hardware
     bench runbook (condensed from the PC Hardware Troubleshooting Runbook); BIOS keys, Safe Mode and recovery; Windows
     11 setup without a Microsoft account (OOBE\BYPASSNRO, start ms-cxh:localonly, registry value, other ways, with the
     build-dependence caveat); Event ID cheat sheet; Windows error codes (update, general, more stop codes); Ports and
-    IP ranges; Official support and driver sites; Tool licences (commercial use).
+    IP ranges; Tool licences (commercial use).
 
 INTERFACE
   * Cyan is the default color (the Color menu still switches; nothing is stored).
@@ -69,7 +102,7 @@ NOTES
 TOOLS 5.8  -  changelog (vs 5.7)
 =================================
 
-NEW: WORKSTATION SETUP (Maintenance group; replaces Setup-Workstation-Automatic.ps1 and its .bat launchers)
+NEW: WORKSTATION SETUP (Maintenance group; replaces the earlier standalone setup script and its launchers)
   * Preview setup (no changes): the plan plus the current state of every setting; no admin needed, writes nothing.
   * 1. Machine settings (admin)      - one chained run: backup, Search + Widgets policies, High Performance plan (created if
                                         missing), display 10 min / no sleep on AC, Microsoft Update + optional updates,
@@ -354,7 +387,7 @@ BUG FIXES
     so they no longer block the console. The boot log entry explains how to enable logging if the file is missing.
   * Hardcoded C: / C:\Windows replaced by %SystemDrive% / %SystemRoot% (CHKDSK, fsutil, WinSAT,
     Windows Update reset, temp cleanup). Titles no longer say "C:".
-  * Wi-Fi profile prompt rejected common names (e.g. "Marek's WiFi", brackets). New validation allows
+  * Wi-Fi profile prompt rejected common names (e.g. names with an apostrophe or brackets). New validation allows
     them and only blocks characters that could break out of the quoted PowerShell string
     (" ` $ control chars, curly quotes, trailing backslash). Elevated helper uses the same check.
   * Elevated helper now also refuses launch-only and copy-only entries.

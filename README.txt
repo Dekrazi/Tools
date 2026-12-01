@@ -1,4 +1,4 @@
-TOOLS 5.9  -  standalone Windows technician toolbox
+TOOLS 6.0  -  standalone Windows technician toolbox
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 
@@ -6,7 +6,7 @@ BUILD (one time, nothing to install)
   1. Unzip the folder anywhere.
   2. Double-click build.bat  ->  PCRepairToolkit.exe appears in the same folder (rename it as you like).
      It uses the C# compiler already inside Windows (.NET Framework 4.x).
-  3. If the build prints errors, copy the error lines and send them to Claude.
+  3. If the build prints errors, copy the error lines and open an issue: https://github.com/Dekrazi/Tools/issues
   The result is ONE standalone exe (catalog, icon and manifest are inside it). Copy only that file to other PCs;
   it needs nothing else and leaves nothing behind.
 
@@ -16,7 +16,7 @@ NOTHING IS LEFT ON THE PC
   are the ones you ask for (reports, support bundle, profile backup) and the two Workstation Setup backups.
 
 USE
-  * Left tree: START, DIAGNOSTICS, REPAIR, MAINTENANCE and KNOWLEDGE BASE groups (34 entries: 19 with commands, 15 pages).
+  * Left tree: START, DIAGNOSTICS, REPAIR, MAINTENANCE and KNOWLEDGE BASE groups (33 entries: 19 with commands, 14 pages; the Knowledge Base group starts collapsed, click a header to open it).
   * Ctrl+F searches every command; a "Search results" group gathers all matches in one list. Esc clears.
   * Enter / double-click runs the selected command; hover a row for the full description and the code.
   * Quick menu: the most used checks and repairs. Recent: the last 10 commands of this session.
@@ -26,28 +26,32 @@ USE
     change the system (read-only and cleanup commands skip it; needs administrator rights).
   * Knowledge base pages: Using Tools, Troubleshooting playbooks (click a step to jump to the command), Hardware bench
     runbook, BIOS keys / Safe Mode / recovery, Windows 11 setup without a Microsoft account, Event IDs, Windows error codes,
-    Ports and IP ranges, Official support sites, Tool licences, Hardware reference, POST beeps, Recommended tools,
+    Ports and IP ranges, Tool licences, Hardware reference, POST beeps, Recommended tools,
     Shortcuts, Changelog.
 
-WORKSTATION SETUP (Start group)
+WORKSTATION SETUP (Maintenance group, last category; output follows the app language)
   Prepares every new Windows 11 PC the same way. Run the numbered steps in order; "Preview setup" changes nothing.
     1. Machine settings (admin)  - Search / Widgets policies; High Performance plan (named for the Windows language; display
                                    15 min AC / 10 min battery, sleep never AC / 1 h battery); System Protection on with 5%;
-                                   no automatic restart after a crash + event logged; brightness-by-content off;
-                                   Network discovery and File and printer sharing on.
+                                   no automatic restart after a crash + event logged; Fast Startup off;
+                                   brightness-by-content off; Network discovery and File and printer sharing on.
     2. User settings             - dark mode, wallpaper, Explorer This PC + Compact view, taskbar Search / Widgets / Task View
                                    hidden, Start menu without recent items and All apps as a list. Runs for the SIGNED-IN user
                                    and refuses to run as another account.
     3. Windows Update            - turns on the update options and clicks "Check for updates" in the Windows Update window.
     4. Optional updates          - selects and installs the optional updates in the Settings page (run after step 3 finished).
     5. App download searches     - chrome, Adobe Reader, the graphics driver of the detected GPU, 7-Zip.
-    6. Installed apps page.
+    6. Programs and Features     - opens the classic Control Panel list of installed programs.
   Restore user settings / Restore machine settings (admin) put the first saved values back.
   Backups: %LOCALAPPDATA%\ToolsSetupBackup\user.json and %ProgramData%\ToolsSetupBackup\machine.json.
   Steps 3 and 4 click the Windows Settings window (English and Polish labels); a Windows update can change that page.
 
+START HERE
+  "PC overview" (one screen) and "Hardware inventory" (every component: motherboard, CPU, each RAM module, GPU, disks,
+  network adapters, displays, audio, battery, Bluetooth, camera).
+
 COMMAND LINE (no window)
-  Tools.exe --run "Command title" [--param value] [--out file]
+  Tools.exe --run "Command title" [--param value] [--out file] [--lang pl]
   Tools.exe --list [--out file]
   The title is the English command title (a unique part of it is enough). Output goes to --out, or to stdout when
   redirected. Exit code = the command's own code; 2 unknown / ambiguous title, 3 needs a window, 4 bad --param,
@@ -67,3 +71,6 @@ FILES
   Model.cs       catalog model + XML loader      Loc.cs  EN / PL interface strings      Navigation.cs  tab bar
   Catalog.xml    all commands, pages and translations (embedded in the exe)
   app.manifest, app.ico, build.bat
+
+LICENSE
+  MIT - see LICENSE. Project page: https://github.com/Dekrazi/Tools (releases: https://github.com/Dekrazi/Tools/releases)

@@ -58,6 +58,7 @@ namespace RepairToolkit
         public static string Wrap(string command)
         {
             return "$ErrorActionPreference = 'Continue'; $ProgressPreference = 'SilentlyContinue'; $global:LASTEXITCODE = 0; " +
+                   "$global:ToolsLang = '" + (Loc.Pl ? "pl" : "en") + "'; function Tr([string]$en, [string]$pl) { if ($global:ToolsLang -eq 'pl') { $pl } else { $en } }; " +
                    "try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }; " +
                    "try { & {\r\n" + command + "\r\n} | Out-String -Width 250 -Stream; " +
                    "if ($global:LASTEXITCODE -ne 0) { exit $global:LASTEXITCODE } } " +
@@ -202,12 +203,13 @@ namespace RepairToolkit
 
                     string key = read.ReadLine();
                     if (key == null) return 2;
-                    var decoded = Unpack(key).Split(new[] { '\n' }, 4);
+                    var decoded = Unpack(key).Split(new[] { '\n' }, 5);
                     if (decoded.Length < 2) return 2;
                     var entry = Catalog.Load().SelectMany(c => c.Entries).FirstOrDefault(e => e.Category.Id == decoded[0] && e.Title == decoded[1] && e.Admin && !e.Launch && !e.CopyOnly);
                     if (entry == null) return 2;
                     string param = (decoded.Length >= 3 && decoded[2].Length > 0) ? decoded[2] : null;
-                    bool rp = decoded.Length == 4 && decoded[3] == "1" && (entry.Risk == "caution" || entry.Risk == "danger") && !entry.NoRp;
+                    Loc.Pl = decoded.Length == 5 && decoded[4] == "pl";
+                    bool rp = decoded.Length >= 4 && decoded[3] == "1" && (entry.Risk == "caution" || entry.Risk == "danger") && !entry.NoRp;
                     if (entry.Param != null && !ValidParam(param)) return 2;
 
                     using (var process = CreateProcess(Build(entry, param, rp)))
@@ -283,7 +285,7 @@ namespace RepairToolkit
             var read = new StreamReader(pipe, new UTF8Encoding(false), false, 4096, true);
             writer = new StreamWriter(pipe, new UTF8Encoding(false), 4096, true);
             writer.AutoFlush = true;
-            lock (sync) writer.WriteLine(CommandRunner.Pack(e.Category.Id + "\n" + e.Title + "\n" + (param ?? "") + "\n" + (restorePoint ? "1" : "0")));
+            lock (sync) writer.WriteLine(CommandRunner.Pack(e.Category.Id + "\n" + e.Title + "\n" + (param ?? "") + "\n" + (restorePoint ? "1" : "0") + "\n" + (Loc.Pl ? "pl" : "en")));
             string line;
             while ((line = await read.ReadLineAsync()) != null)
             {
@@ -347,6 +349,7 @@ namespace RepairToolkit
                 else if (args[i] == "--param" && i + 1 < args.Length) param = args[++i];
                 else if (args[i] == "--out" && i + 1 < args.Length) outFile = args[++i];
                 else if (args[i] == "--list") list = true;
+                else if (args[i] == "--lang" && i + 1 < args.Length) Loc.Pl = args[++i].ToLowerInvariant() == "pl";
             }
             var sb = new StringBuilder();
             int code;
@@ -374,7 +377,7 @@ namespace RepairToolkit
             }
             if (string.IsNullOrEmpty(title))
             {
-                sb.AppendLine("Usage: Tools.exe --run \"Command title\" [--param value] [--out file]   |   Tools.exe --list [--out file]");
+                sb.AppendLine("Usage: Tools.exe --run \"Command title\" [--param value] [--out file] [--lang pl]   |   Tools.exe --list [--out file]");
                 return 2;
             }
             var found = entries.Where(x => string.Equals(x.Title, title, StringComparison.OrdinalIgnoreCase)).ToList();

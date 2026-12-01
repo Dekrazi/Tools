@@ -1,32 +1,43 @@
-[Releases](https://github.com/Dekrazi/Tools/releases)
-
 # Tools
 
-A single-file **Windows technician toolbox**: 203 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a one-screen console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
+[Releases](https://github.com/Dekrazi/Tools/releases) · [Install](#install) · [Build from source](#build-from-source) · [Highlights](#highlights) · [Use](#use) · [Categories](#categories) · [Workstation Setup](#workstation-setup) · [Command line](#command-line) · [Contributing](#contributing) · [Changelog](CHANGELOG.md) · [License](#license)
 
-The interface is available in **English and Polish** (titles, descriptions, tooltips, knowledge base). Command output itself stays English.
+A single-file **Windows technician toolbox**: 204 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
+
+The interface is available in **English and Polish** (titles, descriptions, tooltips, knowledge base). Command output stays English, except for the Start and Workstation Setup commands, which follow the app language.
 
 ## Highlights
 
-- **203 commands**, each with a risk level, an admin flag, a description and the exact code that will run. Hover a row to read it, copy it, or run it.
+- **204 commands**, each with a risk level, an admin flag, a description and the exact code that will run. Read it, copy it, or run it.
 - **Everything runs in one console** with live output, errors in red, *Stop*, *Send reply* (for Y/N prompts), *Run again* (F5), *Find* (Ctrl+F / F3), *Copy for ticket* and *Save result*.
 - **UAC done safely** - the app starts as a normal user; commands that need administrator rights are run by a small elevated helper over a named pipe that accepts **only the embedded catalog entries** (category + title + one validated parameter). *Restart as administrator* removes the prompts.
 - **Restore point first** switch - asks Windows for a System Restore point before commands that change the system.
+- **Hardware inventory** - one list of everything the PC has (motherboard, CPU, each RAM module, GPU, disks, network adapters, displays, audio, battery...).
 - **Workstation Setup** - a numbered, repeatable procedure for preparing every new Windows 11 PC the same way, with backup and restore (see below).
-- **Knowledge base** with clickable troubleshooting playbooks, event IDs, error codes, BIOS/boot keys, hardware bench runbook, ports and IP ranges, official support sites, tool licences, Windows 11 setup without a Microsoft account, and a changelog.
+- **Knowledge base** with clickable troubleshooting playbooks, event IDs, error codes, BIOS/boot keys, hardware bench runbook, ports and IP ranges, tool licences, Windows 11 setup without a Microsoft account, and a changelog. The group starts collapsed; click its header to open it.
 - **Command-line mode** for unattended use: `Tools.exe --run "Ping a host" --param 8.8.8.8 --out result.txt`.
 - **Five color themes** (cyan by default, green, magenta, red, white) and a language switch; nothing is stored between runs.
 - **The app itself never downloads anything.** The only web links are search links and official vendor pages that *you* open (commands you run may of course use the network, for example ping or Windows Update).
 
-## Build
+## Install
 
-Requirements: Windows 10 or 11 (the Workstation Setup steps target Windows 11). The .NET Framework 4.x compiler (`csc.exe`) is part of Windows.
+There is no installer.
+
+1. Open [Releases](https://github.com/Dekrazi/Tools/releases) and download `PCRepairToolkit.exe` (or the zip) from the latest release.
+2. Copy the exe anywhere (a USB stick is ideal) and double-click it. You can rename it freely.
+3. Windows 10 or 11 with .NET Framework 4.x (already part of Windows) is all it needs.
+
+The exe is not code-signed, so Windows SmartScreen or an antivirus may warn about a program that can run administrator commands. If you prefer not to trust a download, [build it yourself](#build-from-source) - every command is readable in `Catalog.xml`.
+
+## Build from source
+
+Requirements: Windows 10 or 11 (the Workstation Setup steps target Windows 11). The .NET Framework 4.x compiler (`csc.exe`) is part of Windows, so nothing has to be installed.
 
 1. Download or clone this repository.
 2. Double-click **`build.bat`**.
-3. Copy **`PCRepairToolkit.exe`** wherever you like (rename it freely). It is self-contained: the catalog, icon and manifest are inside.
+3. **`PCRepairToolkit.exe`** appears in the same folder. It is self-contained: the catalog, icon and manifest are inside.
 
-If the build prints errors, they are plain C# compiler messages - open an issue with the output.
+If the build prints errors, they are plain C# compiler messages - please [open an issue](https://github.com/Dekrazi/Tools/issues) with the output.
 
 ## Use
 
@@ -40,14 +51,15 @@ If the build prints errors, they are plain C# compiler messages - open an issue 
 | Ctrl+C (in the list) | Copy the command text |
 | Esc | Clear the search |
 
+Click a group header (Start, Diagnostics, Repair, Maintenance, Knowledge Base) to collapse or expand it.
+
 Risk levels: **Low** only reads, **Info** is informational, **Caution** changes settings or deletes data, **High** can break things. Caution and High ask for confirmation.
 
 ## Categories
 
 | Group | Category | Commands | What it covers |
 |---|---|---:|---|
-| Start | Start here | 1 | A one-screen overview of this PC and the first things to check. |
-| Start | Workstation Setup | 9 | Prepare every new PC the same way. Run the numbered steps in order; Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). |
+| Start | Start here | 2 | A one-screen overview of this PC and the first things to check. |
 | Diagnostics | System Information | 8 | Identify Windows, uptime and installed software; open the system report or save a support bundle. |
 | Diagnostics | CPU & Temperatures | 5 | Processor details, load and the temperature sensors Windows exposes natively. |
 | Diagnostics | Motherboard & BIOS | 11 | Board model and revision, CPU socket, memory and expansion slots, chipset drivers, BIOS, boot mode, Secure Boot, TPM and virtualization. |
@@ -65,7 +77,7 @@ Risk levels: **Low** only reads, **Info** is informational, **Caution** changes 
 | Repair | Printers & Print Spooler | 14 | Check the selected printer, correct port and driver before reinstalling. Printing commands may require elevation. |
 | Maintenance | Security & Malware | 17 | Check status before scanning. On company devices, follow endpoint protection policy and do not disable security controls to troubleshoot. |
 | Maintenance | Cleanup & Performance | 8 | Prefer built-in cleanup and measurement over “debloat” scripts or blanket performance tweaks. |
-
+| Maintenance | Workstation Setup | 9 | Prepare every new PC the same way. Run the numbered steps in order; Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). Output follows the app language. |
 
 Knowledge base pages:
 
@@ -77,7 +89,6 @@ Knowledge base pages:
 - **Event ID cheat sheet** — The event IDs worth knowing in the System, Application and Security logs.
 - **Windows error codes** — Update and servicing codes, general error codes and more blue screen stop codes, with the usual cause.
 - **Ports and IP ranges** — Common TCP / UDP ports, private and special IP ranges and subnet masks.
-- **Official support and driver sites** — Where to get drivers and BIOS files: the vendors' own sites only.
 - **Tool licences (commercial use)** — Which recommended tools are free for commercial use. Checked in November 2026; licences change.
 - **Hardware Reference** — Compatibility and connector reminders. The motherboard manual and exact product specifications take precedence.
 - **POST Beeps & Debug LEDs** — Use beep codes and board diagnostic LEDs as clues, not universal diagnoses.
@@ -87,14 +98,14 @@ Knowledge base pages:
 
 ## Workstation Setup
 
-Prepares a new Windows 11 PC the same way every time. Run the numbered steps in order; *Preview setup* changes nothing and writes no file.
+Prepares a new Windows 11 PC the same way every time (Maintenance group, last category). Run the numbered steps in order; *Preview setup* changes nothing and writes no file. Output follows the app language.
 
-1. **Machine settings (admin)** - Search/Widgets policies; High Performance power plan (named for the Windows language; display off 15 min on AC / 10 min on battery, sleep never on AC / after 1 hour on battery); System Protection on with 5% disk space; no automatic restart after a crash with the event logged; "change brightness based on content" off; Network discovery and File and printer sharing on.
+1. **Machine settings (admin)** - Search/Widgets policies; High Performance power plan (named for the Windows language; display off 15 min on AC / 10 min on battery, sleep never on AC / after 1 hour on battery); System Protection on with 5% disk space; no automatic restart after a crash with the event logged; Fast Startup off; "change brightness based on content" off; Network discovery and File and printer sharing on.
 2. **User settings (signed-in user)** - dark mode, built-in wallpaper, File Explorer opens to This PC with Compact view, taskbar Search/Widgets/Task View hidden, Start menu without recent items and with *All apps* as a list. It refuses to run as a different account than the signed-in user, so the wrong profile can never be changed.
 3. **Windows Update** - turns on the Microsoft-products, latest-updates and optional-updates options and clicks *Check for updates* in the Windows Update window.
 4. **Optional updates** - selects and installs the optional updates in the Settings page.
-5. **App download searches** - Chrome, Adobe Reader, the graphics driver for the detected GPU, 7-Zip (nothing is downloaded).
-6. **Installed apps** - opens the Settings page.
+5. **App download searches** - chrome, Adobe Reader, the graphics driver for the detected GPU, 7-Zip (nothing is downloaded).
+6. **Programs and Features** - opens the classic Control Panel list of installed programs.
 
 *Restore user settings* and *Restore machine settings* put the first saved values back. The two backup files (`%LOCALAPPDATA%\ToolsSetupBackup\user.json` and `%ProgramData%\ToolsSetupBackup\machine.json`) are the only files the app creates on its own.
 
@@ -103,11 +114,34 @@ Prepares a new Windows 11 PC the same way every time. Run the numbered steps in 
 ## Command line
 
 ```
-Tools.exe --run "Command title" [--param value] [--out file]
+Tools.exe --run "Command title" [--param value] [--out file] [--lang pl]
 Tools.exe --list [--out file]
 ```
 
-The title is the English command title (a unique part is enough). Output goes to `--out` or to stdout when redirected. Exit code is the command's own code, or **2** unknown/ambiguous title, **3** needs a window, **4** bad `--param`, **5** needs administrator (start from an elevated prompt; there is no UAC prompt in this mode).
+The title is the English command title. Output goes to `--out` or to stdout when redirected. Exit code is the command's own code, or **2** unknown/ambiguous title, **3** needs a window, **4** bad `--param`, **5** needs administrator (start from an elevated prompt; there is no UAC prompt in this mode).
+
+## Contributing
+
+Issues and pull requests are welcome. Ground rules: everything user-visible needs **English and Polish** text; the app must stay a **single exe that writes nothing to the PC** unless the user triggers it; recommended tools must be **freeware that is allowed for commercial use** (say so on the licence page).
+
+Commands live in `Catalog.xml` (embedded in the exe) - adding one needs no C#:
+
+```xml
+<command title="Ping a host" titlePl="Ping hosta" risk="safe" shell="PowerShell" admin="false" quick="cmd"
+         param="HOST_NAME" paramLabel="Host name or IP address:" paramLabelPl="Nazwa hosta lub adres IP:">
+  <description>Sends four pings.</description>
+  <descriptionPl>Wysyła cztery pingi.</descriptionPl>
+  <code>ping -n 4 "HOST_NAME"</code>
+</command>
+```
+
+- `risk`: `safe`, `info`, `caution` or `danger`. Caution and danger ask for confirmation.
+- `admin="true"` runs it through the elevated helper. `launch="true"` opens a GUI tool. `copyonly="true"` only copies the text. `norp="true"` skips the restore point.
+- `param` is a placeholder that must appear exactly once, inside double quotes; the value is validated before it is used.
+- Messages a command prints can be bilingual with the helper the app defines for every command: `Tr 'English text' 'Polski tekst'`.
+- Reference pages are categories with `<reference>` blocks (English) and `<reference lang="pl">` blocks (Polish) of the same shape; `[[Command title]]` makes a clickable link.
+
+After editing, run `build.bat` and check that the Polish text appears when you switch to PL.
 
 ## Design notes
 
@@ -115,8 +149,6 @@ The title is the English command title (a unique part is enough). Output goes to
 - User input is only ever placed inside a double-quoted PowerShell string after rejecting quotes, backticks and control characters (a `$` is escaped).
 - The elevated helper refuses anything that is not an embedded admin command.
 - Nothing is written to the PC except files you create (reports, support bundle, profile backup) and the two Workstation Setup backups.
-
-## Repository layout
 
 | File | Purpose |
 |---|---|
@@ -131,10 +163,10 @@ The title is the English command title (a unique part is enough). Output goes to
 
 ## Status and disclaimer
 
-The code was developed with AI assistance. The PowerShell commands are syntax-checked, but not every command has been tested on every Windows build or edition. **Try new commands on a spare PC first**, especially the Caution/High ones and the Workstation Setup steps. Use at your own risk.
+The code was developed with AI assistance. The PowerShell commands are syntax-checked, but not every command has been tested on every Windows build or edition. **Try new commands on a spare PC first**, especially the Caution/High ones and the Workstation Setup steps. Use at your own risk; see the licence.
 
 The *Recommended Tools* and *Tool licences* pages only link to the vendors' own sites; no third-party software is bundled. Licences change - check them before relying on them in a company.
 
 ## License
 
-_Add a license file before publishing (for example MIT) and state it here._
+[MIT](LICENSE) - free to use, copy, modify and distribute, including commercially, as long as the copyright notice is kept. The software is provided "as is", without warranty of any kind.
