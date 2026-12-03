@@ -148,6 +148,11 @@ namespace RepairToolkit
             d["Run the selected command (Enter or double-click)"] = "Uruchom zaznaczone polecenie (Enter lub dwukrotne kliknięcie)";
             d["Copy the command text (Ctrl+C)"] = "Kopiuj tekst polecenia (Ctrl+C)";
             d["The last 10 commands run in this session"] = "10 ostatnich poleceń uruchomionych w tej sesji";
+            d["Undo: "] = "Cofanie: ";
+            d["How to undo: "] = "Jak cofnąć: ";
+            d["Zoom: {0}%"] = "Powiększenie: {0}%";
+            d["Search commands by name, code or symptom (for example: slow, no internet, blue screen, will not boot)"] = "Szukaj poleceń po nazwie, kodzie lub objawie (na przykład: wolny, brak internetu, niebieski ekran, nie uruchamia się)";
+            d["The command is too long for Windows to start, even when compressed."] = "Polecenie jest za długie, aby Windows mógł je uruchomić, nawet po kompresji.";
             return d;
         }
     }

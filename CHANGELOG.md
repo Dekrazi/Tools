@@ -2,6 +2,28 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 6.1
+
+### Fixed
+
+- Workstation Setup steps 1 and 2 failed with "the file name or extension is too long". Windows limits a command line to 32,767 characters and the bilingual scripts exceeded it. A script whose encoded size is over about 24,000 characters is now gzip-compressed and started through a tiny loader that unpacks it in memory - nothing is written to disk. The longest command line is now about 20,000 characters, and a script that could still not fit shows a clear message instead of the Windows error.
+- Copy command: bilingual commands are copied together with the small `Tr` helper, so they also run when pasted into a plain PowerShell window.
+- A white block at the right end of the list header is gone, and the category tree rows are more compact so all groups fit without scrolling at the default window size.
+
+### Changed
+
+- Start here > Hardware inventory is now a short list: motherboard (and the computer model on branded PCs), processor, memory, graphics and storage; virtual graphics adapters are left out.
+- Search also matches symptoms (slow, no internet, blue screen, will not boot, printer, battery, virus, USB...) through English and Polish keywords on the commands that help with each symptom.
+
+### Added
+
+- Undo hints for all 45 Caution and High commands, shown in the confirmation dialog, in the list (tooltip and detail line) and at the top of the console.
+- Finished alert: the taskbar button flashes when a command ends while the window is in the background; the Operations console tab shows a dot while a command runs.
+- A shield mark before commands that need administrator rights; F1 opens Using Tools; Ctrl+plus, Ctrl+minus and Ctrl+0 zoom the console and the guides.
+- New commands: Hardware errors (WHEA), Boot time history, Reliability index, Outdated programs (winget, list only), Local administrators, Failed sign-ins, Microsoft Teams: clear cache, USB devices and their status.
+- Knowledge Base: playbooks Slow startup, Freezes and hardware errors, USB device not recognized, Outlook or Teams problems; a new Intake and hand-over checklist page.
+- README: screenshot.
+
 ## 6.0
 
 ### New

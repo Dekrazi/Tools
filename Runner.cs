@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.IO.Pipes;
 using System.Linq;
 using System.Reflection;
@@ -58,7 +59,7 @@ namespace RepairToolkit
         public static string Wrap(string command)
         {
             return "$ErrorActionPreference = 'Continue'; $ProgressPreference = 'SilentlyContinue'; $global:LASTEXITCODE = 0; " +
-                   "$global:ToolsLang = '" + (Loc.Pl ? "pl" : "en") + "'; function Tr([string]$en, [string]$pl) { if ($global:ToolsLang -eq 'pl') { $pl } else { $en } }; " +
+                   "$global:ToolsLang = '" + (Loc.Pl ? "pl" : "en") + "'; " + TrDef + "; " +
                    "try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }; " +
                    "try { & {\r\n" + command + "\r\n} | Out-String -Width 250 -Stream; " +
                    "if ($global:LASTEXITCODE -ne 0) { exit $global:LASTEXITCODE } } " +
@@ -66,6 +67,49 @@ namespace RepairToolkit
         }
 
         public static string Encode(string script) { return Convert.ToBase64String(Encoding.Unicode.GetBytes(script)); }
+
+        // The app language is handed to every command; Tr 'English' 'Polski' picks the message.
+        public const string TrDef = "function Tr([string]$en, [string]$pl) { if ($global:ToolsLang -eq 'pl') { $pl } else { $en } }";
+
+        // Windows refuses a command line longer than 32,767 characters. A script is sent as base64 of UTF-16 text (about 2.7 times its size),
+        // so long scripts are gzip-compressed and started through a tiny loader that unpacks them in memory (no file is written).
+        const int MaxEncodedLength = 24000;
+        const int MaxCommandLength = 31000;
+
+        static string Compress(string script)
+        {
+            byte[] raw = Encoding.UTF8.GetBytes(script);
+            using (var ms = new MemoryStream())
+            {
+                using (var gz = new GZipStream(ms, CompressionMode.Compress)) gz.Write(raw, 0, raw.Length);
+                return Convert.ToBase64String(ms.ToArray());
+            }
+        }
+
+        static string Loader(string script)
+        {
+            return "$b = [Convert]::FromBase64String('" + Compress(script) + "'); " +
+                   "$m = New-Object System.IO.MemoryStream(,$b); " +
+                   "$z = New-Object System.IO.Compression.GZipStream($m, [System.IO.Compression.CompressionMode]::Decompress); " +
+                   "$r = New-Object System.IO.StreamReader($z, [System.Text.Encoding]::UTF8); " +
+                   "& ([scriptblock]::Create($r.ReadToEnd()))";
+        }
+
+        public static string Prepare(string script)
+        {
+            string encoded = Encode(script);
+            if (encoded.Length <= MaxEncodedLength) return encoded;
+            encoded = Encode(Loader(script));
+            if (encoded.Length > MaxCommandLength) throw new InvalidOperationException(Loc.T("The command is too long for Windows to start, even when compressed."));
+            return encoded;
+        }
+
+        // The text for the Copy command button: commands that call Tr get the small helper in front, so they also run in a normal PowerShell window.
+        public static string CopyText(Entry e)
+        {
+            if (e.Code == null || !Regex.IsMatch(e.Code, @"(?<![\w'""-])Tr\s+['""(]")) return e.Code;
+            return "$global:ToolsLang = '" + (Loc.Pl ? "pl" : "en") + "'\r\n" + TrDef + "\r\n" + e.Code;
+        }
         public static string Pack(string value) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(value)); }
         public static string Unpack(string value) { return Encoding.UTF8.GetString(Convert.FromBase64String(value)); }
 
@@ -76,7 +120,7 @@ namespace RepairToolkit
 
         public static Process CreateProcess(string command)
         {
-            var psi = new ProcessStartInfo(PowerShellPath, "-NoLogo -NoProfile -OutputFormat Text -EncodedCommand " + Encode(Wrap(command)));
+            var psi = new ProcessStartInfo(PowerShellPath, "-NoLogo -NoProfile -OutputFormat Text -EncodedCommand " + Prepare(Wrap(command)));
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
             psi.RedirectStandardOutput = true;

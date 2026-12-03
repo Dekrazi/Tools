@@ -6,10 +6,11 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("6.0.0.0")]
+[assembly: AssemblyVersion("6.1.0.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -83,6 +84,8 @@ namespace RepairToolkit
         WorkspacePage catalogTab, consoleTab;
         ContextMenuStrip menuQuick;
         readonly HashSet<string> collapsedGroups = new HashSet<string> { "Reference" };   // Knowledge Base starts collapsed
+        readonly ToolTip tips = new ToolTip { AutoPopDelay = 30000 };
+        float zoom = 1f;
         readonly Dictionary<string, Entry> entryByTitle = new Dictionary<string, Entry>();
         readonly List<LinkSpan> links = new List<LinkSpan>();
 
@@ -142,6 +145,9 @@ namespace RepairToolkit
             {
                 run.Enabled = selected != null && CanRun(selected);
                 status.Text = execution.Busy ? Loc.T("OPERATION RUNNING \u2022 Output is in the Operations console tab.") : Loc.T("READY \u2022 Operation finished.");
+                consoleTab.Text = Loc.T("02   Operations console") + (execution.Busy ? "  \u25CF" : "");
+                workspace.Invalidate(true);
+                if (!execution.Busy) FlashTaskbar();
             };
 
             KeyDown += (s, e) =>
@@ -154,6 +160,10 @@ namespace RepairToolkit
                 else if (e.KeyCode == Keys.F3 && workspace.SelectedTab == consoleTab) { FindInConsole(false); e.SuppressKeyPress = true; }
                 else if (e.KeyCode == Keys.F5) { RunAgain(); e.SuppressKeyPress = true; }
                 else if (e.Control && e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D2) { workspace.SelectedIndex = e.KeyCode - Keys.D1; e.SuppressKeyPress = true; }
+                else if (e.KeyCode == Keys.F1) { GoToCategory("help"); e.SuppressKeyPress = true; }
+                else if (e.Control && (e.KeyCode == Keys.Oemplus || e.KeyCode == Keys.Add)) { Zoom(0.1f, false); e.SuppressKeyPress = true; }
+                else if (e.Control && (e.KeyCode == Keys.OemMinus || e.KeyCode == Keys.Subtract)) { Zoom(-0.1f, false); e.SuppressKeyPress = true; }
+                else if (e.Control && (e.KeyCode == Keys.D0 || e.KeyCode == Keys.NumPad0)) { Zoom(0f, true); e.SuppressKeyPress = true; }
                 else if (e.KeyCode == Keys.Escape) { search.Clear(); e.SuppressKeyPress = true; }
             };
             Shown += (s, e) =>
@@ -216,6 +226,7 @@ namespace RepairToolkit
             var sl = new Label { Text = Loc.T("Search"), AutoSize = true, ForeColor = muted, Margin = new Padding(0, 6, 6, 0) };
             f.Controls.Add(sl);
             search = new TextBox { Width = 160, BackColor = bg, ForeColor = text, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 3, 14, 0) };
+            tips.SetToolTip(search, Loc.T("Search commands by name, code or symptom (for example: slow, no internet, blue screen, will not boot)"));
             search.TextChanged += (s, e) => BuildNav(Query);
             f.Controls.Add(search);
 
@@ -320,7 +331,7 @@ namespace RepairToolkit
             nav = new TreeView
             {
                 Dock = DockStyle.Fill, BackColor = surface, ForeColor = text, BorderStyle = BorderStyle.None, HideSelection = false, FullRowSelect = true,
-                ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, Indent = 12, ItemHeight = 32, Font = new Font("Segoe UI", 10)
+                ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, Indent = 12, ItemHeight = 28, Font = new Font("Segoe UI", 10)
             };
             split.Panel1.Controls.Add(nav);
             nav.DrawMode = TreeViewDrawMode.OwnerDrawAll;
@@ -362,6 +373,43 @@ namespace RepairToolkit
                 }
             };
             nav.NodeMouseClick += (s, e) => { if (e.Button == MouseButtons.Left && !(e.Node.Tag is Category)) ToggleGroup(e.Node); };
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }
+        [DllImport("user32.dll")]
+        static extern bool FlashWindowEx(ref FLASHWINFO info);
+
+        // Flashes the taskbar button until the window is brought to the front (only when it is in the background).
+        void FlashTaskbar()
+        {
+            if (!IsHandleCreated || Form.ActiveForm == this) return;
+            var f = new FLASHWINFO { cbSize = (uint)Marshal.SizeOf(typeof(FLASHWINFO)), hwnd = Handle, dwFlags = 3 | 12, uCount = uint.MaxValue, dwTimeout = 0 };
+            FlashWindowEx(ref f);
+        }
+
+        // Selects a category by id (opens its group when collapsed), for example the Using Tools page on F1.
+        void GoToCategory(string id)
+        {
+            search.Clear();
+            foreach (TreeNode g in nav.Nodes)
+                foreach (TreeNode n in g.Nodes)
+                {
+                    var c = n.Tag as Category;
+                    if (c == null || c.Id != id) continue;
+                    if (!g.IsExpanded) ToggleGroup(g);
+                    nav.SelectedNode = n;
+                    return;
+                }
+        }
+
+        // Ctrl+plus / Ctrl+minus / Ctrl+0: size of the console and the guides.
+        void Zoom(float delta, bool reset)
+        {
+            zoom = reset ? 1f : Math.Max(0.6f, Math.Min(3f, zoom + delta));
+            reference.ZoomFactor = zoom;
+            execution.SetZoom(zoom);
+            status.Text = Loc.F("Zoom: {0}%", (int)Math.Round(zoom * 100));
         }
 
         void ToggleGroup(TreeNode g)
@@ -486,7 +534,6 @@ namespace RepairToolkit
             btnRp.Click += (s, e) => { restorePointFirst = !restorePointFirst; UpdateRpButton(); };
             new ToolTip().SetToolTip(btnRp, Loc.T("Creates a System Restore point before every Caution or High-risk command (administrator rights needed)."));
             UpdateRpButton();
-            var tips = new ToolTip();
             tips.SetToolTip(run, Loc.T("Run the selected command (Enter or double-click)"));
             tips.SetToolTip(copy, Loc.T("Copy the command text (Ctrl+C)"));
             tips.SetToolTip(btnRecent, Loc.T("The last 10 commands run in this session"));
@@ -515,7 +562,7 @@ namespace RepairToolkit
             };
             list.Resize += (s, e) =>
             {
-                int width = Math.Max(500, list.ClientSize.Width - 22);
+                int width = Math.Max(500, list.ClientSize.Width);
                 list.Columns[0].Width = (int)(width * 0.52);
                 list.Columns[1].Width = (int)(width * 0.14);
                 list.Columns[2].Width = width - list.Columns[0].Width - list.Columns[1].Width;
@@ -706,7 +753,10 @@ namespace RepairToolkit
         void ShowEntry(Entry e)
         {
             selected = e;
-            info.Text = RiskLabel(e.Risk) + "  \u2022  " + e.Shell + (e.Admin ? "  \u2022  " + Loc.T("Administrator required") : "") + "  \u2014  " + (e.Desc ?? "");
+            string undo = (e.Risk == "caution" || e.Risk == "danger") ? e.UndoText : "";
+            string head = RiskLabel(e.Risk) + "  \u2022  " + e.Shell + (e.Admin ? "  \u2022  " + Loc.T("Administrator required") : "");
+            info.Text = head + "  \u2014  " + (e.Desc ?? "") + (undo.Length > 0 ? "  \u2022  " + Loc.T("Undo: ") + undo : "");
+            tips.SetToolTip(info, head + "\n" + (e.Desc ?? "") + (undo.Length > 0 ? "\n" + Loc.T("Undo: ") + undo : ""));
             copy.Enabled = true;
             run.Enabled = CanRun(e);
             run.Text = e.CopyOnly ? Loc.T("Copy (WinRE only)")
@@ -754,7 +804,7 @@ namespace RepairToolkit
             string run1 = CommandRunner.Build(e, param);
             if (e.Risk == "caution" || e.Risk == "danger")
             {
-                var answer = MessageBox.Show(this, e.Name + "\n\n" + e.Desc + "\n\n" + Skin.OneLine(run1) + "\n\n" + Loc.T("Run this operation?"),
+                var answer = MessageBox.Show(this, e.Name + "\n\n" + e.Desc + "\n\n" + Skin.OneLine(run1) + (e.UndoText.Length > 0 ? "\n\n" + Loc.T("How to undo: ") + e.UndoText : "") + "\n\n" + Loc.T("Run this operation?"),
                     Loc.T("Confirm operation"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
                 if (answer != DialogResult.Yes)
                 {
@@ -859,7 +909,7 @@ namespace RepairToolkit
         void Copy()
         {
             if (selected == null) return;
-            Skin.SetClipboard(this, selected.Code);
+            Skin.SetClipboard(this, CommandRunner.CopyText(selected));
             status.Text = Loc.T("Copied: ") + selected.Name;
         }
 

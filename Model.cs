@@ -7,7 +7,7 @@ namespace RepairToolkit
 {
     public class Entry
     {
-        public string Title, TitlePl, Description, DescriptionPl, Code, Shell, Risk, Quick, Param, ParamLabel, ParamLabelPl, ParamDefault, Special;
+        public string Title, TitlePl, Description, DescriptionPl, Code, Shell, Risk, Quick, Param, ParamLabel, ParamLabelPl, ParamDefault, Special, Keywords, KeywordsPl, Undo, UndoPl;
         public bool Admin, CopyOnly, Launch, NoRp;   // NoRp: no restore point first (read-only or non-system commands)
         public Category Category;
 
@@ -21,9 +21,15 @@ namespace RepairToolkit
             get { return (Loc.Pl && !string.IsNullOrEmpty(DescriptionPl)) ? DescriptionPl : Description; }
         }
 
+        // Short "how to undo" note shown for Caution and High commands.
+        public string UndoText
+        {
+            get { return (Loc.Pl && !string.IsNullOrEmpty(UndoPl)) ? UndoPl : (Undo ?? ""); }
+        }
+
         public string SearchText
         {
-            get { return Title + " " + TitlePl + " " + Description + " " + DescriptionPl + " " + Code + " " + Shell + " " + Category.Title + " " + Category.TitlePl; }
+            get { return Title + " " + TitlePl + " " + Description + " " + DescriptionPl + " " + Code + " " + Shell + " " + Keywords + " " + KeywordsPl + " " + Category.Title + " " + Category.TitlePl; }
         }
     }
 
@@ -98,6 +104,10 @@ namespace RepairToolkit
                             ParamLabelPl = (string)e.Attribute("paramLabelPl"),
                             ParamDefault = (string)e.Attribute("paramDefault"),
                             Special = (string)e.Attribute("special"),
+                            Keywords = (string)e.Attribute("keywords"),
+                            KeywordsPl = (string)e.Attribute("keywordsPl"),
+                            Undo = (string)e.Attribute("undo"),
+                            UndoPl = (string)e.Attribute("undoPl"),
                             Admin = (string)e.Attribute("admin") == "true",
                             CopyOnly = (string)e.Attribute("copyonly") == "true",
                             Launch = (string)e.Attribute("launch") == "true",

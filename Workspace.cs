@@ -116,6 +116,16 @@ namespace RepairToolkit
             };
         }
 
+        // Small shield drawn before commands that need administrator rights.
+        static void DrawShield(Graphics g, int x, int y)
+        {
+            var old = g.SmoothingMode;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            var pts = new[] { new Point(x + 6, y), new Point(x + 12, y + 2), new Point(x + 12, y + 7), new Point(x + 6, y + 13), new Point(x, y + 7), new Point(x, y + 2) };
+            using (var brush = new SolidBrush(Amber)) g.FillPolygon(brush, pts);
+            g.SmoothingMode = old;
+        }
+
         public static ListView Grid(params string[] columns)
         {
             var list = new BufferedListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false, BackColor = Panel, ForeColor = Text, BorderStyle = BorderStyle.None, OwnerDraw = true };
@@ -136,6 +146,13 @@ namespace RepairToolkit
                 var bounds = e.Bounds;
                 bounds.X += 8;
                 bounds.Width -= 10;
+                var entry = e.Item.Tag as Entry;
+                if (entry != null && e.ColumnIndex == 0)
+                {
+                    if (entry.Admin) DrawShield(e.Graphics, bounds.X, e.Bounds.Y + (e.Bounds.Height - 13) / 2);
+                    bounds.X += 18;
+                    bounds.Width -= 18;
+                }
                 Color color = e.SubItem.ForeColor;
                 TextRenderer.DrawText(e.Graphics, e.SubItem.Text, list.Font, bounds, color.IsEmpty ? Text : color,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
@@ -447,6 +464,8 @@ namespace RepairToolkit
         }
 
         // ---------- running ----------
+        public void SetZoom(float factor) { output.ZoomFactor = factor; }
+
         public async Task Start(Entry e, string code, string param, bool restorePoint, string note)
         {
             if (Busy) throw new InvalidOperationException(Loc.T("Wait for the current operation to finish."));
@@ -462,6 +481,7 @@ namespace RepairToolkit
             if (e.Special != "report") AppendColored(Skin.OneLine(code) + "\n\n", Skin.Muted);
             else AppendColored("\n", Skin.Muted);
             if (restorePoint) AppendColored(Loc.T("A restore point is created first (Restore point first is ON).") + "\n\n", Skin.Muted);
+            if ((e.Risk == "caution" || e.Risk == "danger") && e.UndoText.Length > 0) AppendColored(Loc.T("Undo: ") + e.UndoText + "\n\n", Skin.Amber);
             if (note != null) AppendColored(note + "\n\n", Skin.Amber);
             Audit.Add("START", e.Title, code);
             session = new RunSession();

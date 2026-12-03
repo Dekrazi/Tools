@@ -2,19 +2,24 @@
 
 [Releases](https://github.com/Dekrazi/Tools/releases) · [Install](#install) · [Build from source](#build-from-source) · [Highlights](#highlights) · [Use](#use) · [Categories](#categories) · [Workstation Setup](#workstation-setup) · [Command line](#command-line) · [Contributing](#contributing) · [Changelog](CHANGELOG.md) · [License](#license)
 
-A single-file **Windows technician toolbox**: 204 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
+A single-file **Windows technician toolbox**: 212 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
 
 The interface is available in **English and Polish** (titles, descriptions, tooltips, knowledge base). Command output stays English, except for the Start and Workstation Setup commands, which follow the app language.
 
+![Tools - main window](docs/screenshot.jpg)
+
 ## Highlights
 
-- **204 commands**, each with a risk level, an admin flag, a description and the exact code that will run. Read it, copy it, or run it.
+- **212 commands**, each with a risk level, an admin flag, a description and the exact code that will run. Read it, copy it, or run it.
 - **Everything runs in one console** with live output, errors in red, *Stop*, *Send reply* (for Y/N prompts), *Run again* (F5), *Find* (Ctrl+F / F3), *Copy for ticket* and *Save result*.
 - **UAC done safely** - the app starts as a normal user; commands that need administrator rights are run by a small elevated helper over a named pipe that accepts **only the embedded catalog entries** (category + title + one validated parameter). *Restart as administrator* removes the prompts.
 - **Restore point first** switch - asks Windows for a System Restore point before commands that change the system.
-- **Hardware inventory** - one list of everything the PC has (motherboard, CPU, each RAM module, GPU, disks, network adapters, displays, audio, battery...).
+- **Hardware inventory** - the key hardware in one short list: motherboard, processor, memory, graphics and storage.
+- **Search understands symptoms** - type *slow*, *no internet*, *blue screen*, *will not boot* or *printer* and get the commands that help (English and Polish keywords).
+- **Undo hints** - Caution and High commands say how to undo them, in the confirmation, in the list and at the top of the console.
+- **Finished alert** - the taskbar button flashes when a long command (SFC, DISM, chkdsk) ends while you are in another window.
 - **Workstation Setup** - a numbered, repeatable procedure for preparing every new Windows 11 PC the same way, with backup and restore (see below).
-- **Knowledge base** with clickable troubleshooting playbooks, event IDs, error codes, BIOS/boot keys, hardware bench runbook, ports and IP ranges, tool licences, Windows 11 setup without a Microsoft account, and a changelog. The group starts collapsed; click its header to open it.
+- **Knowledge base** with clickable troubleshooting playbooks, event IDs, error codes, BIOS/boot keys, hardware bench runbook, ports and IP ranges, tool licences, Windows 11 setup without a Microsoft account, an intake and hand-over checklist, and a changelog. The group starts collapsed; click its header to open it.
 - **Command-line mode** for unattended use: `Tools.exe --run "Ping a host" --param 8.8.8.8 --out result.txt`.
 - **Five color themes** (cyan by default, green, magenta, red, white) and a language switch; nothing is stored between runs.
 - **The app itself never downloads anything.** The only web links are search links and official vendor pages that *you* open (commands you run may of course use the network, for example ping or Windows Update).
@@ -48,10 +53,12 @@ If the build prints errors, they are plain C# compiler messages - please [open a
 | F5 | Run the last command again |
 | F3 | Next match in the console output |
 | Ctrl+1 / Ctrl+2 | Switch between the catalog and the console |
-| Ctrl+C (in the list) | Copy the command text |
+| Ctrl+C (in the list) | Copy the command text (bilingual commands are copied with their small `Tr` helper, so they also run in a plain PowerShell window) |
+| F1 | Open the *Using Tools* page |
+| Ctrl+plus / Ctrl+minus / Ctrl+0 | Zoom the console and the guides (Ctrl+mouse wheel works too) |
 | Esc | Clear the search |
 
-Click a group header (Start, Diagnostics, Repair, Maintenance, Knowledge Base) to collapse or expand it.
+Click a group header (Start, Diagnostics, Repair, Maintenance, Knowledge Base) to collapse or expand it. A shield before a command name means it needs administrator rights.
 
 Risk levels: **Low** only reads, **Info** is informational, **Caution** changes settings or deletes data, **High** can break things. Caution and High ask for confirmation.
 
@@ -60,23 +67,23 @@ Risk levels: **Low** only reads, **Info** is informational, **Caution** changes 
 | Group | Category | Commands | What it covers |
 |---|---|---:|---|
 | Start | Start here | 2 | A one-screen overview of this PC and the first things to check. |
-| Diagnostics | System Information | 8 | Identify Windows, uptime and installed software; open the system report or save a support bundle. |
+| Diagnostics | System Information | 10 | Identify Windows, uptime and installed software; open the system report or save a support bundle. |
 | Diagnostics | CPU & Temperatures | 5 | Processor details, load and the temperature sensors Windows exposes natively. |
 | Diagnostics | Motherboard & BIOS | 11 | Board model and revision, CPU socket, memory and expansion slots, chipset drivers, BIOS, boot mode, Secure Boot, TPM and virtualization. |
 | Diagnostics | Disk & Storage | 12 | Inspect physical disks, volumes, free space and filesystem health. Back up important data before repairs. |
 | Diagnostics | Memory (RAM) | 6 | Inspect memory modules and utilization; test only when the user can tolerate a restart or downtime. |
 | Diagnostics | GPU & Display | 6 | Check graphics hardware, display mode and driver symptoms before reinstalling drivers. |
 | Diagnostics | Battery & Power | 11 | Battery health, power plans and sleep/wake diagnostics for laptops and desktops. |
-| Diagnostics | Event Logs | 9 | Quick queries for errors, warnings and crashes. For browsing and filtering open Event Viewer (last entry). |
-| Repair | Quick Fixes | 9 | One-click fixes for common annoyances: Explorer, icons, audio, search, Store apps and Outlook. |
+| Diagnostics | Event Logs | 10 | Quick queries for errors, warnings and crashes. For browsing and filtering open Event Viewer (last entry). |
+| Repair | Quick Fixes | 10 | One-click fixes for common annoyances: Explorer, icons, audio, search, Store apps and Outlook. |
 | Repair | Network Diagnostics | 25 | Test connectivity layer by layer. Avoid network resets until simpler checks identify a likely local stack problem. |
 | Repair | Domain & Policy | 8 | Domain / Entra ID join, Group Policy, secure channel and time sync: the usual suspects when a company PC cannot log in or does not get its policies. |
 | Repair | Windows Repair | 22 | Repair system components in a controlled order. These scans can take time and require an elevated terminal. |
 | Repair | Boot & Startup | 15 | Start with diagnostics and Windows recovery. Boot repair commands are environment-specific and should not be run blindly. |
-| Repair | Drivers & Devices | 7 | Identify device errors and export drivers before major changes. Do not install generic driver packs on managed computers. |
+| Repair | Drivers & Devices | 8 | Identify device errors and export drivers before major changes. Do not install generic driver packs on managed computers. |
 | Repair | Printers & Print Spooler | 14 | Check the selected printer, correct port and driver before reinstalling. Printing commands may require elevation. |
-| Maintenance | Security & Malware | 17 | Check status before scanning. On company devices, follow endpoint protection policy and do not disable security controls to troubleshoot. |
-| Maintenance | Cleanup & Performance | 8 | Prefer built-in cleanup and measurement over “debloat” scripts or blanket performance tweaks. |
+| Maintenance | Security & Malware | 19 | Check status before scanning. On company devices, follow endpoint protection policy and do not disable security controls to troubleshoot. |
+| Maintenance | Cleanup & Performance | 9 | Prefer built-in cleanup and measurement over “debloat” scripts or blanket performance tweaks. |
 | Maintenance | Workstation Setup | 9 | Prepare every new PC the same way. Run the numbered steps in order; Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). Output follows the app language. |
 
 Knowledge base pages:
@@ -84,6 +91,7 @@ Knowledge base pages:
 - **Using Tools** — Keys, buttons, risk levels and the command line in one page.
 - **Troubleshooting playbooks** — Symptom by symptom: which commands to run, in order. Click a name to jump to the command.
 - **Hardware bench runbook** — No power, no picture, freezes and restarts: the bench procedure in short, condensed from the PC Hardware Troubleshooting Runbook.
+- **Intake and hand-over checklist** — What to do when a PC arrives, while you work, and when you give it back - so nothing is lost and nothing is forgotten.
 - **BIOS keys, Safe Mode and recovery** — Which key opens the BIOS or boot menu, and how to reach recovery and Safe Mode.
 - **Windows 11 setup without a Microsoft account** — OOBE\BYPASSNRO, start ms-cxh:localonly and other ways to create a local account during setup, with the caveats.
 - **Event ID cheat sheet** — The event IDs worth knowing in the System, Application and Security logs.

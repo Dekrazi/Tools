@@ -1,4 +1,4 @@
-TOOLS 6.0  -  standalone Windows technician toolbox
+TOOLS 6.1  -  standalone Windows technician toolbox
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 
@@ -16,8 +16,12 @@ NOTHING IS LEFT ON THE PC
   are the ones you ask for (reports, support bundle, profile backup) and the two Workstation Setup backups.
 
 USE
-  * Left tree: START, DIAGNOSTICS, REPAIR, MAINTENANCE and KNOWLEDGE BASE groups (33 entries: 19 with commands, 14 pages; the Knowledge Base group starts collapsed, click a header to open it).
-  * Ctrl+F searches every command; a "Search results" group gathers all matches in one list. Esc clears.
+  * Left tree: START, DIAGNOSTICS, REPAIR, MAINTENANCE and KNOWLEDGE BASE groups (34 entries: 19 with commands, 15 pages; the Knowledge Base group starts collapsed, click a header to open it).
+  * Ctrl+F searches every command by name, code or symptom (slow, no internet, blue screen, will not boot, printer...);
+    a "Search results" group gathers all matches in one list. Esc clears. F1 opens "Using Tools".
+  * A shield before a command means it needs administrator rights. Caution / High commands show a "how to undo" note.
+  * The taskbar button flashes when a command ends while the window is in the background.
+  * Ctrl+plus / Ctrl+minus / Ctrl+0 zoom the console and the guides.
   * Enter / double-click runs the selected command; hover a row for the full description and the code.
   * Quick menu: the most used checks and repairs. Recent: the last 10 commands of this session.
   * Console (Ctrl+2): live output with errors in red, Stop, Send reply, Run again (F5), Find (Ctrl+F, F3),
@@ -26,7 +30,7 @@ USE
     change the system (read-only and cleanup commands skip it; needs administrator rights).
   * Knowledge base pages: Using Tools, Troubleshooting playbooks (click a step to jump to the command), Hardware bench
     runbook, BIOS keys / Safe Mode / recovery, Windows 11 setup without a Microsoft account, Event IDs, Windows error codes,
-    Ports and IP ranges, Tool licences, Hardware reference, POST beeps, Recommended tools,
+    Ports and IP ranges, Tool licences, Intake and hand-over checklist, Hardware reference, POST beeps, Recommended tools,
     Shortcuts, Changelog.
 
 WORKSTATION SETUP (Maintenance group, last category; output follows the app language)
@@ -47,8 +51,7 @@ WORKSTATION SETUP (Maintenance group, last category; output follows the app lang
   Steps 3 and 4 click the Windows Settings window (English and Polish labels); a Windows update can change that page.
 
 START HERE
-  "PC overview" (one screen) and "Hardware inventory" (every component: motherboard, CPU, each RAM module, GPU, disks,
-  network adapters, displays, audio, battery, Bluetooth, camera).
+  "PC overview" (one screen) and "Hardware inventory" (a short list: motherboard, processor, memory, graphics, storage).
 
 COMMAND LINE (no window)
   Tools.exe --run "Command title" [--param value] [--out file] [--lang pl]
