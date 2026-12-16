@@ -1,10 +1,11 @@
-TOOLS 6.1  -  standalone Windows technician toolbox
+TOOLS 6.3  -  standalone Windows technician toolbox
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 
 BUILD (one time, nothing to install)
   1. Unzip the folder anywhere.
-  2. Double-click build.bat  ->  PCRepairToolkit.exe appears in the same folder (rename it as you like).
+  2. Double-click build.bat  ->  PCRepairToolkit_<version>.exe appears in the same folder, for example PCRepairToolkit_6.3.exe
+     (the version number is read from Program.cs; rename the file as you like).
      It uses the C# compiler already inside Windows (.NET Framework 4.x).
   3. If the build prints errors, copy the error lines and open an issue: https://github.com/Dekrazi/Tools/issues
   The result is ONE standalone exe (catalog, icon and manifest are inside it). Copy only that file to other PCs;
@@ -34,21 +35,26 @@ USE
     Shortcuts, Changelog.
 
 WORKSTATION SETUP (Maintenance group, last category; output follows the app language)
-  Prepares every new Windows 11 PC the same way. Run the numbered steps in order; "Preview setup" changes nothing.
-    1. Machine settings (admin)  - Search / Widgets policies; High Performance plan (named for the Windows language; display
-                                   15 min AC / 10 min battery, sleep never AC / 1 h battery); System Protection on with 5%;
-                                   no automatic restart after a crash + event logged; Fast Startup off;
-                                   brightness-by-content off; Network discovery and File and printer sharing on.
-    2. User settings             - dark mode, wallpaper, Explorer This PC + Compact view, taskbar Search / Widgets / Task View
-                                   hidden, Start menu without recent items and All apps as a list. Runs for the SIGNED-IN user
-                                   and refuses to run as another account.
-    3. Windows Update            - turns on the update options and clicks "Check for updates" in the Windows Update window.
-    4. Optional updates          - selects and installs the optional updates in the Settings page (run after step 3 finished).
+  Two separate sets: first for Windows 11, then for Windows 10. Each has the same six steps; run the set that matches
+  the PC, in order. "Preview setup" says which set fits. A set run on the wrong Windows version stops and changes nothing.
+    1. Machine settings (admin)  - High Performance plan (named for the Windows language; display 15 min AC / 10 min battery,
+                                   sleep never AC / 1 h battery); System Protection on with 5%; no automatic restart after
+                                   a crash + event logged; Fast Startup off; Network discovery and File and printer sharing on.
+                                   Windows 11 only: Search and Widgets policies, brightness-by-content off.
+                                   Windows 10 only: News and interests policy off.
+    2. User settings             - dark mode, wallpaper, Explorer opens This PC, Search box and Task View hidden, Start menu
+                                   without recent items. Windows 11 only: Widgets hidden, Compact view, All apps as a list.
+                                   Windows 10 only: News and interests off, Cortana and People buttons hidden.
+                                   Runs for the SIGNED-IN user and refuses to run as another account.
+    3. Windows Update (admin)    - turns on the update options, then asks Windows to scan, download and install in the
+                                   BACKGROUND (DetectNow, Update Orchestrator task, UsoClient, wuauclt - whichever exist).
+                                   Nothing is clicked; Windows decides when it downloads and installs.
+    4. Open Windows Update       - opens Settings > Windows Update so you can check for more updates yourself.
     5. App download searches     - chrome, Adobe Reader, the graphics driver of the detected GPU, 7-Zip.
     6. Programs and Features     - opens the classic Control Panel list of installed programs.
-  Restore user settings / Restore machine settings (admin) put the first saved values back.
+  Restore user settings / Restore machine settings (admin) put the first saved values back (they work for either set).
   Backups: %LOCALAPPDATA%\ToolsSetupBackup\user.json and %ProgramData%\ToolsSetupBackup\machine.json.
-  Steps 3 and 4 click the Windows Settings window (English and Polish labels); a Windows update can change that page.
+  If steps 1 and 2 print nothing on a PC with strict security software, run Start > "Self-test: long command" (changes nothing).
 
 START HERE
   "PC overview" (one screen) and "Hardware inventory" (a short list: motherboard, processor, memory, graphics, storage).

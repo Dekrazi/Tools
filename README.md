@@ -2,7 +2,7 @@
 
 [Releases](https://github.com/Dekrazi/Tools/releases) · [Install](#install) · [Build from source](#build-from-source) · [Highlights](#highlights) · [Use](#use) · [Categories](#categories) · [Workstation Setup](#workstation-setup) · [Command line](#command-line) · [Contributing](#contributing) · [Changelog](CHANGELOG.md) · [License](#license)
 
-A single-file **Windows technician toolbox**: 212 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
+A single-file **Windows technician toolbox**: 219 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
 
 The interface is available in **English and Polish** (titles, descriptions, tooltips, knowledge base). Command output stays English, except for the Start and Workstation Setup commands, which follow the app language.
 
@@ -10,7 +10,7 @@ The interface is available in **English and Polish** (titles, descriptions, tool
 
 ## Highlights
 
-- **212 commands**, each with a risk level, an admin flag, a description and the exact code that will run. Read it, copy it, or run it.
+- **219 commands**, each with a risk level, an admin flag, a description and the exact code that will run. Read it, copy it, or run it.
 - **Everything runs in one console** with live output, errors in red, *Stop*, *Send reply* (for Y/N prompts), *Run again* (F5), *Find* (Ctrl+F / F3), *Copy for ticket* and *Save result*.
 - **UAC done safely** - the app starts as a normal user; commands that need administrator rights are run by a small elevated helper over a named pipe that accepts **only the embedded catalog entries** (category + title + one validated parameter). *Restart as administrator* removes the prompts.
 - **Restore point first** switch - asks Windows for a System Restore point before commands that change the system.
@@ -18,7 +18,7 @@ The interface is available in **English and Polish** (titles, descriptions, tool
 - **Search understands symptoms** - type *slow*, *no internet*, *blue screen*, *will not boot* or *printer* and get the commands that help (English and Polish keywords).
 - **Undo hints** - Caution and High commands say how to undo them, in the confirmation, in the list and at the top of the console.
 - **Finished alert** - the taskbar button flashes when a long command (SFC, DISM, chkdsk) ends while you are in another window.
-- **Workstation Setup** - a numbered, repeatable procedure for preparing every new Windows 11 PC the same way, with backup and restore (see below).
+- **Workstation Setup** - a numbered, repeatable procedure for preparing every new PC the same way, as two separate sets (Windows 11 and Windows 10), with backup and restore (see below).
 - **Knowledge base** with clickable troubleshooting playbooks, event IDs, error codes, BIOS/boot keys, hardware bench runbook, ports and IP ranges, tool licences, Windows 11 setup without a Microsoft account, an intake and hand-over checklist, and a changelog. The group starts collapsed; click its header to open it.
 - **Command-line mode** for unattended use: `Tools.exe --run "Ping a host" --param 8.8.8.8 --out result.txt`.
 - **Five color themes** (cyan by default, green, magenta, red, white) and a language switch; nothing is stored between runs.
@@ -28,7 +28,7 @@ The interface is available in **English and Polish** (titles, descriptions, tool
 
 There is no installer.
 
-1. Open [Releases](https://github.com/Dekrazi/Tools/releases) and download `PCRepairToolkit.exe` (or the zip) from the latest release.
+1. Open [Releases](https://github.com/Dekrazi/Tools/releases) and download `PCRepairToolkit_<version>.exe` (or the zip) from the latest release.
 2. Copy the exe anywhere (a USB stick is ideal) and double-click it. You can rename it freely.
 3. Windows 10 or 11 with .NET Framework 4.x (already part of Windows) is all it needs.
 
@@ -36,11 +36,11 @@ The exe is not code-signed, so Windows SmartScreen or an antivirus may warn abou
 
 ## Build from source
 
-Requirements: Windows 10 or 11 (the Workstation Setup steps target Windows 11). The .NET Framework 4.x compiler (`csc.exe`) is part of Windows, so nothing has to be installed.
+Requirements: Windows 10 or 11 (Workstation Setup has a separate set for each). The .NET Framework 4.x compiler (`csc.exe`) is part of Windows, so nothing has to be installed.
 
 1. Download or clone this repository.
 2. Double-click **`build.bat`**.
-3. **`PCRepairToolkit.exe`** appears in the same folder. It is self-contained: the catalog, icon and manifest are inside.
+3. **`PCRepairToolkit_<version>.exe`** appears in the same folder, for example `PCRepairToolkit_6.3.exe` (the version number is read from `Program.cs`). It is self-contained: the catalog, icon and manifest are inside.
 
 If the build prints errors, they are plain C# compiler messages - please [open an issue](https://github.com/Dekrazi/Tools/issues) with the output.
 
@@ -66,7 +66,7 @@ Risk levels: **Low** only reads, **Info** is informational, **Caution** changes 
 
 | Group | Category | Commands | What it covers |
 |---|---|---:|---|
-| Start | Start here | 2 | A one-screen overview of this PC and the first things to check. |
+| Start | Start here | 3 | A one-screen overview of this PC and the first things to check. |
 | Diagnostics | System Information | 10 | Identify Windows, uptime and installed software; open the system report or save a support bundle. |
 | Diagnostics | CPU & Temperatures | 5 | Processor details, load and the temperature sensors Windows exposes natively. |
 | Diagnostics | Motherboard & BIOS | 11 | Board model and revision, CPU socket, memory and expansion slots, chipset drivers, BIOS, boot mode, Secure Boot, TPM and virtualization. |
@@ -84,7 +84,7 @@ Risk levels: **Low** only reads, **Info** is informational, **Caution** changes 
 | Repair | Printers & Print Spooler | 14 | Check the selected printer, correct port and driver before reinstalling. Printing commands may require elevation. |
 | Maintenance | Security & Malware | 19 | Check status before scanning. On company devices, follow endpoint protection policy and do not disable security controls to troubleshoot. |
 | Maintenance | Cleanup & Performance | 9 | Prefer built-in cleanup and measurement over “debloat” scripts or blanket performance tweaks. |
-| Maintenance | Workstation Setup | 9 | Prepare every new PC the same way. Run the numbered steps in order; Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). Output follows the app language. |
+| Maintenance | Workstation Setup | 15 | Prepare every new PC the same way. Two separate sets: one for Windows 11 and one for Windows 10, each with six steps to run in order. Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). Output follows the app language. |
 
 Knowledge base pages:
 
@@ -106,18 +106,22 @@ Knowledge base pages:
 
 ## Workstation Setup
 
-Prepares a new Windows 11 PC the same way every time (Maintenance group, last category). Run the numbered steps in order; *Preview setup* changes nothing and writes no file. Output follows the app language.
+Prepares a new PC the same way every time (Maintenance group, last category). It has **two separate sets**: the Windows 11 set comes first, then the Windows 10 set. Each set has the same six steps; run the set that matches the PC, in order. *Preview setup* tells you which set fits and shows the current state of every setting; a set that is run on the wrong Windows version stops with a message and changes nothing. Output follows the app language.
 
-1. **Machine settings (admin)** - Search/Widgets policies; High Performance power plan (named for the Windows language; display off 15 min on AC / 10 min on battery, sleep never on AC / after 1 hour on battery); System Protection on with 5% disk space; no automatic restart after a crash with the event logged; Fast Startup off; "change brightness based on content" off; Network discovery and File and printer sharing on.
-2. **User settings (signed-in user)** - dark mode, built-in wallpaper, File Explorer opens to This PC with Compact view, taskbar Search/Widgets/Task View hidden, Start menu without recent items and with *All apps* as a list. It refuses to run as a different account than the signed-in user, so the wrong profile can never be changed.
-3. **Windows Update** - turns on the Microsoft-products, latest-updates and optional-updates options and clicks *Check for updates* in the Windows Update window.
-4. **Optional updates** - selects and installs the optional updates in the Settings page.
-5. **App download searches** - chrome, Adobe Reader, the graphics driver for the detected GPU, 7-Zip (nothing is downloaded).
-6. **Programs and Features** - opens the classic Control Panel list of installed programs.
+| Step | Both Windows versions | Windows 11 only | Windows 10 only |
+|---|---|---|---|
+| **1. Machine settings (admin)** | High Performance power plan (named for the Windows language; display off 15 min on AC / 10 min on battery, sleep never on AC / after 1 hour on battery); System Protection on with 5% disk space; no automatic restart after a crash, event logged; Fast Startup off; Network discovery and File and printer sharing on | Search and Widgets taskbar policies; "change brightness based on content" off | News and interests policy off |
+| **2. User settings (signed-in user)** | Dark mode, built-in wallpaper, File Explorer opens to This PC, taskbar Search box and Task View hidden, Start menu without recent items, Explorer restarts | Widgets hidden, Compact view, Start *All apps* as a list | News and interests off; Cortana and People buttons hidden |
+| **3. Windows Update (admin)** | Turns on the Microsoft-products, latest-updates and optional-updates options, then asks Windows to scan, download and install **in the background** (DetectNow, the Update Orchestrator scan task, UsoClient, wuauclt - whichever exist). Nothing is clicked and no restart is forced | | |
+| **4. Open Windows Update** | Opens Settings > Windows Update (the classic page where Settings is missing) so you can check for more updates yourself | | |
+| **5. App download searches** | chrome, Adobe Reader, the graphics driver for the detected GPU, 7-Zip (nothing is downloaded) | | |
+| **6. Programs and Features** | Opens the classic Control Panel list of installed programs | | |
 
-*Restore user settings* and *Restore machine settings* put the first saved values back. The two backup files (`%LOCALAPPDATA%\ToolsSetupBackup\user.json` and `%ProgramData%\ToolsSetupBackup\machine.json`) are the only files the app creates on its own.
+*Restore user settings* and *Restore machine settings* put the first saved values back; they work for either set, because every setup command saves the same complete backup. The two backup files (`%LOCALAPPDATA%\ToolsSetupBackup\user.json` and `%ProgramData%\ToolsSetupBackup\machine.json`) are the only files the app creates on its own.
 
-> Steps 3 and 4 drive the Windows Settings window through UI Automation (English and Polish labels). They can stop working after a Windows update changes that page.
+> If steps 1 and 2 print nothing on a PC with strict security software, run **Start > Self-test: long command**. It sends a deliberately long, harmless command through the same path and says whether it ran. A long command that ends at once without output is reported as probably blocked.
+
+> What Windows does after step 3 is up to Windows: it decides when to download and install, and some builds ignore some triggers. The output lists exactly which triggers were sent. Windows 7 and 8.1 are not supported by the app's commands.
 
 ## Command line
 

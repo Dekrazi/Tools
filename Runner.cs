@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.IO.Pipes;
 using System.Linq;
 using System.Reflection;
@@ -71,37 +70,35 @@ namespace RepairToolkit
         // The app language is handed to every command; Tr 'English' 'Polski' picks the message.
         public const string TrDef = "function Tr([string]$en, [string]$pl) { if ($global:ToolsLang -eq 'pl') { $pl } else { $en } }";
 
-        // Windows refuses a command line longer than 32,767 characters. A script is sent as base64 of UTF-16 text (about 2.7 times its size),
-        // so long scripts are gzip-compressed and started through a tiny loader that unpacks them in memory (no file is written).
+        // Windows refuses a command line longer than 32,767 characters. Most scripts travel as -EncodedCommand (base64 of UTF-16 text, about
+        // 2.7 times their size). A longer script is sent as plain quoted text with -Command instead: no encoding, no compression, no file.
         const int MaxEncodedLength = 24000;
         const int MaxCommandLength = 31000;
 
-        static string Compress(string script)
+        // Quotes one argument for the Windows command line: backslashes in front of a quote are doubled and the quote itself is escaped.
+        static string QuoteArgument(string s)
         {
-            byte[] raw = Encoding.UTF8.GetBytes(script);
-            using (var ms = new MemoryStream())
+            var sb = new StringBuilder("\"");
+            int backslashes = 0;
+            foreach (char c in s)
             {
-                using (var gz = new GZipStream(ms, CompressionMode.Compress)) gz.Write(raw, 0, raw.Length);
-                return Convert.ToBase64String(ms.ToArray());
+                if (c == '\\') { backslashes++; continue; }
+                if (c == '"') { sb.Append('\\', backslashes * 2 + 1); sb.Append('"'); }
+                else { sb.Append('\\', backslashes); sb.Append(c); }
+                backslashes = 0;
             }
+            sb.Append('\\', backslashes * 2);
+            sb.Append('"');
+            return sb.ToString();
         }
 
-        static string Loader(string script)
-        {
-            return "$b = [Convert]::FromBase64String('" + Compress(script) + "'); " +
-                   "$m = New-Object System.IO.MemoryStream(,$b); " +
-                   "$z = New-Object System.IO.Compression.GZipStream($m, [System.IO.Compression.CompressionMode]::Decompress); " +
-                   "$r = New-Object System.IO.StreamReader($z, [System.Text.Encoding]::UTF8); " +
-                   "& ([scriptblock]::Create($r.ReadToEnd()))";
-        }
-
-        public static string Prepare(string script)
+        public static string ScriptArguments(string script)
         {
             string encoded = Encode(script);
-            if (encoded.Length <= MaxEncodedLength) return encoded;
-            encoded = Encode(Loader(script));
-            if (encoded.Length > MaxCommandLength) throw new InvalidOperationException(Loc.T("The command is too long for Windows to start, even when compressed."));
-            return encoded;
+            if (encoded.Length <= MaxEncodedLength) return "-EncodedCommand " + encoded;
+            string quoted = QuoteArgument(script);
+            if (quoted.Length > MaxCommandLength) throw new InvalidOperationException(Loc.T("The command is too long for Windows to start."));
+            return "-Command " + quoted;
         }
 
         // The text for the Copy command button: commands that call Tr get the small helper in front, so they also run in a normal PowerShell window.
@@ -120,7 +117,7 @@ namespace RepairToolkit
 
         public static Process CreateProcess(string command)
         {
-            var psi = new ProcessStartInfo(PowerShellPath, "-NoLogo -NoProfile -OutputFormat Text -EncodedCommand " + Prepare(Wrap(command)));
+            var psi = new ProcessStartInfo(PowerShellPath, "-NoLogo -NoProfile -OutputFormat Text " + ScriptArguments(Wrap(command)));
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
             psi.RedirectStandardOutput = true;

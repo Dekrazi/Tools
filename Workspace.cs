@@ -212,6 +212,36 @@ namespace RepairToolkit
     // ======================================================================================
     //  Console tab: live output, stdin, stop, copy, save
     // ======================================================================================
+    // Menus in the colors of the current theme (the standard renderer paints a pale blue highlight over the light text).
+    public class ThemedColors : ProfessionalColorTable
+    {
+        public override Color MenuItemSelected { get { return Skin.Sel; } }
+        public override Color MenuItemSelectedGradientBegin { get { return Skin.Sel; } }
+        public override Color MenuItemSelectedGradientEnd { get { return Skin.Sel; } }
+        public override Color MenuItemPressedGradientBegin { get { return Skin.Sel; } }
+        public override Color MenuItemPressedGradientMiddle { get { return Skin.Sel; } }
+        public override Color MenuItemPressedGradientEnd { get { return Skin.Sel; } }
+        public override Color MenuItemBorder { get { return Skin.Accent; } }
+        public override Color MenuBorder { get { return Skin.Line; } }
+        public override Color ToolStripDropDownBackground { get { return Skin.Surface; } }
+        public override Color ImageMarginGradientBegin { get { return Skin.Surface; } }
+        public override Color ImageMarginGradientMiddle { get { return Skin.Surface; } }
+        public override Color ImageMarginGradientEnd { get { return Skin.Surface; } }
+        public override Color SeparatorDark { get { return Skin.Line; } }
+        public override Color SeparatorLight { get { return Skin.Surface; } }
+    }
+
+    public class ThemedRenderer : ToolStripProfessionalRenderer
+    {
+        public ThemedRenderer() : base(new ThemedColors()) { }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = (e.Item.Selected && e.Item.Enabled) ? Skin.Accent : e.Item.ForeColor;
+            base.OnRenderItemText(e);
+        }
+    }
+
     public class ExecutionPanel : UserControl
     {
         RichTextBox output;
@@ -513,6 +543,8 @@ namespace RepairToolkit
                     state.ForeColor = exit == 0 ? Skin.Ok : Skin.Red;
                     if (!sawOutput)
                         AppendColored("\n" + (exit == 0 ? Loc.T("(No output - the command finished and found nothing to show.)") : Loc.T("(No output was produced.)")) + "\n", Skin.Amber);
+                    if (!sawOutput && exit == 0 && secs < 2.0 && code.Length > 5000)
+                        AppendColored(Loc.T("A long command that ends at once with no output was probably blocked by security software. Check Protection history in Windows Security or your antivirus log; the Start command \"Self-test: long command\" tests this safely.") + "\n", Skin.Amber);
                     if (exit != 0)
                         AppendColored(Loc.T("A non-zero exit code usually means the command reported a problem or found nothing - the text above explains why. Some tools also need Administrator rights.") + "\n", Skin.Muted);
                     AppendColored("\n" + Loc.F("[finished - exit code {0}, {1} s]", exit, secs.ToString("0.0")) + "\n", exit == 0 ? Skin.Ok : Skin.Red);

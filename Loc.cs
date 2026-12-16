@@ -152,7 +152,8 @@ namespace RepairToolkit
             d["How to undo: "] = "Jak cofnąć: ";
             d["Zoom: {0}%"] = "Powiększenie: {0}%";
             d["Search commands by name, code or symptom (for example: slow, no internet, blue screen, will not boot)"] = "Szukaj poleceń po nazwie, kodzie lub objawie (na przykład: wolny, brak internetu, niebieski ekran, nie uruchamia się)";
-            d["The command is too long for Windows to start, even when compressed."] = "Polecenie jest za długie, aby Windows mógł je uruchomić, nawet po kompresji.";
+            d["The command is too long for Windows to start."] = "Polecenie jest za długie, aby Windows mógł je uruchomić.";
+            d["A long command that ends at once with no output was probably blocked by security software. Check Protection history in Windows Security or your antivirus log; the Start command \"Self-test: long command\" tests this safely."] = "Długie polecenie, które kończy się od razu bez wyniku, zostało prawdopodobnie zablokowane przez oprogramowanie zabezpieczające. Sprawdź Historię ochrony w Zabezpieczeniach Windows lub dziennik antywirusa; polecenie Start „Autotest: długie polecenie” sprawdza to bezpiecznie.";
             return d;
         }
     }

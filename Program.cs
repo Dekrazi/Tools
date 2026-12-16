@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("6.1.0.0")]
+[assembly: AssemblyVersion("6.3.0.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -99,6 +99,7 @@ namespace RepairToolkit
 
         public MainWindow()
         {
+            ToolStripManager.Renderer = new ThemedRenderer();
             catalog = Catalog.Load();
             reportEntry = catalog.SelectMany(c => c.Entries).FirstOrDefault(x => x.Special == "report");
             catalog.RemoveAll(c => c.Hidden);

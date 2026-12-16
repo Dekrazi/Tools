@@ -1,3 +1,59 @@
+TOOLS 6.3  -  changelog (vs 6.2)
+=================================
+
+CHANGED
+  * Workstation Setup is now two separate sets, first for Windows 11 and then for Windows 10, each with the same six
+    steps. A set run on the wrong Windows version stops with a message and changes nothing. Preview setup says which
+    set fits the PC.
+  * Windows Update (step 3) no longer clicks inside the Settings window. It turns on the options and asks Windows to
+    scan, download and install in the background through every trigger that exists on the PC (DetectNow, the Update
+    Orchestrator scan task, UsoClient, wuauclt) and lists which were sent; step 4 opens Windows Update so you can
+    check for more updates yourself.
+  * build.bat names the exe with the version number read from Program.cs, for example PCRepairToolkit_6.3.exe.
+
+ADDED
+  * Windows 10 set: News and interests policy and user setting off, Cortana and People buttons hidden; all backups
+    cover the settings of both sets, so Restore works for either.
+
+FIXED
+  * Clear Windows Update download cache, Windows Update reset and Clear the print queue used net stop / net start,
+    which failed with "could not be stopped" and exit code 2 while Windows Update was busy. The services are now
+    stopped with a wait of up to 30 seconds; if they do not stop, nothing is deleted and the output says so; Start-
+    Service replaces net start, so the exit code is no longer 2.
+  * Step 4 (install optional updates) got stuck and clicked the top-left corner of the Settings window. The UI
+    automation for Windows Update was removed.
+  * The closing line of the Windows Update trigger no longer claims that Windows is working when no trigger could be
+    sent.
+
+CHECKED
+  * Every PowerShell script (183) was parsed with the real PowerShell parser: no syntax errors and no misspelled
+    commands.
+  * Behaviour tests with simulated services, registry and Windows versions: the service commands in the stopped and in
+    the stuck case, version gating of all setup commands, the Windows 11 and Windows 10 user sets end to end, and the
+    Windows Update trigger with and without available triggers.
+
+
+TOOLS 6.2  -  changelog (vs 6.1)
+=================================
+
+FIXED
+  * Workstation Setup steps 1 and 2 (and Preview) did nothing in 6.1: they finished in under half a second with exit
+    code 0 and no output. The compress-and-unpack loader introduced in 6.1 for long commands was the only new element
+    for those commands and was probably blocked by security software (not confirmed). It is removed. Long commands are
+    now sent as plain quoted text (-Command) with no encoding or compression; the quoting was verified by a round-trip
+    test against the Windows argument rules for every long command and for ten difficult strings. The longest command
+    line is about 20,300 of 32,767 characters.
+  * The highlighted item in the Quick menu (and in the Color, Recent and console menus) hid its text. All menus now
+    use the colors of the current theme.
+  * Step 1: the System Protection size falls back to creating the storage association when resizing fails, and Network
+    discovery also starts the SSDP Discovery service.
+
+ADDED
+  * Start > "Self-test: long command (changes nothing)" checks safely that long commands run on the PC.
+  * A long command that ends at once without any output now explains that security software probably blocked it and
+    where to look.
+
+
 TOOLS 6.1  -  changelog (vs 6.0)
 =================================
 
