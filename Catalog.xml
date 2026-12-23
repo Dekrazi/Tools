@@ -248,7 +248,7 @@ New-Item -ItemType Directory -Path $out -Force | Out-Null
 "- system report"
 &amp; {
 function Show-Section($t, [scriptblock]$b) { Write-Output ''; Write-Output ('==================== ' + $t + ' ===================='); $r = (&amp; $b 2&gt;&amp;1 | Out-String -Width 250).TrimEnd(); if ($r) { Write-Output $r } else { Write-Output '(nothing found or not available on this PC)' } }
-Write-Output ('PC REPAIR TOOLKIT - SYSTEM REPORT   ' + (Get-Date))
+Write-Output ('TOOLS - SYSTEM REPORT   ' + (Get-Date))
 Write-Output ('Computer: ' + $env:COMPUTERNAME + '   User: ' + $env:USERNAME)
 Show-Section 'OPERATING SYSTEM' { Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber,OSArchitecture,InstallDate,LastBootUpTime | Format-List }
 Show-Section 'MOTHERBOARD' { Get-CimInstance Win32_BaseBoard | Select-Object Manufacturer,Product,SerialNumber,Version | Format-List }
@@ -440,20 +440,31 @@ if ($h) { "Note: while a hypervisor runs, the firmware value can read False even
       <descriptionPl>Pokazuje litery dysków, system plików, rozmiar całkowity i wolne miejsce.</descriptionPl>
       <code>Get-Volume | Select-Object DriveLetter,FileSystemLabel,FileSystem,HealthStatus,@{Name="SizeGB";Expression={[math]::Round($_.Size/1GB,1)}},@{Name="FreeGB";Expression={[math]::Round($_.SizeRemaining/1GB,1)}} | Format-Table -AutoSize</code>
     </command>
-    <command title="Back up Desktop and Documents" titlePl="Kopia zapasowa Pulpitu i Dokumentów" risk="caution" shell="PowerShell" admin="false" param="FOLDER_PATH" paramLabel="Destination folder or drive (for example D:\Backup):" paramLabelPl="Folder lub dysk docelowy (np. D:\Backup):" paramDefault="" norp="true" undo="It only copies files; delete the backup folder to undo." undoPl="Tylko kopiuje pliki; usuń folder kopii, aby cofnąć." keywords="disk drive hdd ssd storage volume partition smart" keywordsPl="dysk hdd ssd pamięć masowa wolumin partycja smart">
-      <description>Copies the current user's Desktop and Documents folders into a dated folder on the drive or path you choose (use before a reinstall). Needs free space; files in use are retried once.</description>
-      <descriptionPl>Kopiuje foldery Pulpit i Dokumenty bieżącego użytkownika do folderu z datą na wskazanym dysku lub ścieżce (użyj przed reinstalacją). Wymaga wolnego miejsca; zajęte pliki są ponawiane raz.</descriptionPl>
+    <command title="Back up Users, Program Files and Program Files (x86)" titlePl="Kopia zapasowa: Użytkownicy, Program Files i Pliki programów (x86)" risk="caution" shell="PowerShell (admin)" admin="true" norp="true" param="FOLDER_PATH" paramLabel="Destination folder or drive (for example D:\Backup):" paramLabelPl="Folder lub dysk docelowy (na przykład D:\Backup):" paramDefault="" undo="It only copies files; delete the backup folder to undo." undoPl="Tylko kopiuje pliki; usuń folder kopii, aby cofnąć." keywords="disk drive hdd ssd storage volume partition smart backup copy before reinstall users programs" keywordsPl="dysk hdd ssd pamięć masowa wolumin partycja smart kopia zapasowa przed reinstalacją użytkownicy programy">
+      <description>Copies C:\Users (all profiles), Program Files and Program Files (x86) into a dated folder on the drive or path you choose (use before a reinstall). Needs a lot of free space and can take a long time; run as administrator so that every profile can be read. Profile registry hives are skipped; junctions are not followed; locked files are retried once.</description>
+      <descriptionPl>Kopiuje C:\Users (wszystkie profile), Program Files i Pliki programów (x86) do folderu z datą na wskazanym dysku lub ścieżce (użyj przed reinstalacją). Wymaga dużo wolnego miejsca i może długo trwać; uruchom jako administrator, aby odczytać każdy profil. Pliki rejestru profili są pomijane, punkty połączeń nie są śledzone, zajęte pliki są ponawiane raz.</descriptionPl>
       <code>$dest = "FOLDER_PATH"
-$root = Join-Path $dest ('ProfileBackup_' + $env:USERNAME + '_' + (Get-Date -Format 'yyyyMMdd'))
+$sources = @(@('Users', (Join-Path $env:SystemDrive 'Users')), @('Program Files', $env:ProgramFiles))
+if (${env:ProgramFiles(x86)}) { $sources += , @('Program Files (x86)', ${env:ProgramFiles(x86)}) }
+$destFull = [System.IO.Path]::GetFullPath($dest).TrimEnd('\') + '\'
+foreach ($s in $sources) {
+  if ($destFull.StartsWith($s[1].TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
+    Tr ("The destination is inside " + $s[1] + " - choose a folder on another drive or outside the folders being copied.") ("Miejsce docelowe znajduje się w " + $s[1] + " - wybierz folder na innym dysku lub poza kopiowanymi folderami.")
+    $global:LASTEXITCODE = 1
+    return
+  }
+}
+$root = Join-Path $dest ('SystemBackup_' + $env:COMPUTERNAME + '_' + (Get-Date -Format 'yyyyMMdd'))
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 $failed = $false
-foreach ($pair in @(@('Desktop', [Environment]::GetFolderPath('Desktop')), @('Documents', [Environment]::GetFolderPath('MyDocuments')))) {
-  "Copying " + $pair[0] + " ..."
-  robocopy $pair[1] (Join-Path $root $pair[0]) /E /R:1 /W:1 /XJ /NP /NFL /NDL /NJH | Out-Null
-  if ($LASTEXITCODE -ge 8) { $failed = $true; "  FAILED (robocopy exit code $LASTEXITCODE)" } else { "  OK" }
+foreach ($s in $sources) {
+  Tr ("Copying " + $s[0] + " ... (this can take a long time)") ("Kopiowanie: " + $s[0] + " ... (to może długo potrwać)")
+  robocopy $s[1] (Join-Path $root $s[0]) /E /R:1 /W:1 /XJ /MT:8 /NP /NFL /NDL /NJH /XF NTUSER.DAT* UsrClass.dat* | Out-Null
+  if ($LASTEXITCODE -ge 8) { $failed = $true; Tr "  FAILED (robocopy exit code $LASTEXITCODE; some files may be locked or unreadable)" "  BŁĄD (kod robocopy $LASTEXITCODE; część plików może być zablokowana lub nieczytelna)" } else { Tr '  OK' '  OK' }
 }
 if ($failed) { $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = 0 }
-"Backup folder: $root"</code>
+Tr "Backup folder: $root" "Folder kopii: $root"
+Tr 'Registry hive files of the profiles (NTUSER.DAT, UsrClass.dat) are skipped: they are locked while a user is signed in and are not useful as plain copies.' 'Pliki rejestru profili (NTUSER.DAT, UsrClass.dat) są pomijane: są zablokowane, gdy użytkownik jest zalogowany, i nie nadają się jako zwykłe kopie.'</code>
     </command>
     <command title="Online NTFS scan" risk="safe" shell="PowerShell (admin)" admin="true" titlePl="Skan NTFS w trakcie pracy" quick="cmd" keywords="disk drive hdd ssd storage volume partition smart" keywordsPl="dysk hdd ssd pamięć masowa wolumin partycja smart">
       <description>Checks the Windows system drive (usually C:) online without scheduling a full offline repair.</description>
@@ -1654,7 +1665,7 @@ if (-not (Test-Path -LiteralPath $root -PathType Container)) { "Folder not found
       <code>if (-not (Get-Command winsat.exe -ErrorAction SilentlyContinue)) { "WinSAT is not available on this version of Windows." } else { "Running the Windows benchmark - this takes a few minutes, please wait..."; winsat formal | Out-Null; $w = Get-CimInstance Win32_WinSAT -ErrorAction SilentlyContinue; if ($w -and $w.WinSATAssessmentState -eq 1) { [pscustomobject]@{ "Overall score (your weakest part)" = $w.WinSPRLevel; "Processor" = $w.CPUScore; "Memory" = $w.MemoryScore; "Graphics (desktop)" = $w.GraphicsScore; "Graphics (3D, gaming)" = $w.D3DScore; "System disk" = $w.DiskScore } | Format-List; "Scores run from 1.0 to 9.9 - higher is better. The overall score is the lowest of the others, so it shows what holds your PC back." } else { "The benchmark did not produce valid results. Run as Administrator, plug in a laptop and close other programs." } }</code>
     </command>
   </category>
-  <category id="workstation" group="Maintenance" title="Workstation Setup" titlePl="Przygotowanie stanowiska" description="Prepare every new PC the same way. Two separate sets: one for Windows 11 and one for Windows 10, each with six steps to run in order. Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). Output follows the app language." descriptionPl="Przygotuj każdy nowy komputer tak samo. Dwa osobne zestawy: dla Windows 11 i dla Windows 10, każdy z sześcioma krokami do uruchomienia po kolei. Przywróć cofa zapisane ustawienia. Ustawienia są zapisywane do pliku kopii za pierwszym razem (to jedyne pliki tej sekcji). Wynik jest w języku aplikacji.">
+  <category id="workstation" group="Maintenance" title="Workstation Setup" titlePl="Przygotowanie stanowiska" description="Prepare every new PC the same way. Two separate sets: one for Windows 11 and one for Windows 10, each with seven steps to run in order. Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). Output follows the app language." descriptionPl="Przygotuj każdy nowy komputer tak samo. Dwa osobne zestawy: dla Windows 11 i dla Windows 10, każdy z siedmioma krokami do uruchomienia po kolei. Przywróć cofa zapisane ustawienia. Ustawienia są zapisywane do pliku kopii za pierwszym razem (to jedyne pliki tej sekcji). Wynik jest w języku aplikacji.">
     <command title="Preview setup (no changes)" titlePl="Podgląd przygotowania (bez zmian)" risk="safe" shell="PowerShell" admin="false" keywords="new pc setup prepare configure" keywordsPl="nowy komputer przygotowanie konfiguracja">
       <description>Shows which set fits this PC (Windows 11 or Windows 10), what the steps would do, and the current state of each setting. Changes nothing and writes no file; works without administrator rights.</description>
       <descriptionPl>Pokazuje, który zestaw pasuje do tego komputera (Windows 11 lub Windows 10), co zrobią kroki i bieżący stan każdego ustawienia. Niczego nie zmienia i nie zapisuje plików; działa bez uprawnień administratora.</descriptionPl>
@@ -1671,7 +1682,7 @@ Tr 'PREVIEW - nothing is changed and no file is written.' 'PODGLĄD - nic nie je
 Show 'Windows' 'Windows' ($os.Caption + ' (build ' + $bn + ')')
 Show 'Which set to use' 'Którego zestawu użyć' $set
 ""
-Tr 'Both sets have the same six steps and differ only where Windows 10 and 11 differ:' 'Oba zestawy mają te same sześć kroków i różnią się tylko tam, gdzie różnią się Windows 10 i 11:'
+Tr 'Both sets have the same seven steps and differ only where Windows 10 and 11 differ:' 'Oba zestawy mają te same siedem kroków i różnią się tylko tam, gdzie różnią się Windows 10 i 11:'
 Tr 'Step 1 - machine settings (admin): High Performance power plan (display off 15 min on AC / 10 min on battery, sleep never on AC / after 1 hour on battery), System Protection 5%, no automatic restart after a crash, Fast Startup off, Network discovery and File and printer sharing on' 'Krok 1 - ustawienia komputera (admin): plan zasilania Wysoka wydajność (ekran 15 min na zasilaniu / 10 min na baterii, uśpienie nigdy na zasilaniu / po 1 godz. na baterii), Ochrona systemu 5%, bez automatycznego restartu po awarii, szybkie uruchamianie wyłączone, włączone Odnajdowanie sieci i Udostępnianie plików i drukarek'
 Tr '    Windows 11 only: Search and Widgets taskbar policies, brightness-by-content off' '    tylko Windows 11: zasady paska zadań Search i Widgets, wyłączona jasność według zawartości'
 Tr '    Windows 10 only: News and interests policy off' '    tylko Windows 10: wyłączona zasada Wiadomości i zainteresowania'
@@ -1681,7 +1692,8 @@ Tr '    Windows 10 only: News and interests off, Cortana and People buttons hidd
 Tr 'Step 3 - Windows Update: options on (Microsoft products, latest updates, optional updates), then Windows is asked to scan, download and install in the background' 'Krok 3 - Windows Update: włączone opcje (produkty Microsoft, najnowsze i opcjonalne aktualizacje), potem Windows dostaje prośbę o sprawdzenie, pobranie i instalację w tle'
 Tr 'Step 4 - opens Settings &gt; Windows Update so you can check for more updates yourself' 'Krok 4 - otwiera Ustawienia &gt; Windows Update, abyś sam sprawdził kolejne aktualizacje'
 Tr 'Step 5 - browser searches: chrome, Adobe Reader, the graphics driver for the detected GPU, 7-Zip' 'Krok 5 - wyszukiwania w przeglądarce: chrome, Adobe Reader, sterownik wykrytej karty graficznej, 7-Zip'
-Tr 'Step 6 - Programs and Features (Control Panel)' 'Krok 6 - Programy i funkcje (Panel sterowania)'
+Tr 'Step 6 - browsers (Chrome and Edge): bookmarks bar always shown, home button shown, homepage www.google.com (as defaults the user can still change)' 'Krok 6 - przeglądarki (Chrome i Edge): zawsze widoczny pasek zakładek, widoczny przycisk strony głównej, strona główna www.google.com (jako ustawienia domyślne, które użytkownik może zmienić)'
+Tr 'Step 7 - Programs and Features (Control Panel)' 'Krok 7 - Programy i funkcje (Panel sterowania)'
 ""
 Tr 'Current state of this PC:' 'Aktualny stan tego komputera:'
 Show 'Domain joined' 'Dołączony do domeny' (YN (Get-CimInstance Win32_ComputerSystem).PartOfDomain)
@@ -2146,7 +2158,67 @@ $urls.Add('https://www.google.com/search?q=' + [uri]::EscapeDataString('7 zip of
 foreach ($u in $urls) { Start-Process $u; Start-Sleep -Milliseconds 700 }
 Tr ("Opened " + $urls.Count + " search tabs in the default browser. Check that each result is the vendor's official site before downloading.") ("Otwarto " + $urls.Count + " kart wyszukiwania w domyślnej przeglądarce. Przed pobraniem sprawdź, czy każdy wynik to oficjalna strona producenta.")</code>
     </command>
-    <command title="Windows 11: 6. Open Programs and Features (Control Panel)" titlePl="Windows 11: 6. Otwórz Programy i funkcje (Panel sterowania)" risk="safe" shell="Control Panel" admin="false" launch="true" keywords="new pc setup prepare configure windows 11 w11 first time" keywordsPl="nowy komputer przygotowanie konfiguracja windows 11 w11 pierwsze uruchomienie">
+    <command title="Windows 11: 6. Browsers: bookmarks bar, home button, homepage (admin)" titlePl="Windows 11: 6. Przeglądarki: pasek zakładek, przycisk strony głównej, strona główna (admin)" risk="caution" shell="PowerShell (admin)" admin="true" norp="true" keywords="new pc setup prepare configure windows 11 w11 browser chrome edge bookmarks homepage" keywordsPl="nowy komputer przygotowanie konfiguracja windows 11 w11 przeglądarka chrome edge zakładki strona główna" undo="Run Restore machine settings (admin) to put the old browser values back." undoPl="Uruchom Przywróć ustawienia komputera (admin), aby przywrócić stare wartości przeglądarek.">
+      <description>Sets Google Chrome and Microsoft Edge to show the bookmarks (favorites) bar always, show the home button and use www.google.com as the homepage. Done with the browsers' policies in the "recommended" level: they are defaults, and a user can still change them (the settings page then says "managed by your organization"). Applies to every user of the PC. Saves the old values for Restore machine settings.</description>
+      <descriptionPl>Ustawia w Google Chrome i Microsoft Edge: zawsze widoczny pasek zakładek (ulubionych), widoczny przycisk strony głównej i stronę główną www.google.com. Używa zasad przeglądarek na poziomie „zalecane”: to ustawienia domyślne, które użytkownik nadal może zmienić (strona ustawień pokaże wtedy „zarządzane przez organizację”). Dotyczy wszystkich użytkowników komputera. Zapisuje stare wartości dla Przywróć ustawienia komputera.</descriptionPl>
+      <code>$errors = New-Object System.Collections.Generic.List[string]
+function Get-RegSnap([string]$Path, [string]$Name) {
+  $exists = $false; $value = $null; $kind = $null
+  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+}
+function Restore-RegSnap($Item) {
+  if ($Item.Exists) {
+    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
+  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+}
+function Step([string]$Name, [scriptblock]$Body) {
+  try {
+    $o = @(&amp; $Body)
+    "[ OK ] $Name"
+    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
+  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+}
+function Set-Str([string]$Path, [string]$Name, [string]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType String -Force -ErrorAction Stop | Out-Null
+}
+$chrome = 'HKLM:\SOFTWARE\Policies\Google\Chrome\Recommended'
+$edge = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\Recommended'
+$home = 'https://www.google.com'
+$specs = @(
+  @($chrome, 'BookmarkBarEnabled'), @($chrome, 'ShowHomeButton'), @($chrome, 'HomepageIsNewTabPage'), @($chrome, 'HomepageLocation'),
+  @($edge, 'FavoritesBarEnabled'), @($edge, 'ShowHomeButton'), @($edge, 'HomepageIsNewTabPage'), @($edge, 'HomepageLocation'))
+$dir = Join-Path $env:ProgramData 'ToolsSetupBackup'
+$file = Join-Path $dir 'machine.json'
+New-Item -ItemType Directory -Path $dir -Force | Out-Null
+Tr 'Saving the current browser settings (the first values are kept)...' 'Zapisywanie bieżących ustawień przeglądarek (zachowywane są pierwsze wartości)...'
+if (Test-Path -LiteralPath $file) { $b = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json } else { $b = [pscustomobject]@{ CreatedAt = (Get-Date).ToString('o'); Registry = @() } }
+$have = @($b.Registry | ForEach-Object { $_.Path + '|' + $_.Name })
+$add = @()
+foreach ($s in $specs) { if ($have -notcontains ($s[0] + '|' + $s[1])) { $add += Get-RegSnap $s[0] $s[1] } }
+$b.Registry = @($b.Registry) + $add
+$b | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $file -Encoding UTF8
+""
+$haveChrome = (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe')
+Step (Tr 'Google Chrome: bookmarks bar always shown' 'Google Chrome: pasek zakładek zawsze widoczny') { Set-Dword $chrome 'BookmarkBarEnabled' 1 }
+Step (Tr 'Google Chrome: home button shown' 'Google Chrome: przycisk strony głównej widoczny') { Set-Dword $chrome 'ShowHomeButton' 1 }
+Step (Tr 'Google Chrome: homepage www.google.com' 'Google Chrome: strona główna www.google.com') { Set-Dword $chrome 'HomepageIsNewTabPage' 0; Set-Str $chrome 'HomepageLocation' $home; if (-not $haveChrome) { Tr 'Chrome is not installed on this PC; the setting applies when it is installed' 'Chrome nie jest zainstalowany na tym komputerze; ustawienie zadziała po jego instalacji' } }
+Step (Tr 'Microsoft Edge: favorites bar always shown' 'Microsoft Edge: pasek ulubionych zawsze widoczny') { Set-Dword $edge 'FavoritesBarEnabled' 1 }
+Step (Tr 'Microsoft Edge: home button shown' 'Microsoft Edge: przycisk strony głównej widoczny') { Set-Dword $edge 'ShowHomeButton' 1 }
+Step (Tr 'Microsoft Edge: homepage www.google.com' 'Microsoft Edge: strona główna www.google.com') { Set-Dword $edge 'HomepageIsNewTabPage' 0; Set-Str $edge 'HomepageLocation' $home }
+""
+Tr 'Close all browser windows and open them again (or open chrome://policy and edge://policy and click Reload policies). The browsers show the settings as defaults set by the organization; users can still change them.' 'Zamknij wszystkie okna przeglądarek i otwórz je ponownie (lub otwórz chrome://policy i edge://policy i kliknij Załaduj ponownie zasady). Przeglądarki pokazują te ustawienia jako domyślne ustawione przez organizację; użytkownik nadal może je zmienić.'
+Tr 'Undo with: Restore machine settings (admin).' 'Cofnij przez: Przywróć ustawienia komputera (admin).'
+if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = 0 }</code>
+    </command>
+    <command title="Windows 11: 7. Open Programs and Features (Control Panel)" titlePl="Windows 11: 7. Otwórz Programy i funkcje (Panel sterowania)" risk="safe" shell="Control Panel" admin="false" launch="true" keywords="new pc setup prepare configure windows 11 w11 first time" keywordsPl="nowy komputer przygotowanie konfiguracja windows 11 w11 pierwsze uruchomienie">
       <description>Opens the classic Control Panel list of installed programs (appwiz.cpl), kept separate so no other window covers it.</description>
       <descriptionPl>Otwiera klasyczną listę zainstalowanych programów w Panelu sterowania (appwiz.cpl), osobno, aby nie przykrywały jej inne okna.</descriptionPl>
       <code>appwiz.cpl</code>
@@ -2506,7 +2578,67 @@ $urls.Add('https://www.google.com/search?q=' + [uri]::EscapeDataString('7 zip of
 foreach ($u in $urls) { Start-Process $u; Start-Sleep -Milliseconds 700 }
 Tr ("Opened " + $urls.Count + " search tabs in the default browser. Check that each result is the vendor's official site before downloading.") ("Otwarto " + $urls.Count + " kart wyszukiwania w domyślnej przeglądarce. Przed pobraniem sprawdź, czy każdy wynik to oficjalna strona producenta.")</code>
     </command>
-    <command title="Windows 10: 6. Open Programs and Features (Control Panel)" titlePl="Windows 10: 6. Otwórz Programy i funkcje (Panel sterowania)" risk="safe" shell="Control Panel" admin="false" launch="true" keywords="new pc setup prepare configure windows 10 w10 first time" keywordsPl="nowy komputer przygotowanie konfiguracja windows 10 w10 pierwsze uruchomienie">
+    <command title="Windows 10: 6. Browsers: bookmarks bar, home button, homepage (admin)" titlePl="Windows 10: 6. Przeglądarki: pasek zakładek, przycisk strony głównej, strona główna (admin)" risk="caution" shell="PowerShell (admin)" admin="true" norp="true" keywords="new pc setup prepare configure windows 10 w10 browser chrome edge bookmarks homepage" keywordsPl="nowy komputer przygotowanie konfiguracja windows 10 w10 przeglądarka chrome edge zakładki strona główna" undo="Run Restore machine settings (admin) to put the old browser values back." undoPl="Uruchom Przywróć ustawienia komputera (admin), aby przywrócić stare wartości przeglądarek.">
+      <description>Sets Google Chrome and Microsoft Edge to show the bookmarks (favorites) bar always, show the home button and use www.google.com as the homepage. Done with the browsers' policies in the "recommended" level: they are defaults, and a user can still change them (the settings page then says "managed by your organization"). Applies to every user of the PC. Saves the old values for Restore machine settings.</description>
+      <descriptionPl>Ustawia w Google Chrome i Microsoft Edge: zawsze widoczny pasek zakładek (ulubionych), widoczny przycisk strony głównej i stronę główną www.google.com. Używa zasad przeglądarek na poziomie „zalecane”: to ustawienia domyślne, które użytkownik nadal może zmienić (strona ustawień pokaże wtedy „zarządzane przez organizację”). Dotyczy wszystkich użytkowników komputera. Zapisuje stare wartości dla Przywróć ustawienia komputera.</descriptionPl>
+      <code>$errors = New-Object System.Collections.Generic.List[string]
+function Get-RegSnap([string]$Path, [string]$Name) {
+  $exists = $false; $value = $null; $kind = $null
+  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+}
+function Restore-RegSnap($Item) {
+  if ($Item.Exists) {
+    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
+  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+}
+function Step([string]$Name, [scriptblock]$Body) {
+  try {
+    $o = @(&amp; $Body)
+    "[ OK ] $Name"
+    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
+  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+}
+function Set-Str([string]$Path, [string]$Name, [string]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType String -Force -ErrorAction Stop | Out-Null
+}
+$chrome = 'HKLM:\SOFTWARE\Policies\Google\Chrome\Recommended'
+$edge = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\Recommended'
+$home = 'https://www.google.com'
+$specs = @(
+  @($chrome, 'BookmarkBarEnabled'), @($chrome, 'ShowHomeButton'), @($chrome, 'HomepageIsNewTabPage'), @($chrome, 'HomepageLocation'),
+  @($edge, 'FavoritesBarEnabled'), @($edge, 'ShowHomeButton'), @($edge, 'HomepageIsNewTabPage'), @($edge, 'HomepageLocation'))
+$dir = Join-Path $env:ProgramData 'ToolsSetupBackup'
+$file = Join-Path $dir 'machine.json'
+New-Item -ItemType Directory -Path $dir -Force | Out-Null
+Tr 'Saving the current browser settings (the first values are kept)...' 'Zapisywanie bieżących ustawień przeglądarek (zachowywane są pierwsze wartości)...'
+if (Test-Path -LiteralPath $file) { $b = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json } else { $b = [pscustomobject]@{ CreatedAt = (Get-Date).ToString('o'); Registry = @() } }
+$have = @($b.Registry | ForEach-Object { $_.Path + '|' + $_.Name })
+$add = @()
+foreach ($s in $specs) { if ($have -notcontains ($s[0] + '|' + $s[1])) { $add += Get-RegSnap $s[0] $s[1] } }
+$b.Registry = @($b.Registry) + $add
+$b | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $file -Encoding UTF8
+""
+$haveChrome = (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe')
+Step (Tr 'Google Chrome: bookmarks bar always shown' 'Google Chrome: pasek zakładek zawsze widoczny') { Set-Dword $chrome 'BookmarkBarEnabled' 1 }
+Step (Tr 'Google Chrome: home button shown' 'Google Chrome: przycisk strony głównej widoczny') { Set-Dword $chrome 'ShowHomeButton' 1 }
+Step (Tr 'Google Chrome: homepage www.google.com' 'Google Chrome: strona główna www.google.com') { Set-Dword $chrome 'HomepageIsNewTabPage' 0; Set-Str $chrome 'HomepageLocation' $home; if (-not $haveChrome) { Tr 'Chrome is not installed on this PC; the setting applies when it is installed' 'Chrome nie jest zainstalowany na tym komputerze; ustawienie zadziała po jego instalacji' } }
+Step (Tr 'Microsoft Edge: favorites bar always shown' 'Microsoft Edge: pasek ulubionych zawsze widoczny') { Set-Dword $edge 'FavoritesBarEnabled' 1 }
+Step (Tr 'Microsoft Edge: home button shown' 'Microsoft Edge: przycisk strony głównej widoczny') { Set-Dword $edge 'ShowHomeButton' 1 }
+Step (Tr 'Microsoft Edge: homepage www.google.com' 'Microsoft Edge: strona główna www.google.com') { Set-Dword $edge 'HomepageIsNewTabPage' 0; Set-Str $edge 'HomepageLocation' $home }
+""
+Tr 'Close all browser windows and open them again (or open chrome://policy and edge://policy and click Reload policies). The browsers show the settings as defaults set by the organization; users can still change them.' 'Zamknij wszystkie okna przeglądarek i otwórz je ponownie (lub otwórz chrome://policy i edge://policy i kliknij Załaduj ponownie zasady). Przeglądarki pokazują te ustawienia jako domyślne ustawione przez organizację; użytkownik nadal może je zmienić.'
+Tr 'Undo with: Restore machine settings (admin).' 'Cofnij przez: Przywróć ustawienia komputera (admin).'
+if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = 0 }</code>
+    </command>
+    <command title="Windows 10: 7. Open Programs and Features (Control Panel)" titlePl="Windows 10: 7. Otwórz Programy i funkcje (Panel sterowania)" risk="safe" shell="Control Panel" admin="false" launch="true" keywords="new pc setup prepare configure windows 10 w10 first time" keywordsPl="nowy komputer przygotowanie konfiguracja windows 10 w10 pierwsze uruchomienie">
       <description>Opens the classic Control Panel list of installed programs (appwiz.cpl), kept separate so no other window covers it.</description>
       <descriptionPl>Otwiera klasyczną listę zainstalowanych programów w Panelu sterowania (appwiz.cpl), osobno, aby nie przykrywały jej inne okna.</descriptionPl>
       <code>appwiz.cpl</code>
@@ -2621,7 +2753,8 @@ function Step([string]$Name, [scriptblock]$Body) {
     <reference>
       <block kind="heading">Basics</block>
       <block kind="text">Tree — pick a category on the left; the list shows its commands. Hover a row for the full description and the command.</block>
-      <block kind="text">Run — double-click, press Enter, or use the Run button. Output appears in the Operations console tab (Ctrl+2).</block>
+      <block kind="text">Run — double-click, press Enter, or use the Run button. Output appears in the Operations console tab (Ctrl+3).</block>
+      <block kind="text">Dashboard — opens first (Ctrl+1): Windows, processor, memory, storage, pending restart and hardware warnings in one place. Read-only. Click a warning to open the command that helps to investigate it; Refresh collects the data again. The Tool catalog is Ctrl+2.</block>
       <block kind="text">Search — Ctrl+F searches every command by name, code or symptom (try: slow, no internet, blue screen, will not boot, printer). The first group lists all matches; Esc clears the search.</block>
       <block kind="text">Quick — the most used checks and repairs in one menu.</block>
       <block kind="text">Recent — the last 10 commands run in this session.</block>
@@ -2651,7 +2784,8 @@ Tools.exe --list --out commands.txt</block>
     <reference lang="pl">
       <block kind="heading">Podstawy</block>
       <block kind="text">Drzewo — wybierz kategorię po lewej; lista pokazuje jej polecenia. Najedź na wiersz, aby zobaczyć pełny opis i polecenie.</block>
-      <block kind="text">Uruchom — dwukrotne kliknięcie, Enter lub przycisk Uruchom. Wynik pojawia się w zakładce Konsola operacji (Ctrl+2).</block>
+      <block kind="text">Uruchom — dwukrotne kliknięcie, Enter lub przycisk Uruchom. Wynik pojawia się w zakładce Konsola operacji (Ctrl+3).</block>
+      <block kind="text">Pulpit — otwiera się jako pierwszy (Ctrl+1): Windows, procesor, pamięć, dyski, oczekujący restart i ostrzeżenia sprzętowe w jednym miejscu. Tylko odczyt. Kliknij ostrzeżenie, aby otworzyć polecenie, które pomaga je zbadać; Odśwież zbiera dane ponownie. Katalog narzędzi to Ctrl+2.</block>
       <block kind="text">Szukaj — Ctrl+F przeszukuje wszystkie polecenia po nazwie, kodzie lub objawie (spróbuj: wolny, brak internetu, niebieski ekran, nie uruchamia się, drukarka). Pierwsza grupa zawiera wszystkie wyniki; Esc czyści wyszukiwanie.</block>
       <block kind="text">Szybkie — najczęściej używane kontrole i naprawy w jednym menu.</block>
       <block kind="text">Ostatnie — 10 ostatnich poleceń uruchomionych w tej sesji.</block>
@@ -3927,6 +4061,12 @@ Win+.                     Wybór emoji</block>
   </category>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
+      <block kind="heading">7.0</block>
+      <block kind="text">New look — a calmer dark technical design: one neutral base with the accent color of the chosen theme, two-line command rows with descriptions, accent bar and hover on rows, risk dots, pills for risk, shell and administrator rights, a filled main button, quieter secondary buttons, a tree with muted counts, grouped top bar, dark scrollbars (Windows 10 and later)</block>
+      <block kind="text">Dashboard — new first tab: Windows, processor with load, memory, storage with free-space bars and disk health, pending restart and hardware warnings (disk health, low free space, devices with errors, battery wear, unexpected shutdowns, WHEA errors); each warning opens the command that helps. Read-only; the data is collected in the background. Tabs are now Ctrl+1 Dashboard, Ctrl+2 Tool catalog, Ctrl+3 Operations console</block>
+      <block kind="text">The version number is shown left of the Color menu</block>
+      <block kind="text">Workstation Setup — new step 6 in both sets: Chrome and Edge show the bookmarks bar always, show the home button and use www.google.com as the homepage (as "recommended" policies the user can still change; Restore machine settings undoes it); Programs and Features is now step 7</block>
+      <block kind="text">Disk &amp; Storage — "Back up Desktop and Documents" became "Back up Users, Program Files and Program Files (x86)" (a dated folder, robocopy, needs administrator rights)</block>
       <block kind="heading">6.3</block>
       <block kind="text">Workstation Setup — two separate sets, first for Windows 11 and then for Windows 10, each with the same six steps (machine settings, user settings, start Windows Update, open Windows Update, app searches, Programs and Features); a set stops with a message on the wrong Windows version. The Windows 10 set turns off News and interests and hides the Cortana and People buttons</block>
       <block kind="text">Windows Update — step 3 no longer clicks inside the Settings window: it turns on the options and asks Windows to scan, download and install in the background (DetectNow, the Update Orchestrator task, UsoClient and wuauclt, whichever exist); step 4 opens Windows Update so you can check for more updates yourself</block>
@@ -4001,6 +4141,12 @@ Win+.                     Wybór emoji</block>
       <block kind="text">Base — tabbed catalog, console with UAC helper, English and Polish</block>
     </reference>
     <reference lang="pl">
+      <block kind="heading">7.0</block>
+      <block kind="text">Nowy wygląd — spokojniejszy, ciemny, techniczny styl: jedna neutralna baza z kolorem akcentu wybranego motywu, dwuwierszowe pozycje poleceń z opisami, pasek akcentu i podświetlenie najechanego wiersza, kropki ryzyka, plakietki ryzyka, powłoki i uprawnień administratora, wypełniony główny przycisk, spokojniejsze przyciski drugorzędne, drzewo z przygaszonymi licznikami, pogrupowany górny pasek, ciemne paski przewijania (Windows 10 i nowsze)</block>
+      <block kind="text">Pulpit — nowa pierwsza zakładka: Windows, procesor z obciążeniem, pamięć, dyski z paskami wolnego miejsca i stanem dysków, oczekujący restart i ostrzeżenia sprzętowe (stan dysków, mało miejsca, urządzenia z błędami, zużycie baterii, nieoczekiwane wyłączenia, błędy WHEA); każde ostrzeżenie otwiera pomocne polecenie. Tylko odczyt; dane są zbierane w tle. Zakładki to teraz Ctrl+1 Pulpit, Ctrl+2 Katalog narzędzi, Ctrl+3 Konsola operacji</block>
+      <block kind="text">Numer wersji jest pokazany na lewo od menu Kolor</block>
+      <block kind="text">Przygotowanie stanowiska — nowy krok 6 w obu zestawach: Chrome i Edge zawsze pokazują pasek zakładek, pokazują przycisk strony głównej i używają www.google.com jako strony głównej (jako zasady „zalecane”, które użytkownik może zmienić; Przywróć ustawienia komputera to cofa); Programy i funkcje to teraz krok 7</block>
+      <block kind="text">Dyski i pamięć masowa — „Kopia zapasowa Pulpitu i Dokumentów” zmieniono na „Kopia zapasowa: Użytkownicy, Program Files i Pliki programów (x86)” (folder z datą, robocopy, wymaga uprawnień administratora)</block>
       <block kind="heading">6.3</block>
       <block kind="text">Przygotowanie stanowiska — dwa osobne zestawy, najpierw dla Windows 11, potem dla Windows 10, każdy z tymi samymi sześcioma krokami (ustawienia komputera, ustawienia użytkownika, uruchom Windows Update, otwórz Windows Update, wyszukiwania programów, Programy i funkcje); zestaw zatrzymuje się z komunikatem na niewłaściwej wersji Windows. Zestaw Windows 10 wyłącza Wiadomości i zainteresowania oraz ukrywa przyciski Cortany i Osoby</block>
       <block kind="text">Windows Update — krok 3 nie klika już w oknie Ustawień: włącza opcje i prosi Windows o sprawdzenie, pobranie i instalację w tle (DetectNow, zadanie Update Orchestrator, UsoClient i wuauclt - to, co istnieje); krok 4 otwiera Windows Update, abyś sam sprawdził kolejne aktualizacje</block>
@@ -4080,7 +4226,7 @@ Win+.                     Wybór emoji</block>
       <description>Collects OS, hardware, disks, network, startup items, device errors, recent errors and Defender status into one report. Use Save result in the console to keep it.</description>
       <descriptionPl>Zbiera system, sprzęt, dyski, sieć, elementy autostartu, błędy urządzeń, ostatnie błędy i stan Defendera w jednym raporcie. Użyj Zapisz wynik w konsoli, aby go zachować.</descriptionPl>
       <code>function Show-Section($t, [scriptblock]$b) { Write-Output ''; Write-Output ('==================== ' + $t + ' ===================='); $r = (&amp; $b 2&gt;&amp;1 | Out-String -Width 250).TrimEnd(); if ($r) { Write-Output $r } else { Write-Output '(nothing found or not available on this PC)' } }
-Write-Output ('PC REPAIR TOOLKIT - SYSTEM REPORT   ' + (Get-Date))
+Write-Output ('TOOLS - SYSTEM REPORT   ' + (Get-Date))
 Write-Output ('Computer: ' + $env:COMPUTERNAME + '   User: ' + $env:USERNAME)
 Show-Section 'OPERATING SYSTEM' { Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber,OSArchitecture,InstallDate,LastBootUpTime | Format-List }
 Show-Section 'MOTHERBOARD' { Get-CimInstance Win32_BaseBoard | Select-Object Manufacturer,Product,SerialNumber,Version | Format-List }
@@ -4096,6 +4242,102 @@ Show-Section 'STARTUP PROGRAMS' { Get-CimInstance Win32_StartupCommand | Select-
 Show-Section 'DEVICES WITH ERRORS' { Get-CimInstance Win32_PnPEntity | Where-Object ConfigManagerErrorCode -ne 0 | Select-Object Name,ConfigManagerErrorCode | Format-Table -AutoSize }
 Show-Section 'RECENT SYSTEM ERRORS' { Get-WinEvent -FilterHashtable @{LogName='System';Level=2} -MaxEvents 10 -ErrorAction SilentlyContinue | Format-List TimeCreated,Id,ProviderName,Message }
 Show-Section 'DEFENDER' { Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureLastUpdated | Format-List }</code>
+    </command>
+  </category>
+  <category id="_dashboard" hidden="true" title="Dashboard" titlePl="Pulpit" group="Hidden" description="" descriptionPl="">
+    <command title="Dashboard data" titlePl="Dane pulpitu" risk="safe" shell="PowerShell" admin="false" special="dashboard">
+      <description>Read-only collection of the values shown on the Dashboard: Windows, CPU, RAM, disks, pending restart and hardware warnings.</description>
+      <descriptionPl>Tylko odczyt wartości pokazywanych na Pulpicie: Windows, procesor, RAM, dyski, oczekujący restart i ostrzeżenia sprzętowe.</descriptionPl>
+      <code>$ci = [System.Globalization.CultureInfo]::InvariantCulture
+function N($x, [int]$d = 1) { ([math]::Round([double]$x, $d)).ToString($ci) }
+function Kv([string]$k, $v) { $k + "`t" + $v }
+$warn = New-Object System.Collections.Generic.List[string]
+function W([string]$sev, [string]$text, [string]$cmd) { $warn.Add($sev + '|' + $text + '|' + $cmd) }
+$os = $null
+try { $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop } catch { }
+if ($os) {
+  $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
+  $ver = $cv.DisplayVersion; if (-not $ver) { $ver = $cv.ReleaseId }
+  Kv 'win.caption' $os.Caption
+  Kv 'win.version' (([string]$ver + ' (build ' + $cv.CurrentBuild + '.' + $cv.UBR + ')').Trim())
+  Kv 'win.arch' $os.OSArchitecture
+  Kv 'win.installed' $os.InstallDate.ToString('yyyy-MM-dd', $ci)
+  $up = (Get-Date) - $os.LastBootUpTime
+  Kv 'win.uptimehours' (N $up.TotalHours 1)
+  Kv 'pc.name' $env:COMPUTERNAME
+  $totalGb = $os.TotalVisibleMemorySize / 1MB
+  $freeGb = $os.FreePhysicalMemory / 1MB
+  Kv 'ram.total' (N $totalGb 1)
+  Kv 'ram.used' (N ($totalGb - $freeGb) 1)
+  if ($up.TotalDays -gt 30) { W 'info' (Tr ("The PC has not been restarted for " + [int]$up.TotalDays + " days.") ("Komputer nie był restartowany od " + [int]$up.TotalDays + " dni.")) '' }
+}
+try {
+  $cpu = @(Get-CimInstance Win32_Processor -ErrorAction Stop)
+  if ($cpu.Count -gt 0) {
+    Kv 'cpu.name' (($cpu[0].Name -replace '\s+', ' ').Trim())
+    Kv 'cpu.cores' (($cpu | Measure-Object NumberOfCores -Sum).Sum)
+    Kv 'cpu.threads' (($cpu | Measure-Object NumberOfLogicalProcessors -Sum).Sum)
+    Kv 'cpu.mhz' $cpu[0].MaxClockSpeed
+    $l = ($cpu | Measure-Object LoadPercentage -Average).Average
+    if ($null -ne $l) { Kv 'cpu.load' (N $l 0) }
+  }
+} catch { }
+try {
+  $mods = @(Get-CimInstance Win32_PhysicalMemory -ErrorAction Stop)
+  $arr = Get-CimInstance Win32_PhysicalMemoryArray -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($mods.Count -gt 0) {
+    $types = @{18='DDR';19='DDR2';24='DDR3';26='DDR4';30='LPDDR4';34='DDR5';35='LPDDR5'}
+    $sp = $mods[0].ConfiguredClockSpeed; if (-not $sp) { $sp = $mods[0].Speed }
+    Kv 'ram.modules' $mods.Count
+    if ($arr) { Kv 'ram.slots' $arr.MemoryDevices }
+    Kv 'ram.type' (([string]$types[[int]$mods[0].SMBIOSMemoryType] + ' ' + $sp + ' MT/s').Trim())
+  }
+} catch { }
+try {
+  foreach ($v in @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction Stop)) {
+    if ($v.Size) {
+      Kv 'vol' ($v.DeviceID + '|' + ([string]$v.VolumeName -replace '\|', ' ') + '|' + (N ($v.Size / 1GB) 1) + '|' + (N ($v.FreeSpace / 1GB) 1))
+      $pct = $v.FreeSpace / $v.Size * 100
+      if ($pct -lt 5) { W 'red' (Tr ("Drive " + $v.DeviceID + " has only " + (N $pct 0) + "% free space.") ("Dysk " + $v.DeviceID + " ma tylko " + (N $pct 0) + "% wolnego miejsca.")) 'Volumes and free space' }
+      elseif ($pct -lt 10) { W 'amber' (Tr ("Drive " + $v.DeviceID + " is nearly full (" + (N $pct 0) + "% free).") ("Dysk " + $v.DeviceID + " jest prawie pełny (wolne: " + (N $pct 0) + "%).")) 'Volumes and free space' }
+    }
+  }
+} catch { }
+try {
+  foreach ($d in @(Get-PhysicalDisk -ErrorAction Stop)) {
+    $kind = ([string]$d.MediaType + ' ' + [string]$d.BusType).Trim()
+    Kv 'disk' (([string]$d.FriendlyName -replace '\|', ' ') + '|' + (N ($d.Size / 1e9) 0) + '|' + $kind + '|' + $d.HealthStatus)
+    if ("$($d.HealthStatus)" -ne 'Healthy') { W 'red' (Tr ("Disk " + $d.FriendlyName + " reports: " + $d.HealthStatus + ".") ("Dysk " + $d.FriendlyName + " zgłasza stan: " + $d.HealthStatus + ".")) 'Physical disks and health' }
+  }
+} catch { }
+$why = @()
+if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') { $why += 'Windows Update' }
+if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') { $why += (Tr 'component servicing' 'serwisowanie składników') }
+try { if ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction Stop).PendingFileRenameOperations) { $why += (Tr 'file operations' 'operacje na plikach') } } catch { }
+Kv 'reboot' ([int]($why.Count -gt 0))
+Kv 'reboot.why' ($why -join ', ')
+try {
+  $bad = @(Get-PnpDevice -PresentOnly -ErrorAction Stop | Where-Object { $_.Status -eq 'Error' }).Count
+  if ($bad -gt 0) { W 'amber' (Tr ("$bad device(s) report an error in Device Manager.") ("Urządzenia z błędem w Menedżerze urządzeń: $bad.")) 'Devices with errors' }
+} catch { }
+try {
+  $bs = Get-CimInstance -Namespace root/wmi -ClassName BatteryStaticData -ErrorAction Stop | Select-Object -First 1
+  $bf = Get-CimInstance -Namespace root/wmi -ClassName BatteryFullChargedCapacity -ErrorAction Stop | Select-Object -First 1
+  if ($bs.DesignedCapacity -gt 0 -and $bf.FullChargedCapacity -gt 0) {
+    $wear = 100 - ($bf.FullChargedCapacity / $bs.DesignedCapacity * 100)
+    if ($wear -ge 60) { W 'red' (Tr ("The battery has lost " + (N $wear 0) + "% of its capacity.") ("Bateria straciła " + (N $wear 0) + "% pojemności.")) 'Battery wear' }
+    elseif ($wear -ge 40) { W 'amber' (Tr ("The battery has lost " + (N $wear 0) + "% of its capacity.") ("Bateria straciła " + (N $wear 0) + "% pojemności.")) 'Battery wear' }
+  }
+} catch { }
+try {
+  $since = (Get-Date).AddDays(-30)
+  $k = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41; StartTime = $since } -ErrorAction SilentlyContinue).Count
+  if ($k -ge 3) { W 'red' (Tr ("$k unexpected shutdowns in the last 30 days.") ("Nieoczekiwane wyłączenia w ostatnich 30 dniach: $k.")) 'Crashes and unexpected shutdowns (IDs 41, 1001, 6008)' }
+  elseif ($k -ge 1) { W 'amber' (Tr ("$k unexpected shutdown(s) in the last 30 days.") ("Nieoczekiwane wyłączenia w ostatnich 30 dniach: $k.")) 'Crashes and unexpected shutdowns (IDs 41, 1001, 6008)' }
+  $h = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Logger'; StartTime = $since } -ErrorAction SilentlyContinue).Count
+  if ($h -ge 1) { W 'red' (Tr ("$h hardware error(s) (WHEA) in the last 30 days.") ("Błędy sprzętowe (WHEA) w ostatnich 30 dniach: $h.")) 'Hardware errors (WHEA, last 20)' }
+} catch { }
+foreach ($w in $warn) { Kv 'warn' $w }</code>
     </command>
   </category>
 </catalog>

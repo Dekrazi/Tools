@@ -101,6 +101,30 @@ namespace RepairToolkit
             return "-Command " + quoted;
         }
 
+        // Runs a command without a window and returns its output (null when it fails or takes longer than the timeout). Used by the Dashboard.
+        public static string RunHidden(Entry e, int timeoutMs)
+        {
+            try
+            {
+                using (var p = CreateProcess(Build(e, "", false)))
+                {
+                    p.Start();
+                    try { p.StandardInput.Close(); } catch (Exception) { }
+                    var errTask = p.StandardError.ReadToEndAsync();
+                    var outTask = p.StandardOutput.ReadToEndAsync();
+                    if (!p.WaitForExit(timeoutMs))
+                    {
+                        try { p.Kill(); } catch (Exception) { }
+                        return null;
+                    }
+                    outTask.Wait(5000);
+                    errTask.Wait(1000);
+                    return outTask.IsCompleted ? outTask.Result : null;
+                }
+            }
+            catch (Exception) { return null; }
+        }
+
         // The text for the Copy command button: commands that call Tr get the small helper in front, so they also run in a normal PowerShell window.
         public static string CopyText(Entry e)
         {

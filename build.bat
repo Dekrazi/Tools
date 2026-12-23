@@ -31,7 +31,7 @@ echo.
     /out:%EXE% /win32manifest:app.manifest /win32icon:app.ico ^
     /resource:Catalog.xml,Catalog.xml ^
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll ^
-    Program.cs Model.cs Loc.cs Runner.cs Workspace.cs Navigation.cs
+    Program.cs Model.cs Loc.cs Runner.cs Workspace.cs Navigation.cs Dashboard.cs
 
 if errorlevel 1 (
     echo.

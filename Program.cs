@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("6.3.0.0")]
+[assembly: AssemblyVersion("7.0.0.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -24,6 +24,8 @@ namespace RepairToolkit
         public static ExecutionPanel.ConsoleSnapshot SavedConsole;   // console text, last command and tab survive a window rebuild
         public static string SavedLastKey, SavedLastParam;
         public static int SavedTab;
+        public static string SavedDash;          // last Dashboard data, so a language or color change does not collect it again
+        public static DateTime SavedDashStamp;
         public static List<string> RecentKeys = new List<string>();   // commands run in this session (survives the EN/PL rebuild)
 
         [STAThread]
@@ -72,7 +74,8 @@ namespace RepairToolkit
         TextBox search;
         ListView list;
         RichTextBox reference;
-        Label heading, subtitle, info, status, lblAdmin;
+        Label heading, subtitle, status, lblAdmin, lblVersion;
+        InfoStrip info;
         LinkLabel linkAdmin;
         Button copy, open, run, btnEn, btnPl;
         SplitContainer split;
@@ -81,7 +84,14 @@ namespace RepairToolkit
         Entry selected;
         WorkspaceTabs workspace;
         ExecutionPanel execution;
-        WorkspacePage catalogTab, consoleTab;
+        WorkspacePage dashTab, catalogTab, consoleTab;
+        DashboardView dashboard;
+        Entry dashEntry;
+        string lastDashOutput;
+        DateTime dashStamp = DateTime.MinValue;
+        bool dashBusy;
+        bool keepTab;        // true while the first category is selected at startup, so the Dashboard stays in front
+        TreeNode hotNode;
         ContextMenuStrip menuQuick;
         readonly HashSet<string> collapsedGroups = new HashSet<string> { "Reference" };   // Knowledge Base starts collapsed
         readonly ToolTip tips = new ToolTip { AutoPopDelay = 30000 };
@@ -102,6 +112,7 @@ namespace RepairToolkit
             ToolStripManager.Renderer = new ThemedRenderer();
             catalog = Catalog.Load();
             reportEntry = catalog.SelectMany(c => c.Entries).FirstOrDefault(x => x.Special == "report");
+            dashEntry = catalog.SelectMany(c => c.Entries).FirstOrDefault(x => x.Special == "dashboard");
             catalog.RemoveAll(c => c.Hidden);
             foreach (var c0 in catalog) foreach (var e0 in c0.Entries) if (!entryByTitle.ContainsKey(e0.Title)) entryByTitle[e0.Title] = e0;
             if (reportEntry != null && !entryByTitle.ContainsKey(reportEntry.Title)) entryByTitle[reportEntry.Title] = reportEntry;
@@ -118,7 +129,7 @@ namespace RepairToolkit
             KeyPreview = true;
 
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = bg, Margin = Padding.Empty, Padding = Padding.Empty };
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
             Controls.Add(root);
@@ -129,8 +140,17 @@ namespace RepairToolkit
             split.Panel2.BackColor = bg;
             workspace = new WorkspaceTabs { Dock = DockStyle.Fill };
             split.Panel2.Controls.Add(workspace);
-            catalogTab = Page(Loc.T("01   Tool catalog"));
-            consoleTab = Page(Loc.T("02   Operations console"));
+            dashTab = Page(Loc.T("01   Dashboard"));
+            catalogTab = Page(Loc.T("02   Tool catalog"));
+            consoleTab = Page(Loc.T("03   Operations console"));
+            dashboard = new DashboardView { Dock = DockStyle.Fill };
+            dashboard.RefreshRequested += RefreshDashboard;
+            dashboard.CommandRequested += OpenCommandFromDashboard;
+            dashTab.Controls.Add(dashboard);
+            workspace.SelectedIndexChanged += (s, e) =>
+            {
+                if (workspace.SelectedTab == dashTab && (DateTime.Now - dashStamp).TotalSeconds > 120) RefreshDashboard();
+            };
             execution = new ExecutionPanel();
             execution.RunAgainRequested += RunAgain;
             consoleTab.Controls.Add(execution);
@@ -146,7 +166,7 @@ namespace RepairToolkit
             {
                 run.Enabled = selected != null && CanRun(selected);
                 status.Text = execution.Busy ? Loc.T("OPERATION RUNNING \u2022 Output is in the Operations console tab.") : Loc.T("READY \u2022 Operation finished.");
-                consoleTab.Text = Loc.T("02   Operations console") + (execution.Busy ? "  \u25CF" : "");
+                consoleTab.Text = Loc.T("03   Operations console") + (execution.Busy ? "  \u25CF" : "");
                 workspace.Invalidate(true);
                 if (!execution.Busy) FlashTaskbar();
             };
@@ -160,7 +180,7 @@ namespace RepairToolkit
                 }
                 else if (e.KeyCode == Keys.F3 && workspace.SelectedTab == consoleTab) { FindInConsole(false); e.SuppressKeyPress = true; }
                 else if (e.KeyCode == Keys.F5) { RunAgain(); e.SuppressKeyPress = true; }
-                else if (e.Control && e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D2) { workspace.SelectedIndex = e.KeyCode - Keys.D1; e.SuppressKeyPress = true; }
+                else if (e.Control && e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D3) { workspace.SelectedIndex = e.KeyCode - Keys.D1; e.SuppressKeyPress = true; }
                 else if (e.KeyCode == Keys.F1) { GoToCategory("help"); e.SuppressKeyPress = true; }
                 else if (e.Control && (e.KeyCode == Keys.Oemplus || e.KeyCode == Keys.Add)) { Zoom(0.1f, false); e.SuppressKeyPress = true; }
                 else if (e.Control && (e.KeyCode == Keys.OemMinus || e.KeyCode == Keys.Subtract)) { Zoom(-0.1f, false); e.SuppressKeyPress = true; }
@@ -177,8 +197,11 @@ namespace RepairToolkit
                     split.SplitterDistance = (int)(270 * k);
                 }
                 catch (Exception) { }
+                keepTab = true;
                 BuildNav("");
+                keepTab = false;
                 RestoreSession();
+                StartDashboard();
             };
             FormClosing += (s, e) =>
             {
@@ -211,6 +234,42 @@ namespace RepairToolkit
             catch (Exception) { }
         }
 
+        // ---- Dashboard: the overview that opens first (data comes from the hidden read-only "Dashboard data" command)
+        void StartDashboard()
+        {
+            if (Program.SavedDash != null && (DateTime.Now - Program.SavedDashStamp).TotalSeconds < 120)
+            {
+                lastDashOutput = Program.SavedDash;
+                dashStamp = Program.SavedDashStamp;
+                dashboard.SetData(DashData.Parse(lastDashOutput), dashStamp);
+                return;
+            }
+            RefreshDashboard();
+        }
+
+        async void RefreshDashboard()
+        {
+            if (dashEntry == null || dashBusy) return;
+            dashBusy = true;
+            dashboard.SetLoading();
+            string output = null;
+            try { output = await Task.Run(() => CommandRunner.RunHidden(dashEntry, 90000)); }
+            catch (Exception) { output = null; }
+            dashBusy = false;
+            if (IsDisposed || dashboard.IsDisposed) return;
+            lastDashOutput = output;
+            dashStamp = DateTime.Now;
+            dashboard.SetData(output == null ? null : DashData.Parse(output), dashStamp);
+        }
+
+        void OpenCommandFromDashboard(string title)
+        {
+            Entry target;
+            if (!entryByTitle.TryGetValue(title, out target)) return;
+            workspace.SelectedTab = catalogTab;
+            GoToEntry(target);
+        }
+
         WorkspacePage Page(string title)
         {
             var page = new WorkspacePage { Text = title, BackColor = bg, ForeColor = text, Padding = new Padding(0) };
@@ -219,22 +278,30 @@ namespace RepairToolkit
         }
 
         // ============================================================ top / status bars
+        // A thin vertical line between the groups of the top bar.
+        Control Separator()
+        {
+            return new Panel { Width = 1, Height = 26, BackColor = Skin.Line, Margin = new Padding(10, 2, 14, 0) };
+        }
+
         Control BuildTopBar()
         {
             var p = new Panel { Dock = DockStyle.Fill, BackColor = surface, Margin = Padding.Empty };
-            var f = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = surface, Padding = new Padding(10, 10, 0, 0), Margin = Padding.Empty };
+            var f = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = surface, Padding = new Padding(14, 12, 0, 0), Margin = Padding.Empty };
 
             var sl = new Label { Text = Loc.T("Search"), AutoSize = true, ForeColor = muted, Margin = new Padding(0, 6, 6, 0) };
             f.Controls.Add(sl);
-            search = new TextBox { Width = 160, BackColor = bg, ForeColor = text, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 3, 14, 0) };
+            search = new TextBox { Width = 170, BackColor = Skin.Panel, ForeColor = text, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 10), Margin = new Padding(0, 2, 4, 0) };
             tips.SetToolTip(search, Loc.T("Search commands by name, code or symptom (for example: slow, no internet, blue screen, will not boot)"));
             search.TextChanged += (s, e) => BuildNav(Query);
             f.Controls.Add(search);
+            f.Controls.Add(Separator());
 
             menuQuick = BuildQuickMenu();
-            var bq = Skin.Button(Loc.T("Quick") + "  \u25BE", true);
+            var bq = Skin.Button(Loc.T("Quick") + "  \u25BE", false, true);
             bq.Click += (s, e) => menuQuick.Show(bq, new Point(0, bq.Height));
             f.Controls.Add(bq);
+            f.Controls.Add(Separator());
 
             var bp = Skin.Button(Loc.T("Open PowerShell"));
             bp.Click += (s, e) => OpenExternal("powershell.exe");
@@ -245,11 +312,14 @@ namespace RepairToolkit
             var bt = Skin.Button(Loc.T("Open Terminal"));
             bt.Click += (s, e) => OpenExternal("wt.exe");
             f.Controls.Add(bt);
-            var br = Skin.Button(Loc.T("Full system report"), true);
+            f.Controls.Add(Separator());
+            var br = Skin.Button(Loc.T("Full system report"), false, true);
             br.Click += async (s, e) => await ExecuteEntry(reportEntry);
             f.Controls.Add(br);
 
-            var r = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = surface, Padding = new Padding(0, 10, 10, 0), Margin = Padding.Empty };
+            var r = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = surface, Padding = new Padding(0, 12, 14, 0), Margin = Padding.Empty };
+            lblVersion = new Label { Text = "v" + AppVersion(), AutoSize = true, ForeColor = muted, Font = new Font("Segoe UI", 9), Margin = new Padding(0, 8, 14, 0) };
+            r.Controls.Add(lblVersion);
             btnTheme = Skin.Button(Loc.T("Color") + "  \u25BE");
             btnTheme.Margin = new Padding(0, 0, 10, 0);
             btnTheme.Click += (s, e) => ShowThemeMenu();
@@ -273,7 +343,7 @@ namespace RepairToolkit
         void StyleLang(Button b, bool active)
         {
             b.ForeColor = active ? accent : text;
-            b.FlatAppearance.BorderColor = active ? accent : Skin.Line;
+            b.FlatAppearance.BorderColor = active ? Skin.AccentDim : Skin.Line;
             b.BackColor = active ? Skin.AccentBg : Skin.Panel;
         }
 
@@ -287,15 +357,15 @@ namespace RepairToolkit
         Control BuildStatusBar()
         {
             var p = new Panel { Dock = DockStyle.Fill, BackColor = surface, Margin = Padding.Empty };
-            status = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(10, 0, 0, 0), ForeColor = muted, Font = new Font("Segoe UI", 9) };
+            status = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(10, 0, 0, 0), ForeColor = muted, Font = new Font("Segoe UI", 8.5f) };
             status.Text = Loc.T("READY \u2022 Pick a command and click Run.");
             linkAdmin = new LinkLabel
             {
-                Dock = DockStyle.Right, Width = 230, TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 9),
+                Dock = DockStyle.Right, Width = 230, TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.5f),
                 LinkColor = Skin.Blue, ActiveLinkColor = text, VisitedLinkColor = Skin.Blue, BackColor = surface, Text = Loc.T("Restart as administrator"), Visible = !isAdmin
             };
             linkAdmin.LinkClicked += (s, e) => RestartAsAdmin();
-            lblAdmin = new Label { Dock = DockStyle.Right, Width = 360, TextAlign = ContentAlignment.MiddleRight, Padding = new Padding(0, 0, 10, 0), Font = new Font("Segoe UI", 9) };
+            lblAdmin = new Label { Dock = DockStyle.Right, Width = 360, TextAlign = ContentAlignment.MiddleRight, Padding = new Padding(0, 0, 10, 0), Font = new Font("Segoe UI", 8.5f) };
             lblAdmin.Text = isAdmin ? Loc.T("Running as Administrator") : Loc.T("Standard user - admin commands ask for UAC");
             lblAdmin.ForeColor = isAdmin ? Skin.Ok : Skin.Amber;
             p.Controls.Add(status);      // fill first
@@ -334,30 +404,47 @@ namespace RepairToolkit
                 Dock = DockStyle.Fill, BackColor = surface, ForeColor = text, BorderStyle = BorderStyle.None, HideSelection = false, FullRowSelect = true,
                 ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, Indent = 12, ItemHeight = 28, Font = new Font("Segoe UI", 10)
             };
+            Skin.DarkScroll(nav);
             split.Panel1.Controls.Add(nav);
             nav.DrawMode = TreeViewDrawMode.OwnerDrawAll;
             nav.DrawNode += (s, e) =>
             {
                 bool isGroup = !(e.Node.Tag is Category);
                 bool sel = !isGroup && (e.State & TreeNodeStates.Selected) != 0;
+                bool hot = !isGroup && !sel && e.Node == hotNode;
                 var full = new Rectangle(0, e.Bounds.Y, nav.ClientSize.Width, e.Bounds.Height);
-                using (var brush = new SolidBrush(isGroup ? Skin.AccentBg : (sel ? Skin.Sel : surface))) e.Graphics.FillRectangle(brush, full);
+                using (var brush = new SolidBrush(isGroup ? Skin.AccentBg : (sel ? Skin.Sel : (hot ? Skin.Hover : surface)))) e.Graphics.FillRectangle(brush, full);
                 if (isGroup)
                 {
-                    using (var bar = new SolidBrush(Skin.Accent)) e.Graphics.FillRectangle(bar, 0, full.Y, 4, full.Height);
+                    using (var bar = new SolidBrush(Skin.AccentDim)) e.Graphics.FillRectangle(bar, 0, full.Y, 3, full.Height);
                     if (e.Node.Index > 0) using (var pen = new Pen(Skin.Line)) e.Graphics.DrawLine(pen, 0, full.Y, full.Width, full.Y);
                 }
                 else if (sel)
                 {
-                    using (var bar = new SolidBrush(Skin.Accent)) e.Graphics.FillRectangle(bar, 8, full.Y + 6, 3, full.Height - 12);
+                    using (var bar = new SolidBrush(Skin.Accent)) e.Graphics.FillRectangle(bar, 0, full.Y + 4, 3, full.Height - 8);
+                }
+                string label = e.Node.Text, count = "";
+                int cut = label.LastIndexOf("  (", StringComparison.Ordinal);
+                if (!isGroup && cut > 0 && label.EndsWith(")")) { count = label.Substring(cut + 3, label.Length - cut - 4); label = label.Substring(0, cut); }
+                var flags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
+                if (count.Length > 0)
+                {
+                    using (var small = new Font("Segoe UI", 8.5f))
+                        TextRenderer.DrawText(e.Graphics, count, small, new Rectangle(full.Width - 50, full.Y, 38, full.Height), sel ? Skin.Accent : Skin.Muted, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
                 }
                 var b = full;
-                b.X = isGroup ? 14 : 26;
-                b.Width -= b.X;
-                using (var font = new Font("Segoe UI", isGroup ? 9f : 10f, isGroup ? FontStyle.Bold : FontStyle.Regular))
-                    TextRenderer.DrawText(e.Graphics, (isGroup ? (e.Node.IsExpanded ? "\u25BE  " : "\u25B8  ") : "") + e.Node.Text, font, b, sel ? accent : (isGroup ? Skin.Accent : text),
-                        TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                b.X = isGroup ? 14 : 22;
+                b.Width -= b.X + (count.Length > 0 ? 52 : 6);
+                using (var font = new Font("Segoe UI", isGroup ? 8.5f : 10f, isGroup ? FontStyle.Bold : FontStyle.Regular))
+                    TextRenderer.DrawText(e.Graphics, (isGroup ? (e.Node.IsExpanded ? "\u25BE  " : "\u25B8  ") : "") + label, font, b,
+                        sel ? accent : (isGroup ? Skin.Accent : Skin.Mix(text, muted, 0.3)), flags);
             };
+            nav.MouseMove += (s, e) =>
+            {
+                var node = nav.GetNodeAt(e.X, e.Y);
+                if (node != hotNode) { hotNode = node; nav.Invalidate(); }
+            };
+            nav.MouseLeave += (s, e) => { if (hotNode != null) { hotNode = null; nav.Invalidate(); } };
             nav.AfterSelect += (s, e) => { if (!updating && e.Node != null && e.Node.Tag is Category) ShowCategory((Category)e.Node.Tag); };
             // A group header is never selected; clicking it expands or collapses the group, and the arrow keys skip over it.
             nav.BeforeSelect += (s, e) =>
@@ -373,7 +460,12 @@ namespace RepairToolkit
                     if (t != null) { TreeNode go = t; BeginInvoke(new Action(() => nav.SelectedNode = go)); }
                 }
             };
-            nav.NodeMouseClick += (s, e) => { if (e.Button == MouseButtons.Left && !(e.Node.Tag is Category)) ToggleGroup(e.Node); };
+            nav.NodeMouseClick += (s, e) =>
+            {
+                if (e.Button != MouseButtons.Left) return;
+                if (!(e.Node.Tag is Category)) ToggleGroup(e.Node);
+                else if (workspace.SelectedTab != catalogTab) workspace.SelectedTab = catalogTab;   // also when the category was already selected
+            };
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -508,14 +600,14 @@ namespace RepairToolkit
             center.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             catalogTab.Controls.Add(center);
 
-            heading = new Label { Dock = DockStyle.Fill, ForeColor = text, Font = new Font("Segoe UI", 18, FontStyle.Bold) };
+            heading = new Label { Dock = DockStyle.Fill, ForeColor = text, Font = new Font("Segoe UI", 20, FontStyle.Bold) };
             subtitle = new Label { Dock = DockStyle.Fill, ForeColor = muted, Font = new Font("Segoe UI", 9) };
             center.Controls.Add(heading, 0, 0);
             center.Controls.Add(subtitle, 0, 1);
 
             // slim toolbar: Run / Copy command / Open page + one line about the selected entry (full text is in the row tooltip)
             toolbar = new Panel { Dock = DockStyle.Fill, BackColor = bg, Margin = Padding.Empty };
-            info = new Label { Dock = DockStyle.Fill, ForeColor = muted, Font = new Font("Segoe UI", 9), AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0) };
+            info = new InfoStrip { Dock = DockStyle.Fill, BackColor = bg, ForeColor = muted, Font = new Font("Segoe UI", 9) };
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Left, AutoSize = true, WrapContents = false, BackColor = bg, Padding = new Padding(0, 6, 0, 0) };
             run = Skin.Button(Loc.T("\u25B6 Run"), true);
             run.Enabled = false;
@@ -575,6 +667,7 @@ namespace RepairToolkit
             content.Controls.Add(list);
 
             reference = new RichTextBox { Dock = DockStyle.Fill, ReadOnly = true, BackColor = surface, ForeColor = text, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 10), DetectUrls = true, Visible = false };
+            Skin.DarkScroll(reference);
             reference.LinkClicked += (s, e) => LaunchUrl(e.LinkText);
             reference.MouseMove += (s, e) => { reference.Cursor = LinkAt(e.Location) != null ? Cursors.Hand : Cursors.IBeam; };
             reference.MouseClick += (s, e) =>
@@ -599,7 +692,7 @@ namespace RepairToolkit
         void ShowCategory(Category c)
         {
             current = c;
-            workspace.SelectedTab = catalogTab;
+            if (!keepTab) workspace.SelectedTab = catalogTab;
             heading.Text = c.Name;
             subtitle.Text = c.Desc;
             list.BeginUpdate();
@@ -614,7 +707,7 @@ namespace RepairToolkit
             {
                 var item = new ListViewItem(e.Name) { Tag = e };
                 item.SubItems.Add(RiskLabel(e.Risk));
-                item.SubItems.Add((c.Id == "results" ? e.Category.Name + "  \u2022  " : "") + e.Shell + (e.Admin ? " \u2022 admin" : ""));
+                item.SubItems.Add((c.Id == "results" ? e.Category.Name + "  \u2022  " : "") + e.Shell.Replace(" (admin)", ""));
                 item.UseItemStyleForSubItems = false;
                 item.SubItems[1].ForeColor = RiskColor(e.Risk);
                 if (e.CopyOnly) item.SubItems[0].ForeColor = muted;
@@ -755,8 +848,12 @@ namespace RepairToolkit
         {
             selected = e;
             string undo = (e.Risk == "caution" || e.Risk == "danger") ? e.UndoText : "";
+            var pills = new List<InfoStrip.Pill>();
+            pills.Add(new InfoStrip.Pill { Text = RiskLabel(e.Risk), Color = RiskColor(e.Risk) });
+            pills.Add(new InfoStrip.Pill { Text = e.Shell.Replace(" (admin)", ""), Color = muted });
+            if (e.Admin) pills.Add(new InfoStrip.Pill { Text = Loc.T("Administrator"), Color = Skin.Amber });
             string head = RiskLabel(e.Risk) + "  \u2022  " + e.Shell + (e.Admin ? "  \u2022  " + Loc.T("Administrator required") : "");
-            info.Text = head + "  \u2014  " + (e.Desc ?? "") + (undo.Length > 0 ? "  \u2022  " + Loc.T("Undo: ") + undo : "");
+            info.Set(pills, (e.Desc ?? "") + (undo.Length > 0 ? "   \u2022  " + Loc.T("Undo: ") + undo : ""));
             tips.SetToolTip(info, head + "\n" + (e.Desc ?? "") + (undo.Length > 0 ? "\n" + Loc.T("Undo: ") + undo : ""));
             copy.Enabled = true;
             run.Enabled = CanRun(e);
@@ -980,6 +1077,8 @@ namespace RepairToolkit
             Program.SavedState = WindowState;
             Program.SavedCategory = current != null ? current.Id : null;
             Program.SavedTab = workspace.SelectedIndex;
+            Program.SavedDash = lastDashOutput;
+            Program.SavedDashStamp = dashStamp;
             Program.SavedConsole = execution.Snapshot();
             Program.SavedLastKey = lastEntry != null ? lastEntry.Category.Id + "\n" + lastEntry.Title : null;
             Program.SavedLastParam = lastParam;

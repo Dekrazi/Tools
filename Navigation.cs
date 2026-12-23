@@ -77,6 +77,7 @@ namespace RepairToolkit
         {
             WorkspaceTabs owner;
             WorkspacePage page;
+            bool hot;
 
             public NavButton(WorkspaceTabs owner, WorkspacePage page)
             {
@@ -85,20 +86,22 @@ namespace RepairToolkit
                 FlatStyle = FlatStyle.Flat;
                 FlatAppearance.BorderSize = 0;
                 Cursor = Cursors.Hand;
+                MouseEnter += (s, e) => { hot = true; Invalidate(); };
+                MouseLeave += (s, e) => { hot = false; Invalidate(); };
                 SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
             }
 
             protected override void OnPaint(PaintEventArgs e)
             {
                 bool active = owner.SelectedTab == page;
-                using (var brush = new SolidBrush(active ? Skin.Panel : Skin.Surface))
+                using (var brush = new SolidBrush(active ? Skin.Bg : (hot ? Skin.Hover : Skin.Surface)))
                     e.Graphics.FillRectangle(brush, ClientRectangle);
                 using (var font = new Font("Segoe UI", 9, active ? FontStyle.Bold : FontStyle.Regular))
-                    TextRenderer.DrawText(e.Graphics, page.Text, font, ClientRectangle, active ? Skin.Accent : Skin.Muted,
+                    TextRenderer.DrawText(e.Graphics, page.Text, font, ClientRectangle, active ? Skin.Accent : (hot ? Skin.Text : Skin.Muted),
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
                 if (active)
                     using (var pen = new Pen(Skin.Accent, 2))
-                        e.Graphics.DrawLine(pen, 8, Height - 2, Width - 8, Height - 2);
+                        e.Graphics.DrawLine(pen, 0, Height - 1, Width, Height - 1);
             }
         }
     }

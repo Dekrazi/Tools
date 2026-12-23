@@ -2,18 +2,21 @@
 
 [Releases](https://github.com/Dekrazi/Tools/releases) · [Install](#install) · [Build from source](#build-from-source) · [Highlights](#highlights) · [Use](#use) · [Categories](#categories) · [Workstation Setup](#workstation-setup) · [Command line](#command-line) · [Contributing](#contributing) · [Changelog](CHANGELOG.md) · [License](#license)
 
-A single-file **Windows technician toolbox**: 219 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
+A single-file **Windows technician toolbox**: 221 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
 
 The interface is available in **English and Polish** (titles, descriptions, tooltips, knowledge base). Command output stays English, except for the Start and Workstation Setup commands, which follow the app language.
 
 ![Tools - main window](docs/screenshot.jpg)
 
+> The screenshot shows version 6.0; the 7.0 look (dashboard, two-line command rows) differs - replace `docs/screenshot.jpg` with a new one.
+
 ## Highlights
 
-- **219 commands**, each with a risk level, an admin flag, a description and the exact code that will run. Read it, copy it, or run it.
+- **221 commands**, each with a risk level, an admin flag, a description and the exact code that will run. Read it, copy it, or run it.
 - **Everything runs in one console** with live output, errors in red, *Stop*, *Send reply* (for Y/N prompts), *Run again* (F5), *Find* (Ctrl+F / F3), *Copy for ticket* and *Save result*.
 - **UAC done safely** - the app starts as a normal user; commands that need administrator rights are run by a small elevated helper over a named pipe that accepts **only the embedded catalog entries** (category + title + one validated parameter). *Restart as administrator* removes the prompts.
 - **Restore point first** switch - asks Windows for a System Restore point before commands that change the system.
+- **Dashboard** - opens first: Windows, processor with load, memory, storage with free-space bars and disk health, pending restart and hardware warnings (low free space, failing disks, devices with errors, battery wear, unexpected shutdowns, WHEA errors). Read-only; every warning opens the command that helps.
 - **Hardware inventory** - the key hardware in one short list: motherboard, processor, memory, graphics and storage.
 - **Search understands symptoms** - type *slow*, *no internet*, *blue screen*, *will not boot* or *printer* and get the commands that help (English and Polish keywords).
 - **Undo hints** - Caution and High commands say how to undo them, in the confirmation, in the list and at the top of the console.
@@ -52,7 +55,7 @@ If the build prints errors, they are plain C# compiler messages - please [open a
 | Enter / double-click | Run the selected command |
 | F5 | Run the last command again |
 | F3 | Next match in the console output |
-| Ctrl+1 / Ctrl+2 | Switch between the catalog and the console |
+| Ctrl+1 / Ctrl+2 / Ctrl+3 | Switch between the Dashboard, the catalog and the console |
 | Ctrl+C (in the list) | Copy the command text (bilingual commands are copied with their small `Tr` helper, so they also run in a plain PowerShell window) |
 | F1 | Open the *Using Tools* page |
 | Ctrl+plus / Ctrl+minus / Ctrl+0 | Zoom the console and the guides (Ctrl+mouse wheel works too) |
@@ -84,7 +87,7 @@ Risk levels: **Low** only reads, **Info** is informational, **Caution** changes 
 | Repair | Printers & Print Spooler | 14 | Check the selected printer, correct port and driver before reinstalling. Printing commands may require elevation. |
 | Maintenance | Security & Malware | 19 | Check status before scanning. On company devices, follow endpoint protection policy and do not disable security controls to troubleshoot. |
 | Maintenance | Cleanup & Performance | 9 | Prefer built-in cleanup and measurement over “debloat” scripts or blanket performance tweaks. |
-| Maintenance | Workstation Setup | 15 | Prepare every new PC the same way. Two separate sets: one for Windows 11 and one for Windows 10, each with six steps to run in order. Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). Output follows the app language. |
+| Maintenance | Workstation Setup | 17 | Prepare every new PC the same way. Two separate sets: one for Windows 11 and one for Windows 10, each with seven steps to run in order. Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). Output follows the app language. |
 
 Knowledge base pages:
 
@@ -106,7 +109,7 @@ Knowledge base pages:
 
 ## Workstation Setup
 
-Prepares a new PC the same way every time (Maintenance group, last category). It has **two separate sets**: the Windows 11 set comes first, then the Windows 10 set. Each set has the same six steps; run the set that matches the PC, in order. *Preview setup* tells you which set fits and shows the current state of every setting; a set that is run on the wrong Windows version stops with a message and changes nothing. Output follows the app language.
+Prepares a new PC the same way every time (Maintenance group, last category). It has **two separate sets**: the Windows 11 set comes first, then the Windows 10 set. Each set has the same seven steps; run the set that matches the PC, in order. *Preview setup* tells you which set fits and shows the current state of every setting; a set that is run on the wrong Windows version stops with a message and changes nothing. Output follows the app language.
 
 | Step | Both Windows versions | Windows 11 only | Windows 10 only |
 |---|---|---|---|
@@ -115,7 +118,8 @@ Prepares a new PC the same way every time (Maintenance group, last category). It
 | **3. Windows Update (admin)** | Turns on the Microsoft-products, latest-updates and optional-updates options, then asks Windows to scan, download and install **in the background** (DetectNow, the Update Orchestrator scan task, UsoClient, wuauclt - whichever exist). Nothing is clicked and no restart is forced | | |
 | **4. Open Windows Update** | Opens Settings > Windows Update (the classic page where Settings is missing) so you can check for more updates yourself | | |
 | **5. App download searches** | chrome, Adobe Reader, the graphics driver for the detected GPU, 7-Zip (nothing is downloaded) | | |
-| **6. Programs and Features** | Opens the classic Control Panel list of installed programs | | |
+| **6. Browsers (admin)** | Chrome and Edge: bookmarks (favorites) bar always shown, home button shown, homepage www.google.com. Set as "recommended" policies, so they are defaults the user can still change (the settings page then says "managed by your organization"); *Restore machine settings* undoes them | | |
+| **7. Programs and Features** | Opens the classic Control Panel list of installed programs | | |
 
 *Restore user settings* and *Restore machine settings* put the first saved values back; they work for either set, because every setup command saves the same complete backup. The two backup files (`%LOCALAPPDATA%\ToolsSetupBackup\user.json` and `%ProgramData%\ToolsSetupBackup\machine.json`) are the only files the app creates on its own.
 
@@ -170,6 +174,7 @@ After editing, run `build.bat` and check that the Polish text appears when you s
 | `Model.cs` | catalog model and XML loader |
 | `Loc.cs` | English/Polish interface strings |
 | `Navigation.cs` | tab bar |
+| `Dashboard.cs` | the Dashboard tab (cards, thin scrollbar, data parser) |
 | `Catalog.xml` | every command, knowledge-base page and translation (embedded in the exe) |
 | `app.manifest`, `app.ico`, `build.bat` | manifest, icon, build script |
 

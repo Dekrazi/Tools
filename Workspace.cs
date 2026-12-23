@@ -32,18 +32,36 @@ namespace RepairToolkit
         public static Color Bg, Surface, Panel, Line, Hover, Sel, Text, Muted, Accent, AccentDim, AccentBg, RowAlt, ConsoleBg;
 
         // Semantic colors stay the same in every theme: Ok = success / safe, Blue = info, Amber = caution, Red = error / danger.
-        public static readonly Color Ok = Color.FromArgb(57, 255, 126),
-            Blue = Color.FromArgb(119, 176, 255),
+        public static readonly Color Ok = Color.FromArgb(74, 222, 128),
+            Blue = Color.FromArgb(110, 170, 255),
             Amber = Color.FromArgb(245, 166, 35),
-            Red = Color.FromArgb(255, 95, 95);
+            Red = Color.FromArgb(255, 99, 99);
+
+        public static Color Mix(Color a, Color b, double t)
+        {
+            return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        }
+
+        // Every theme shares the same dark technical base; only the accent (and the tints derived from it) changes.
+        static Theme MakeTheme(string id, string name, string namePl, Color accent)
+        {
+            Color bg = Color.FromArgb(16, 20, 22), surface = Color.FromArgb(20, 26, 29), panel = Color.FromArgb(25, 31, 34);
+            return new Theme
+            {
+                Id = id, Name = name, NamePl = namePl, Accent = accent, Bg = bg, Surface = surface, Panel = panel,
+                Line = Color.FromArgb(41, 52, 58), Hover = Mix(panel, accent, 0.06), Sel = Mix(panel, accent, 0.13),
+                Text = Color.FromArgb(224, 231, 234), Muted = Color.FromArgb(137, 150, 156), ConsoleBg = Color.FromArgb(11, 14, 16),
+                AccentDim = Mix(bg, accent, 0.5), AccentBg = Mix(surface, accent, 0.08), RowAlt = Mix(panel, bg, 0.25)
+            };
+        }
 
         public static readonly Theme[] Themes = new Theme[]
         {
-            new Theme { Id = "green", Name = "Green", NamePl = "Zielony", Accent = Color.FromArgb(57, 255, 126), Bg = Color.FromArgb(13, 15, 14), Surface = Color.FromArgb(19, 22, 20), Panel = Color.FromArgb(24, 27, 25), Line = Color.FromArgb(37, 48, 41), Hover = Color.FromArgb(26, 44, 32), Sel = Color.FromArgb(22, 56, 35), Text = Color.FromArgb(200, 216, 204), Muted = Color.FromArgb(125, 145, 131), ConsoleBg = Color.FromArgb(8, 10, 9), AccentDim = Color.FromArgb(40, 120, 70), AccentBg = Color.FromArgb(13, 31, 18), RowAlt = Color.FromArgb(21, 25, 23) },
-            new Theme { Id = "magenta", Name = "Magenta", NamePl = "Magenta", Accent = Color.FromArgb(255, 85, 230), Bg = Color.FromArgb(15, 13, 15), Surface = Color.FromArgb(22, 19, 22), Panel = Color.FromArgb(27, 24, 27), Line = Color.FromArgb(52, 37, 50), Hover = Color.FromArgb(46, 26, 44), Sel = Color.FromArgb(66, 24, 62), Text = Color.FromArgb(216, 200, 214), Muted = Color.FromArgb(150, 125, 148), ConsoleBg = Color.FromArgb(10, 8, 10), AccentDim = Color.FromArgb(140, 40, 125), AccentBg = Color.FromArgb(36, 13, 33), RowAlt = Color.FromArgb(25, 21, 25) },
-            new Theme { Id = "cyan", Name = "Cyan", NamePl = "Cyjan", Accent = Color.FromArgb(64, 224, 255), Bg = Color.FromArgb(13, 14, 15), Surface = Color.FromArgb(19, 21, 22), Panel = Color.FromArgb(24, 26, 27), Line = Color.FromArgb(37, 47, 52), Hover = Color.FromArgb(26, 40, 46), Sel = Color.FromArgb(20, 52, 64), Text = Color.FromArgb(200, 212, 216), Muted = Color.FromArgb(125, 141, 150), ConsoleBg = Color.FromArgb(8, 9, 10), AccentDim = Color.FromArgb(30, 110, 130), AccentBg = Color.FromArgb(13, 28, 34), RowAlt = Color.FromArgb(21, 24, 25) },
-            new Theme { Id = "red", Name = "Red", NamePl = "Czerwony", Accent = Color.FromArgb(255, 82, 82), Bg = Color.FromArgb(15, 13, 13), Surface = Color.FromArgb(22, 19, 19), Panel = Color.FromArgb(27, 24, 24), Line = Color.FromArgb(52, 37, 37), Hover = Color.FromArgb(46, 26, 26), Sel = Color.FromArgb(68, 24, 24), Text = Color.FromArgb(216, 200, 200), Muted = Color.FromArgb(150, 125, 125), ConsoleBg = Color.FromArgb(10, 8, 8), AccentDim = Color.FromArgb(140, 40, 40), AccentBg = Color.FromArgb(36, 13, 13), RowAlt = Color.FromArgb(25, 21, 21) },
-            new Theme { Id = "white", Name = "White", NamePl = "Biały", Accent = Color.FromArgb(240, 240, 240), Bg = Color.FromArgb(14, 14, 14), Surface = Color.FromArgb(20, 20, 20), Panel = Color.FromArgb(26, 26, 26), Line = Color.FromArgb(48, 48, 48), Hover = Color.FromArgb(38, 38, 38), Sel = Color.FromArgb(56, 56, 56), Text = Color.FromArgb(210, 210, 210), Muted = Color.FromArgb(135, 135, 135), ConsoleBg = Color.FromArgb(9, 9, 9), AccentDim = Color.FromArgb(110, 110, 110), AccentBg = Color.FromArgb(34, 34, 34), RowAlt = Color.FromArgb(23, 23, 23) }
+            MakeTheme("green", "Green", "Zielony", Color.FromArgb(66, 230, 130)),
+            MakeTheme("magenta", "Magenta", "Magenta", Color.FromArgb(255, 95, 230)),
+            MakeTheme("cyan", "Cyan", "Cyjan", Color.FromArgb(64, 223, 255)),
+            MakeTheme("red", "Red", "Czerwony", Color.FromArgb(255, 92, 92)),
+            MakeTheme("white", "White", "Biały", Color.FromArgb(232, 238, 242))
         };
 
         public static Theme Current;
@@ -58,26 +76,38 @@ namespace RepairToolkit
             Accent = t.Accent; AccentDim = t.AccentDim; AccentBg = t.AccentBg; RowAlt = t.RowAlt; ConsoleBg = t.ConsoleBg;
         }
 
-        public static Button Button(string text, bool primary = false)
+        // primary = filled accent (the main action); accentText = subtle border with an accent label; otherwise a quiet secondary button.
+        public static Button Button(string text, bool primary = false, bool accentText = false)
         {
             var b = new Button
             {
                 Text = text,
                 AutoSize = true,
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                MinimumSize = new Size(0, 30),
+                MinimumSize = new Size(0, 32),
                 FlatStyle = FlatStyle.Flat,
                 UseVisualStyleBackColor = false,
-                BackColor = Panel,
-                ForeColor = primary ? Accent : Text,
-                Font = new Font("Segoe UI", 9, FontStyle.Bold),
-                Padding = new Padding(8, 2, 8, 2),
+                BackColor = primary ? Accent : Panel,
+                ForeColor = primary ? Bg : (accentText ? Accent : Text),
+                Font = new Font("Segoe UI", 9, primary ? FontStyle.Bold : FontStyle.Regular),
+                Padding = new Padding(10, 2, 10, 2),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 0, 6, 0)
             };
-            b.FlatAppearance.BorderSize = 1;
-            b.FlatAppearance.BorderColor = primary ? AccentDim : Line;
-            b.FlatAppearance.MouseOverBackColor = Hover;
+            b.FlatAppearance.BorderSize = primary ? 0 : 1;
+            b.FlatAppearance.BorderColor = Line;
+            b.FlatAppearance.MouseOverBackColor = primary ? Mix(Accent, Color.White, 0.18) : Hover;
+            b.FlatAppearance.MouseDownBackColor = primary ? Mix(Accent, Color.Black, 0.15) : Sel;
+            if (primary)
+            {
+                b.EnabledChanged += (s, e) =>
+                {
+                    var x = (Button)s;
+                    x.BackColor = x.Enabled ? Accent : Panel;
+                    x.ForeColor = x.Enabled ? Bg : Muted;
+                    x.FlatAppearance.BorderSize = x.Enabled ? 0 : 1;
+                };
+            }
             return b;
         }
 
@@ -126,36 +156,81 @@ namespace RepairToolkit
             g.SmoothingMode = old;
         }
 
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+        static extern int SetWindowTheme(IntPtr hWnd, string appName, string idList);
+
+        // Asks Windows for the dark scrollbar style on a native control (Windows 10 1809 and later; harmless where it is not available).
+        public static void DarkScroll(Control c)
+        {
+            EventHandler apply = (s, e) => { try { SetWindowTheme(c.Handle, "DarkMode_Explorer", null); } catch (Exception) { } };
+            c.HandleCreated += apply;
+            if (c.IsHandleCreated) apply(c, EventArgs.Empty);
+        }
+
+        public const int RowHeight = 48;
+
         public static ListView Grid(params string[] columns)
         {
-            var list = new BufferedListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false, BackColor = Panel, ForeColor = Text, BorderStyle = BorderStyle.None, OwnerDraw = true };
-            list.SmallImageList = new ImageList { ImageSize = new Size(1, 30) };
+            var list = new BufferedListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false, BackColor = Panel, ForeColor = Text, BorderStyle = BorderStyle.None, OwnerDraw = true, HeaderStyle = ColumnHeaderStyle.Nonclickable, Font = new Font("Segoe UI", 10) };
+            list.SmallImageList = new ImageList { ImageSize = new Size(1, RowHeight) };
+            DarkScroll(list);
             foreach (string title in columns) list.Columns.Add(title, 150);
+            var nameFont = new Font("Segoe UI", 10);
+            var descFont = new Font("Segoe UI", 8.5f);
+            var headFont = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+            var hot = new int[] { -1 };
+            list.MouseMove += (s, e) =>
+            {
+                var item = list.GetItemAt(e.X, e.Y);
+                int index = item == null ? -1 : item.Index;
+                if (index != hot[0]) { hot[0] = index; list.Invalidate(); }
+            };
+            list.MouseLeave += (s, e) => { if (hot[0] != -1) { hot[0] = -1; list.Invalidate(); } };
             list.DrawColumnHeader += (s, e) =>
             {
                 using (var brush = new SolidBrush(Surface)) e.Graphics.FillRectangle(brush, e.Bounds);
+                using (var pen = new Pen(Line)) e.Graphics.DrawLine(pen, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
                 var bounds = e.Bounds;
-                bounds.X += 8;
-                TextRenderer.DrawText(e.Graphics, e.Header.Text, list.Font, bounds, Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                bounds.X += 14;
+                TextRenderer.DrawText(e.Graphics, e.Header.Text.ToUpperInvariant(), headFont, bounds, Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             };
             list.DrawItem += (s, e) => { };
             list.DrawSubItem += (s, e) =>
             {
-                Color back = e.Item.Selected ? Sel : (e.ItemIndex % 2 == 0 ? Panel : RowAlt);
+                bool sel = e.Item.Selected;
+                Color back = sel ? Sel : (e.ItemIndex == hot[0] ? Hover : Panel);
                 using (var brush = new SolidBrush(back)) e.Graphics.FillRectangle(brush, e.Bounds);
-                var bounds = e.Bounds;
-                bounds.X += 8;
-                bounds.Width -= 10;
+                using (var pen = new Pen(Mix(Panel, Line, 0.7))) e.Graphics.DrawLine(pen, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
                 var entry = e.Item.Tag as Entry;
+                var flags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
                 if (entry != null && e.ColumnIndex == 0)
                 {
-                    if (entry.Admin) DrawShield(e.Graphics, bounds.X, e.Bounds.Y + (e.Bounds.Height - 13) / 2);
-                    bounds.X += 18;
-                    bounds.Width -= 18;
+                    if (sel) using (var bar = new SolidBrush(Accent)) e.Graphics.FillRectangle(bar, e.Bounds.X, e.Bounds.Y + 6, 3, e.Bounds.Height - 13);
+                    int x = e.Bounds.X + 16;
+                    if (entry.Admin) { DrawShield(e.Graphics, x, e.Bounds.Y + 9); x += 18; }
+                    Color nameColor = entry.CopyOnly ? Muted : Text;
+                    TextRenderer.DrawText(e.Graphics, e.SubItem.Text, nameFont, new Rectangle(x, e.Bounds.Y + 5, e.Bounds.Right - x - 8, 22), nameColor, flags);
+                    TextRenderer.DrawText(e.Graphics, entry.Desc ?? "", descFont, new Rectangle(e.Bounds.X + 16, e.Bounds.Y + 26, e.Bounds.Width - 24, 18), Muted, flags);
+                    return;
+                }
+                var bounds = e.Bounds;
+                bounds.X += 14;
+                bounds.Width -= 18;
+                if (entry != null && e.ColumnIndex == 1)
+                {
+                    Color dot = e.SubItem.ForeColor.IsEmpty ? Muted : e.SubItem.ForeColor;
+                    var old = e.Graphics.SmoothingMode;
+                    e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    using (var brush = new SolidBrush(dot)) e.Graphics.FillEllipse(brush, bounds.X, e.Bounds.Y + (e.Bounds.Height - 8) / 2, 8, 8);
+                    e.Graphics.SmoothingMode = old;
+                    bounds.X += 16;
+                    bounds.Width -= 16;
+                    TextRenderer.DrawText(e.Graphics, e.SubItem.Text, list.Font, bounds, dot, flags);
+                    return;
                 }
                 Color color = e.SubItem.ForeColor;
-                TextRenderer.DrawText(e.Graphics, e.SubItem.Text, list.Font, bounds, color.IsEmpty ? Text : color,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                if (entry != null && e.ColumnIndex == 2) color = Muted;
+                TextRenderer.DrawText(e.Graphics, e.SubItem.Text, entry != null ? descFont : list.Font, bounds, color.IsEmpty ? Text : color, flags);
             };
             return list;
         }
@@ -212,6 +287,74 @@ namespace RepairToolkit
     // ======================================================================================
     //  Console tab: live output, stdin, stop, copy, save
     // ======================================================================================
+    // Pills (risk, shell, administrator) followed by one line of text; drawn by hand so it can look like a status strip.
+    public class InfoStrip : Control
+    {
+        public class Pill { public string Text; public Color Color; }
+
+        List<Pill> pills = new List<Pill>();
+        string detail = "";
+
+        public InfoStrip()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Height = 30;
+        }
+
+        public override string Text
+        {
+            get { return detail; }
+            set { detail = value ?? ""; pills.Clear(); Invalidate(); }
+        }
+
+        public void Set(IEnumerable<Pill> newPills, string text)
+        {
+            pills = new List<Pill>(newPills);
+            detail = text ?? "";
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            using (var brush = new SolidBrush(BackColor)) g.FillRectangle(brush, ClientRectangle);
+            int x = 4;
+            var old = g.SmoothingMode;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var font = new Font("Segoe UI", 8, FontStyle.Bold))
+            {
+                foreach (var pill in pills)
+                {
+                    string label = pill.Text.ToUpperInvariant();
+                    int width = TextRenderer.MeasureText(g, label, font).Width + 8;
+                    var rect = new Rectangle(x, (Height - 20) / 2, width, 20);
+                    using (var path = Round(rect, 9))
+                    {
+                        using (var fill = new SolidBrush(Skin.Mix(BackColor, pill.Color, 0.14))) g.FillPath(fill, path);
+                        using (var pen = new Pen(Skin.Mix(BackColor, pill.Color, 0.55))) g.DrawPath(pen, path);
+                    }
+                    TextRenderer.DrawText(g, label, font, rect, pill.Color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                    x += width + 6;
+                }
+            }
+            g.SmoothingMode = old;
+            TextRenderer.DrawText(g, detail, Font, new Rectangle(x + 4, 0, Math.Max(0, Width - x - 8), Height), Skin.Muted,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        }
+
+        public static System.Drawing.Drawing2D.GraphicsPath Round(Rectangle r, int radius)
+        {
+            int d = radius * 2;
+            var path = new System.Drawing.Drawing2D.GraphicsPath();
+            path.AddArc(r.X, r.Y, d, d, 180, 90);
+            path.AddArc(r.Right - d - 1, r.Y, d, d, 270, 90);
+            path.AddArc(r.Right - d - 1, r.Bottom - d - 1, d, d, 0, 90);
+            path.AddArc(r.X, r.Bottom - d - 1, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+    }
+
     // Menus in the colors of the current theme (the standard renderer paints a pale blue highlight over the light text).
     public class ThemedColors : ProfessionalColorTable
     {
@@ -291,6 +434,7 @@ namespace RepairToolkit
                 HideSelection = false,
                 ScrollBars = RichTextBoxScrollBars.Both
             };
+            Skin.DarkScroll(output);
             output.LinkClicked += (s, e) => Skin.OpenUrl(this, e.LinkText);
             clock = new System.Windows.Forms.Timer { Interval = 1000 };
             clock.Tick += (s, e) =>

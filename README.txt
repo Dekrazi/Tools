@@ -1,4 +1,4 @@
-TOOLS 6.3  -  standalone Windows technician toolbox
+TOOLS 7.0  -  standalone Windows technician toolbox
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 
@@ -17,6 +17,8 @@ NOTHING IS LEFT ON THE PC
   are the ones you ask for (reports, support bundle, profile backup) and the two Workstation Setup backups.
 
 USE
+  * Tabs: Ctrl+1 Dashboard (opens first: Windows, CPU, memory, storage, pending restart, hardware warnings; read-only),
+    Ctrl+2 Tool catalog, Ctrl+3 Operations console. The version number is shown left of the Color menu.
   * Left tree: START, DIAGNOSTICS, REPAIR, MAINTENANCE and KNOWLEDGE BASE groups (34 entries: 19 with commands, 15 pages; the Knowledge Base group starts collapsed, click a header to open it).
   * Ctrl+F searches every command by name, code or symptom (slow, no internet, blue screen, will not boot, printer...);
     a "Search results" group gathers all matches in one list. Esc clears. F1 opens "Using Tools".
@@ -25,7 +27,7 @@ USE
   * Ctrl+plus / Ctrl+minus / Ctrl+0 zoom the console and the guides.
   * Enter / double-click runs the selected command; hover a row for the full description and the code.
   * Quick menu: the most used checks and repairs. Recent: the last 10 commands of this session.
-  * Console (Ctrl+2): live output with errors in red, Stop, Send reply, Run again (F5), Find (Ctrl+F, F3),
+  * Console (Ctrl+3): live output with errors in red, Stop, Send reply, Run again (F5), Find (Ctrl+F, F3),
     Copy output, Copy for ticket (PC / user / date header), Save result, Clear.
   * "Restore point first" (toolbar): when ON, a System Restore point is requested before Caution / High-risk commands that
     change the system (read-only and cleanup commands skip it; needs administrator rights).
@@ -35,7 +37,7 @@ USE
     Shortcuts, Changelog.
 
 WORKSTATION SETUP (Maintenance group, last category; output follows the app language)
-  Two separate sets: first for Windows 11, then for Windows 10. Each has the same six steps; run the set that matches
+  Two separate sets: first for Windows 11, then for Windows 10. Each has the same seven steps; run the set that matches
   the PC, in order. "Preview setup" says which set fits. A set run on the wrong Windows version stops and changes nothing.
     1. Machine settings (admin)  - High Performance plan (named for the Windows language; display 15 min AC / 10 min battery,
                                    sleep never AC / 1 h battery); System Protection on with 5%; no automatic restart after
@@ -51,7 +53,9 @@ WORKSTATION SETUP (Maintenance group, last category; output follows the app lang
                                    Nothing is clicked; Windows decides when it downloads and installs.
     4. Open Windows Update       - opens Settings > Windows Update so you can check for more updates yourself.
     5. App download searches     - chrome, Adobe Reader, the graphics driver of the detected GPU, 7-Zip.
-    6. Programs and Features     - opens the classic Control Panel list of installed programs.
+    6. Browsers (admin)          - Chrome and Edge: bookmarks bar always shown, home button shown, homepage www.google.com
+                                   (as "recommended" policies: defaults the user can still change; Restore undoes them).
+    7. Programs and Features     - opens the classic Control Panel list of installed programs.
   Restore user settings / Restore machine settings (admin) put the first saved values back (they work for either set).
   Backups: %LOCALAPPDATA%\ToolsSetupBackup\user.json and %ProgramData%\ToolsSetupBackup\machine.json.
   If steps 1 and 2 print nothing on a PC with strict security software, run Start > "Self-test: long command" (changes nothing).
@@ -77,7 +81,7 @@ FILES
   Program.cs     main window, navigation, search, toolbar, themes menu
   Workspace.cs   colors / themes, controls, the console
   Runner.cs      PowerShell runner, UAC helper, GUI launcher, command-line mode
-  Model.cs       catalog model + XML loader      Loc.cs  EN / PL interface strings      Navigation.cs  tab bar
+  Model.cs       catalog model + XML loader      Loc.cs  EN / PL interface strings      Navigation.cs  tab bar      Dashboard.cs  the Dashboard tab
   Catalog.xml    all commands, pages and translations (embedded in the exe)
   app.manifest, app.ico, build.bat
 

@@ -154,6 +154,37 @@ namespace RepairToolkit
             d["Search commands by name, code or symptom (for example: slow, no internet, blue screen, will not boot)"] = "Szukaj poleceń po nazwie, kodzie lub objawie (na przykład: wolny, brak internetu, niebieski ekran, nie uruchamia się)";
             d["The command is too long for Windows to start."] = "Polecenie jest za długie, aby Windows mógł je uruchomić.";
             d["A long command that ends at once with no output was probably blocked by security software. Check Protection history in Windows Security or your antivirus log; the Start command \"Self-test: long command\" tests this safely."] = "Długie polecenie, które kończy się od razu bez wyniku, zostało prawdopodobnie zablokowane przez oprogramowanie zabezpieczające. Sprawdź Historię ochrony w Zabezpieczeniach Windows lub dziennik antywirusa; polecenie Start „Autotest: długie polecenie” sprawdza to bezpiecznie.";
+            d["01   Dashboard"] = "01   Pulpit";
+            d["02   Tool catalog"] = "02   Katalog narzędzi";
+            d["03   Operations console"] = "03   Konsola operacji";
+            d["Administrator"] = "Administrator";
+            d["Dashboard"] = "Pulpit";
+            d["Overview of this PC - read-only, nothing is changed"] = "Przegląd tego komputera - tylko odczyt, nic nie jest zmieniane";
+            d["Refresh"] = "Odśwież";
+            d["Updated {0}"] = "Zaktualizowano {0}";
+            d["Collecting system information..."] = "Zbieranie informacji o systemie...";
+            d["n/a"] = "brak danych";
+            d["{0} d {1} h"] = "{0} d {1} godz.";
+            d["{0} h {1} min"] = "{0} godz. {1} min";
+            d["WINDOWS"] = "WINDOWS";
+            d["Installed"] = "Zainstalowano";
+            d["Uptime"] = "Czas pracy";
+            d["Computer"] = "Komputer";
+            d["PROCESSOR"] = "PROCESOR";
+            d["{0} cores / {1} threads"] = "{0} rdzeni / {1} wątków";
+            d["Load"] = "Obciążenie";
+            d["MEMORY"] = "PAMIĘĆ";
+            d["In use"] = "W użyciu";
+            d["{0} of {1} slots"] = "zajęte sloty: {0} z {1}";
+            d["RESTART"] = "RESTART";
+            d["Restart pending"] = "Oczekuje restart";
+            d["No restart pending"] = "Restart nie jest wymagany";
+            d["STORAGE"] = "DYSKI";
+            d["{0} GB free of {1} GB"] = "{0} GB wolne z {1} GB";
+            d["HARDWARE WARNINGS"] = "OSTRZEŻENIA SPRZĘTOWE";
+            d["No hardware warnings found"] = "Nie znaleziono ostrzeżeń sprzętowych";
+            d["SHORTCUTS"] = "SKRÓTY";
+            d["Could not collect system information. Press Refresh to try again."] = "Nie udało się zebrać informacji o systemie. Naciśnij Odśwież, aby spróbować ponownie.";
             return d;
         }
     }

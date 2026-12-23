@@ -2,6 +2,24 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.0
+
+### Added
+
+- **Dashboard**, the new first tab: Windows (version, build, installation date, uptime), processor with live load, memory with usage bar, storage with free-space bars and disk health, pending restart with reasons, and hardware warnings (failing disk health, low free space, devices with errors, battery wear, unexpected shutdowns and WHEA errors in the last 30 days, long uptime). Each warning opens the command that helps; a shortcuts card opens the most useful commands. It only reads data, collected in the background through the hidden "Dashboard data" command, and is reused when the language or color is changed.
+- The version number next to the Color menu.
+- Workstation Setup step 6 in both sets: Google Chrome and Microsoft Edge show the bookmarks bar always, show the home button and use www.google.com as the homepage, written as "recommended" browser policies (defaults a user can still change) and saved to `machine.json` so *Restore machine settings* undoes them. Programs and Features is now step 7.
+
+### Changed
+
+- New look: one neutral dark base for all themes with only the accent color changing; two-line command rows (name and description) with accent bar, hover and risk dots; pills for risk, shell and administrator rights; a filled main button and quieter secondary ones; calmer tree with muted counts and 28 px rows; grouped top bar with separators; tab hover; dark scrollbars on Windows 10 and later.
+- Tabs are Ctrl+1 Dashboard, Ctrl+2 Tool catalog, Ctrl+3 Operations console. The Dashboard stays in front at startup; picking a category switches to the catalog.
+- Disk & Storage: "Back up Desktop and Documents" is now "Back up Users, Program Files and Program Files (x86)" (robocopy into a dated folder on the chosen drive or path; administrator rights; profile registry hives skipped; refuses a destination inside the copied folders).
+
+### Checked
+
+- The source now compiles with a real C# compiler (Mono mcs, C# 5 language level, the same references as `build.bat`) with no errors or warnings, and the interface was rendered and inspected in English and Polish with several themes. All 186 PowerShell scripts parse with the real PowerShell parser; the browser step and the dashboard script were run against simulated registry and hardware data.
+
 ## 6.3
 
 ### Changed
