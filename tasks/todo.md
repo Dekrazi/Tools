@@ -55,7 +55,17 @@ Exact catalog order; warning links resolve; missing values explicitly unavailabl
 
 # 7.2 — approved build (2026-12-26)
 - [x] Establish 7.1 baseline at 101d78a; repeat static audit vs original WIP. Prior Windows CI compiled and listed catalog; real hardware/UI tests not claimed.
-- [ ] FEAT-001: shared dashboard/diagnostic data, explicit read-only scan, structured evidence/state and next command, cancel, bilingual report export. Extend existing collector only for explicit deeper checks; no automatic repairs or network probes.
-- [ ] BUG/Issue #2: prevent column artifacts in empty list area; test all themes manually on Windows.
-- [ ] Workstation step 2: verify command-line transport and both language variants; do not execute workstation-changing commands in CI.
-- [ ] Version, bilingual changelog, source backup, illustrative previews and release gate; compile on separate development branch, no merge/tag/release.
+- [x] FEAT-001: shared dashboard/diagnostic data, explicit read-only scan, structured evidence/state and next command, cancel, bilingual report export. Extend existing collector only for explicit deeper checks; no automatic repairs or network probes.
+- [x] BUG/Issue #2: source fix to prevent column artifacts; manual Windows theme test outstanding.
+- [x] Workstation step 2: verified command-line transport and both language variants in CI; actual setup operation not run.
+- [x] Version, bilingual changelog, source backup, illustrative previews and release gate; compiled on separate development branch, no merge/tag/release.
+
+# 7.3 — approved development build (2026-12-26)
+- Baseline 7.2 source / CI artifact; preserve 7.2 branch and no release changes.
+- [x] Review diagnostic report: 33 rows, mostly observations (14) or unavailable (8); rows lack specific evidence and sometimes recommend backup for healthy disks. No raw customer report enters repository.
+- [x] Redesign diagnostics: ranked actual findings, meaningful evidence summaries, group repeated system events, concrete next tests, distinguish untested/unsupported/access failures, no automatic repair or external probes; synthetic tests including no-fault and unavailable cases.
+- [x] Source fix for black/default font in owner-drawn generic lists, menus and text colors; add five-theme contrast regression test.
+- [x] Existing dashboard cards, navigation, driver ordering and manual ping reviewed. Add direct catalog shortcuts (DNS flush, single adapter restart, spooler, Device Manager, Windows Update) with explicit Run and existing risk confirmation. No repair execution in CI.
+- [x] Read complete synchronized Hub board; all seven original entries confirmed. States to be updated separately after build verification.
+- [ ] Bilingual changelog, version/manifest, standalone EXE CI, complete source ZIP and 7.2 backup, accurate verification boundaries.
+- [ ] Physical Windows 10/11 UI, privileges, sensors and real repair operations (not available in cloud runner).

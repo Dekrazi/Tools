@@ -2,7 +2,7 @@
 
 [Releases](https://github.com/Dekrazi/Tools/releases) · [Install](#install) · [Build from source](#build-from-source) · [Highlights](#highlights) · [Use](#use) · [Categories](#categories) · [Workstation Setup](#workstation-setup) · [Command line](#command-line) · [Contributing](#contributing) · [Changelog](CHANGELOG.md) · [License](#license)
 
-A single-file **Windows technician toolbox**: 224 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
+A single-file **Windows technician toolbox**: 226 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
 
 The interface is available in **English and Polish** (titles, descriptions, tooltips, knowledge base). Command output stays English, except for the Start and Workstation Setup commands, which follow the app language.
 
@@ -14,12 +14,12 @@ The interface is available in **English and Polish** (titles, descriptions, tool
 
 ## Highlights
 
-- **224 commands**, each with a risk level, an admin flag, a description and the exact code that will run. Read it, copy it, or run it.
+- **226 commands**, each with a risk level, an admin flag, a description and the exact code that will run. Read it, copy it, or run it.
 - **Everything runs in one console** with live output, errors in red, *Stop*, *Send reply* (for Y/N prompts), *Run again* (F5), *Find* (Ctrl+F / F3), *Copy for ticket* and *Save result*.
 - **UAC done safely** - the app starts as a normal user; commands that need administrator rights are run by a small elevated helper over a named pipe that accepts **only the embedded catalog entries** (category + title + one validated parameter). *Restart as administrator* removes the prompts.
 - **Restore point first** switch - asks Windows for a System Restore point before commands that change the system.
-- **Dashboard** - opens first, above START in the tree. Windows, CPU/GPU utilization and reported status, disk activity and reliability, memory, free space, network status and actionable Needs attention items. Read-only; unavailable readings are marked n/a. ACPI is a thermal-zone reading, not CPU core temperature. NVIDIA temperature requires its utility; storage temperature and wear depend on permissions and hardware. Manual latency/loss test is available from the network card.
-- **Diagnostic Intelligence (7.2)** — click Run diagnostics on Dashboard. Read-only evidence, explicit unavailable checks, recommended catalog tools, cancellation and optional TXT report. No automatic repair. / PL: Uruchom diagnostykę: skan tylko do odczytu, dowody, następne narzędzia, braki danych, anulowanie i opcjonalny raport.
+- **Dashboard** - opens first, above START in the tree. Windows, CPU/GPU utilization and reported status, disk activity and reliability, memory, free space, network status and actionable Needs attention items. Read-only; unavailable readings are marked n/a. ACPI is a thermal-zone reading, not CPU core temperature. NVIDIA temperature requires its utility; storage temperature and wear depend on permissions and hardware. Manual latency/loss test is available from the network card. Dashboard shortcuts select DNS flush, single-adapter restart, spooler restart, Device Manager and Windows Update without automatically running repairs.
+- **Diagnostic Intelligence (7.3)** — click Run diagnostics on Dashboard. Actionable findings first, separate passed/unsupported/not-tested/context results, grouped event evidence and specific next checks. Cancellation and optional TXT report. No automatic repair. / PL: Uruchom diagnostykę: najpierw problemy, oddzielne zaliczone kontrole i braki danych, grupowanie zdarzeń, kolejne testy, anulowanie i opcjonalny raport.
 - **Hardware inventory** - the key hardware in one short list: motherboard, processor, memory, graphics and storage.
 - **Search understands symptoms** - type *slow*, *no internet*, *blue screen*, *will not boot* or *printer* and get the commands that help (English and Polish keywords).
 - **Undo hints** - Caution and High commands say how to undo them, in the confirmation, in the selected-command toolbar and its tooltip, and at the top of the console.
@@ -42,7 +42,7 @@ The exe is not code-signed, so Windows SmartScreen or an antivirus may warn abou
 
 ## Development
 
-See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.2 development candidate requires Windows runtime testing; existing 7.1 preview images are historical.
+See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.3 development candidate requires manual Windows UI and physical-hardware testing; existing 7.1 preview images are historical.
 
 ## Build from source
 
@@ -52,7 +52,7 @@ Requirements: Windows 10 or 11 (Workstation Setup has a separate set for each). 
 2. Double-click **`build.bat`**.
 3. **`PCRepairToolkit_<version>.exe`** appears in the same folder, for example `PCRepairToolkit_6.3.exe` (the version number is read from `Program.cs`). It is self-contained: the catalog, icon and manifest are inside.
 
-For a separate Windows-only verification (syntax parsing, compile with warnings as errors, and embedded catalog CLI listing), run `powershell -NoProfile -File tasks/verify_windows.ps1` from the extracted source directory. The script does not execute catalogue commands.
+For a separate Windows-only verification (syntax parsing, compile with warnings as errors, and embedded catalog CLI listing), run `powershell -NoProfile -File tasks/verify_windows.ps1` from the extracted source directory. The script runs only designated, read-only diagnostic self-tests and the actual extended collector on the test machine; it never runs repair commands or external network probes.
 
 If the build prints errors, they are plain C# compiler messages - please [open an issue](https://github.com/Dekrazi/Tools/issues) with the output.
 
@@ -88,9 +88,9 @@ Risk levels: **Low** only reads, **Info** is informational, **Caution** changes 
 | Diagnostics | Battery & Power | 11 | Battery health, power plans and sleep/wake diagnostics for laptops and desktops. |
 | Diagnostics | Event Logs | 10 | Quick queries for errors, warnings and crashes. For browsing and filtering open Event Viewer (first entry). |
 | Repair | Quick Fixes | 10 | One-click fixes for common annoyances: Explorer, icons, audio, search, Store apps and Outlook. |
-| Repair | Network Diagnostics | 26 | Test connectivity layer by layer. Avoid network resets until simpler checks identify a likely local stack problem. |
+| Repair | Network Diagnostics | 27 | Test connectivity layer by layer. Avoid network resets until simpler checks identify a likely local stack problem. |
 | Repair | Domain & Policy | 8 | Domain / Entra ID join, Group Policy, secure channel and time sync: the usual suspects when a company PC cannot log in or does not get its policies. |
-| Repair | Windows Repair | 22 | Repair system components in a controlled order. These scans can take time and require an elevated terminal. |
+| Repair | Windows Repair | 23 | Repair system components in a controlled order. These scans can take time and require an elevated terminal. |
 | Repair | Boot & Startup | 15 | Start with diagnostics and Windows recovery. Boot repair commands are environment-specific and should not be run blindly. |
 | Repair | Drivers & Devices | 8 | Identify device errors and export drivers before major changes. Do not install generic driver packs on managed computers. |
 | Repair | Printers & Print Spooler | 14 | Check the selected printer, correct port and driver before reinstalling. Printing commands may require elevation. |

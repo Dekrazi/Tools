@@ -225,7 +225,8 @@ namespace RepairToolkit
             d["Some checks were unavailable."] = "Niektóre kontrole były niedostępne.";
             d["No issues detected in available checks"] = "Nie wykryto problemów w dostępnych kontrolach";
             d["Restart status unavailable"] = "Brak danych o wymaganym restarcie";
-            d["Restart as administrator for full readings"] = "Uruchom jako administrator, aby uzyskać pełne odczyty";
+            d["Restart as administrator for additional readings"] = "Uruchom jako administrator, aby uzyskać dodatkowe odczyty";
+            d["Windows does not expose a reliable CPU core sensor here."] = "Windows nie udostępnia tu wiarygodnego czujnika temperatury rdzeni CPU.";
             d["Hardware inventory (what this PC has)"] = "Wykaz sprzętu (z czego składa się komputer)";
             d["PC overview (one screen)"] = "Przegląd komputera (jeden ekran)";
             d["Last 20 system errors"] = "Ostatnie 20 błędów systemu";
@@ -235,6 +236,12 @@ namespace RepairToolkit
             d["Unknown"] = "Nieznany";
             d["ACPI thermal zone (not CPU core)"] = "Strefa termiczna ACPI (nie rdzenie CPU)";
             d["Status is Windows-reported; activity is a snapshot."] = "Stan zgłasza Windows; obciążenie to pomiar chwilowy.";
+            d["Shortcuts select tools; repairs require Run."] = "Skróty wybierają narzędzia; naprawy wymagają uruchomienia.";
+            d["Flush DNS cache"] = "Wyczyść pamięć podręczną DNS";
+            d["Restart a network adapter"] = "Uruchom ponownie kartę sieciową";
+            d["Restart print spooler"] = "Zrestartuj bufor wydruku";
+            d["Device Manager"] = "Menedżer urządzeń";
+            d["Open Windows Update"] = "Otwórz Windows Update";
             d["Run diagnostics"] = "Uruchom diagnostykę";
             return d;
         }

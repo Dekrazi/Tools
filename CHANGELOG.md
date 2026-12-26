@@ -2,6 +2,15 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.3
+
+- **Diagnostic Intelligence redesign**: starts with actionable findings; separate passed, unsupported/unverified, not-tested and context results. Groups local event records by source/ID (and safe application/service metadata), shows timestamps and nearby-restart evidence instead of inferring component faults from totals. Adds provider failure reasons and links to specific follow-up checks; a passing disk or device check no longer recommends a repair.
+- **Dark-theme text**: explicit readable grid/menu text rather than inherited black fonts; measured contrast across all five themes.
+- **Dashboard**: quick links for DNS flush, restarting one selected adapter, spooler restart, Device Manager and Windows Update; repairs require Run and applicable confirmation. Native sensor availability and elevation wording clarified.
+- **Verification**: source/catalog order, bilingual metadata, executable compilation, synthetic diagnostic and color tests, long-command transport and read-only collector integration on the Windows CI VM. Real-system Windows 10/11 UI, physical sensors and actual repairs remain manual test gates.
+
+**PL:** Przebudowa diagnostyki: najpierw wyniki wymagające działania; osobno kontrole zaliczone, niezweryfikowane, nieobsługiwane, nieprzeprowadzone i kontekst. Grupowanie zdarzeń według źródła i ID, bezpieczne szczegóły aplikacji/usługi, daty i zdarzenia w pobliżu restartu, przyczyny braku danych oraz konkretne następne testy. Poprawiona czytelność ciemnego interfejsu we wszystkich pięciu motywach; na Pulpicie skróty do DNS, restartu jednej karty sieciowej, bufora wydruku, Menedżera urządzeń i Windows Update. Naprawy wymagają uruchomienia i odpowiedniego potwierdzenia. Weryfikacja rzeczywistego sprzętu i interfejsu Windows 10/11 pozostaje ręczna.
+
 ## 7.2
 
 - **Diagnostic Intelligence**: user-started, read-only scan using shared Dashboard findings; structured states, evidence and next tool, explicit unavailable telemetry, cancellation and optional text report. Additional local event, update and security checks; no automatic repairs or network probes.

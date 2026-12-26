@@ -948,6 +948,17 @@ Tr 'A short ICMP sample is not a bandwidth test and cannot prove that a connecti
       <descriptionPl>Czyści lokalną pamięć podręczną resolvera DNS; w niektórych konfiguracjach wymaga terminala z uprawnieniami administratora.</descriptionPl>
       <code>ipconfig /flushdns</code>
     </command>
+    <command title="Restart a network adapter" titlePl="Uruchom ponownie kartę sieciową" risk="caution" shell="PowerShell (admin)" admin="true" norp="true" param="ADAPTER_INDEX" paramLabel="Interface index from Active adapters (ifIndex):" paramLabelPl="Indeks interfejsu z Aktywnych kart sieciowych (ifIndex):" paramDefault="" undo="Temporarily interrupts connections. If the adapter does not reconnect, re-enable it locally in Network Connections." undoPl="Chwilowo przerywa połączenia. Jeśli karta nie połączy się ponownie, włącz ją lokalnie w Połączeniach sieciowych." keywords="network adapter reset restart reconnect ethernet wifi" keywordsPl="sieć karta reset restart ethernet wifi">
+      <description>Restarts just the selected active network adapter without resetting TCP/IP or deleting settings. Do not run during remote support unless losing connectivity is acceptable.</description>
+      <descriptionPl>Uruchamia ponownie tylko wybraną aktywną kartę sieciową bez resetowania TCP/IP i usuwania ustawień. Nie uruchamiaj podczas zdalnej pomocy, jeśli utrata połączenia nie jest akceptowalna.</descriptionPl>
+      <code>$index = 0
+if (-not [int]::TryParse("ADAPTER_INDEX", [ref]$index) -or $index -le 0) { throw (Tr 'Enter a positive interface index from Active adapters.' 'Podaj dodatni indeks interfejsu z Aktywnych kart sieciowych.') }
+$a = @(Get-NetAdapter -ErrorAction Stop | Where-Object { $_.ifIndex -eq $index -and $_.Status -eq 'Up' })
+if ($a.Count -ne 1) { throw (Tr 'No unique active adapter matches that index. Run Active adapters again.' 'Brak jednej aktywnej karty o tym indeksie. Ponów polecenie Aktywne karty sieciowe.') }
+$a[0] | Select-Object Name,InterfaceDescription,ifIndex,Status
+$a[0] | Restart-NetAdapter -Confirm:$false -ErrorAction Stop
+Get-NetAdapter -ErrorAction Stop | Where-Object { $_.ifIndex -eq $index } | Select-Object Name,ifIndex,Status,LinkSpeed</code>
+    </command>
     <command title="Proxy settings" titlePl="Ustawienia proxy" risk="safe" shell="CMD / PowerShell" admin="false" keywords="network internet wifi wi-fi wireless dns router ip adapter no internet cannot connect website not loading wifi problem" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa brak internetu nie można się połączyć strona się nie ładuje problem z wifi">
       <description>WinHTTP proxy (system services) and the per-user Internet Options proxy / PAC script.</description>
       <descriptionPl>Proxy WinHTTP (usługi systemowe) oraz proxy / skrypt PAC z Opcji internetowych użytkownika.</descriptionPl>
@@ -1029,7 +1040,7 @@ if (-not $cfg) { "No active network with a default gateway was found." } else {
     <command title="Active adapters" titlePl="Aktywne karty sieciowe" risk="safe" shell="PowerShell" admin="false" keywords="network internet wifi wi-fi wireless dns router ip adapter no internet cannot connect website not loading wifi problem" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa brak internetu nie można się połączyć strona się nie ładuje problem z wifi">
       <description>Adapters that are currently up, with MAC address and link speed.</description>
       <descriptionPl>Karty, które są aktualnie włączone, z adresem MAC i szybkością łącza.</descriptionPl>
-      <code>$a = Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object Status -eq "Up"; if ($a) { $a | Select-Object Name,InterfaceDescription,MacAddress,LinkSpeed | Format-Table -AutoSize } else { "No active network adapter - this PC is not connected to any network." }</code>
+      <code>$a = Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object Status -eq "Up"; if ($a) { $a | Select-Object ifIndex,Name,InterfaceDescription,MacAddress,LinkSpeed | Format-Table -AutoSize } else { "No active network adapter - this PC is not connected to any network." }</code>
     </command>
     <command title="IP configuration" titlePl="Konfiguracja IP" risk="safe" shell="PowerShell" admin="false" quick="ps" keywords="network internet wifi wi-fi wireless dns router ip adapter" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa">
       <description>Compact PowerShell view of addresses, gateways and DNS servers.</description>
@@ -1145,6 +1156,11 @@ DISM /Online /Cleanup-Image /RestoreHealth
 "Step 3/3: sfc /scannow"
 sfc /scannow
 "Finished. Restart the PC afterwards."</code>
+    </command>
+    <command title="SFC — verify system files (no repair)" risk="safe" shell="CMD / PowerShell (admin)" admin="true" titlePl="SFC — sprawdź pliki systemowe (bez naprawy)" keywords="windows integrity repair sfc dism verify corruption blue screen" keywordsPl="windows integralność naprawa sfc dism weryfikacja uszkodzenia niebieski ekran">
+      <description>Verifies protected Windows system files without repairing them. This can take time and Windows may update its CBS log; no repair is initiated.</description>
+      <descriptionPl>Weryfikuje chronione pliki systemowe Windows bez ich naprawiania. Może potrwać i uzupełnić dziennik CBS; nie inicjuje naprawy.</descriptionPl>
+      <code>sfc /verifyonly</code>
     </command>
     <command title="SFC — repair system files" risk="caution" shell="CMD / PowerShell (admin)" admin="true" titlePl="SFC — napraw pliki systemowe" quick="cmd" undo="Replaced files cannot be reverted; the CBS log lists what changed." undoPl="Zastąpionych plików nie da się cofnąć; dziennik CBS wymienia zmiany." keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
       <description>Run after DISM when system-file corruption is suspected.</description>
@@ -4169,6 +4185,9 @@ Win+.                     Wybór emoji</block>
   </category>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
+      <block kind="heading">7.3</block>
+      <block kind="text">Diagnostic Intelligence — actionable findings first; separate passed, unsupported, unverified, not-tested and context results. Event groups identify providers/IDs, timestamps and safe details, not a component fault from a count. Follow-up tools and clear missing-provider reasons. No automatic repairs.</block>
+      <block kind="text">Dark themes — higher text contrast and explicit readable cells. Dashboard shortcuts: DNS flush, restart one selected network adapter, spooler restart, Device Manager and Windows Update. Select the tool; repairs require Run and applicable confirmation.</block>
       <block kind="heading">7.2</block>
       <block kind="text">Diagnostic Intelligence — explicit read-only scan, shared Dashboard findings, evidence and recommended follow-up commands, unavailable checks, cancellation and optional text report. Event 41 alone is not a hardware diagnosis.</block>
       <block kind="text">List rendering — cover native separators below the last command without painting over rows or headers. Long-command transport and regression checks expanded.</block>
@@ -4256,6 +4275,9 @@ Win+.                     Wybór emoji</block>
       <block kind="text">Base — tabbed catalog, console with UAC helper, English and Polish</block>
     </reference>
     <reference lang="pl">
+      <block kind="heading">7.3</block>
+      <block kind="text">Inteligentna diagnostyka — najpierw wyniki wymagające działania; osobno kontrole zaliczone, nieobsługiwane, niezweryfikowane, nieprzeprowadzone i kontekst. Grupowanie zdarzeń według źródła/ID, czasu i bezpiecznych szczegółów, bez wnioskowania o awarii części z samej liczby wpisów. Konkretne kolejne narzędzia i przyczyny braku danych. Bez automatycznych napraw.</block>
+      <block kind="text">Ciemne motywy — wyższy kontrast tekstu i czytelne komórki list. Skróty Pulpitu: DNS, restart jednej karty sieciowej, restart bufora wydruku, Menedżer urządzeń i Windows Update. Wybierz narzędzie; naprawy wymagają uruchomienia i odpowiedniego potwierdzenia.</block>
       <block kind="heading">7.2</block>
       <block kind="text">Inteligentna diagnostyka — skan tylko do odczytu, wspólne wyniki z Pulpitem, dowody i kolejne narzędzia, jawne braki danych, anulowanie i opcjonalny raport tekstowy. Samo zdarzenie 41 nie jest diagnozą sprzętu.</block>
       <block kind="text">Rysowanie listy — zakrywanie separatorów poniżej ostatniego polecenia bez zasłaniania wierszy i nagłówka. Rozszerzone testy transportu długich poleceń i regresji.</block>
@@ -4373,6 +4395,17 @@ Show-Section 'DEFENDER' { Get-MpComputerStatus | Select-Object AntivirusEnabled,
       <code>$ci = [System.Globalization.CultureInfo]::InvariantCulture
 function N($x, [int]$d = 1) { ([math]::Round([double]$x, $d)).ToString($ci) }
 function Kv([string]$k, $v) { $k + "`t" + ([string]$v -replace '[\r\n\t]', ' ') }
+# Diagnostic failure reasons intentionally contain no raw exception message, paths or private data.
+function Reason([string]$key, $record, [string]$fallback = 'empty') {
+  if (-not $global:ToolsDiagnosticScan) { return }
+  if ($null -eq $record) { Kv ('reason.' + $key) $fallback; return }
+  $id = ([string]$record.FullyQualifiedErrorId -split ',')[0] -replace '[^a-zA-Z0-9._-]', ''
+  $cat = [string]$record.CategoryInfo.Category
+  $reason = 'failed'
+  if ($cat -in 'PermissionDenied','SecurityError' -or $id -match 'AccessDenied|Unauthorized|0x80070005') { $reason = 'access' }
+  elseif ($cat -in 'NotImplemented','NotInstalled' -or $id -match 'NotSupported|Unsupported|InvalidClass|InvalidNamespace|CommandNotFound|0x80041010|0x8004100E') { $reason = 'unsupported' }
+  Kv ('reason.' + $key) ($reason + '|' + $cat + ':' + $id)
+}
 $warn = New-Object System.Collections.Generic.List[string]
 function W([string]$sev, [string]$text, [string]$cmd) { $warn.Add($sev + '|' + ($text -replace '[|\r\n\t]', ' ') + '|' + $cmd) }
 $complete = $true
@@ -4383,6 +4416,71 @@ function DeviceHealth($items) {
   elseif ($statuses -contains 'Degraded') { 'Degraded' }
   elseif ($statuses.Count -gt 0 -and @($statuses | Where-Object { $_ -ne 'OK' }).Count -eq 0) { 'OK' }
   else { 'Unknown' }
+}
+# The explicit scan samples at most 1,000 records per category; the Dashboard's existing count remains unchanged.
+function ReadEvents($filter) {
+  try { Get-WinEvent -FilterHashtable $filter -MaxEvents 1000 -ErrorAction Stop }
+  catch { if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') { throw } }
+}
+function Stamp($event) { if ($event.TimeCreated) { $event.TimeCreated.ToString('yyyy-MM-dd HH:mm:ss', $ci) } else { '' } }
+# Use only well-known event XML fields, and whitelist simple filenames, service names or numeric codes.
+function EventField($event, [string]$name) {
+  try {
+    [xml]$xml = $event.ToXml()
+    $v = @($xml.Event.EventData.Data | Where-Object { $_.Name -eq $name } | Select-Object -First 1)
+    if ($v.Count -gt 0) { [string]$v[0].'#text' }
+  } catch { }
+}
+function SafeEventLabel($event) {
+  $provider = [string]$event.ProviderName
+  $field = if ($provider -eq 'Application Error') { 'AppName' } elseif ($provider -eq 'Service Control Manager') { 'param1' } else { '' }
+  if ($field) {
+    $value = [string](EventField $event $field)
+    if ($field -eq 'AppName' -and $value -match '^[\w.()-]{1,70}\.exe$') { return $value }
+    if ($field -eq 'param1' -and $value -match '^[\w .()-]{1,70}$') { return $value }
+  }
+  return ''
+}
+function EventMeta($event) {
+  $provider = [string]$event.ProviderName
+  if ($provider -eq 'Application Error') {
+    $value = [string](EventField $event 'ModuleName')
+    if ($value -match '^[\w.()-]{1,70}\.(dll|exe|sys)$') { return (Tr 'Module: ' 'Moduł: ') + $value }
+  }
+  if ($provider -eq 'Microsoft-Windows-Kernel-Power') {
+    $value = [string](EventField $event 'BugcheckCode')
+    if ($value -match '^\d{1,10}$' -and $value -ne '0') { return 'Bugcheck code (decimal): ' + $value }
+  }
+  if ($provider -eq 'Microsoft-Windows-WER-SystemErrorReporting') {
+    $value = [string](EventField $event 'param1')
+    if ($value -match '^\s*(0x[0-9a-fA-F]{1,8})\b') { return 'Bugcheck: ' + $Matches[1] }
+  }
+  if ($provider -eq 'Microsoft-Windows-WHEA-Logger') {
+    $value = [string](EventField $event 'ErrorSource')
+    if ($value -match '^\d{1,8}$') { return 'ErrorSource: ' + $value }
+  }
+  return ''
+}
+function WriteGroups([string]$key, $events) {
+  if (@($events).Count -ge 1000) { Kv ('sample.' + $key) 1 }
+  $i = 0
+  foreach ($g in @($events | Group-Object -Property { ([string]$_.ProviderName + '|' + $_.Id + '|' + (SafeEventLabel $_)) } | Sort-Object Count -Descending | Select-Object -First 8)) {
+    $sorted = @($g.Group | Sort-Object TimeCreated -Descending)
+    $latest = $sorted[0]; $oldest = $sorted[$sorted.Count - 1]
+    $provider = ([string]$latest.ProviderName -replace '[|\r\n\t]', ' ')
+    Kv ('event.' + $key + '.' + (++$i)) ($provider + '|' + $latest.Id + '|' + $g.Count + '|' + (Stamp $latest) + '|' + (Stamp $oldest) + '|' + (SafeEventLabel $latest) + '|' + (EventMeta $latest))
+  }
+}
+function NearRestarts($events, $restarts) {
+  $near = 0
+  $recentRestarts = @($restarts | Select-Object -First 30)
+  foreach ($e in $events) {
+    if (-not $e.TimeCreated) { continue }
+    foreach ($r in $recentRestarts) {
+      if ($r.TimeCreated -and [math]::Abs(($e.TimeCreated - $r.TimeCreated).TotalMinutes) -le 10) { $near++; break }
+    }
+  }
+  return $near
 }
 function EventCount($filter) {
   try { @(Get-WinEvent -FilterHashtable $filter -ErrorAction Stop).Count }
@@ -4417,8 +4515,8 @@ try {
     Kv 'cpu.health' (DeviceHealth $cpu)
     $loadSamples = @($cpu | Where-Object { $null -ne $_.LoadPercentage })
     if ($loadSamples.Count -gt 0) { Kv 'cpu.load' (N (($loadSamples | Measure-Object LoadPercentage -Average).Average) 0) }
-  }
-} catch { }
+  } else { Reason 'cpu.health' $null 'empty' }
+} catch { Reason 'cpu.health' $_ }
 $temp = $null
 try { $tz = @(Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation -ErrorAction Stop); if ($tz.Count -gt 0) { $t = ($tz | Measure-Object Temperature -Maximum).Maximum; if ($t -gt 200) { $temp = $t - 273.15 } } } catch { }
 if ($null -eq $temp) { try { $z = @(Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction Stop); if ($z.Count -gt 0) { $temp = ($z | Measure-Object CurrentTemperature -Maximum).Maximum / 10 - 273.15 } } catch { } }
@@ -4443,8 +4541,8 @@ try {
   if ($gpu.Count -gt 0) {
     Kv 'gpu.name' (($gpu | ForEach-Object { $_.Name }) -join ', ')
     Kv 'gpu.health' (DeviceHealth $gpu)
-  }
-} catch { }
+  } else { Reason 'gpu.health' $null 'empty' }
+} catch { Reason 'gpu.health' $_ }
 try {
   $samples = @(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop | Where-Object { $null -ne $_.UtilizationPercentage -and $_.Name -match '^pid_\d+_(.+)$' })
   if ($samples.Count -gt 0) {
@@ -4465,11 +4563,12 @@ if (@($gpu | Where-Object { $_.PNPDeviceID -match 'VEN_10DE' }).Count -gt 0) {
         $gt = ($temps | Measure-Object -Maximum).Maximum
         Kv 'gpu.temp' (N $gt 0)
         if ($gt -ge 90) { W 'amber' (Tr ("High NVIDIA GPU temperature: " + $gt + " C.") ("Wysoka temperatura GPU NVIDIA: " + $gt + " C.")) 'GPU and driver details' }
-      }
-    } catch { }
+      } else { Reason 'gpu.temp' $null 'failed' }
+    } catch { Reason 'gpu.temp' $_ }
     finally { $global:LASTEXITCODE = 0 }
-  }
-}
+  } else { Reason 'gpu.temp' $null 'unsupported' }
+} elseif ($gpu.Count -gt 0) { Reason 'gpu.temp' $null 'unsupported' }
+else { Reason 'gpu.temp' $null 'empty' }
 # Busiest physical disk activity; PercentIdleTime avoids summing multiple drives/requests.
 try {
   $idle = @(Get-CimInstance Win32_PerfFormattedData_PerfDisk_PhysicalDisk -ErrorAction Stop | Where-Object { $_.Name -ne '_Total' -and $null -ne $_.PercentIdleTime })
@@ -4477,8 +4576,13 @@ try {
 } catch { }
 try {
   $volumes = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction Stop)
-  if ($volumes.Count -eq 0) { $complete = $false }
+  if ($volumes.Count -eq 0) { $complete = $false; Reason 'volumes' $null 'empty' }
   foreach ($v in $volumes) {
+    if ($global:ToolsDiagnosticScan) {
+      Kv ('filesystem.' + $v.DeviceID) $v.FileSystem
+      if ($null -ne $v.VolumeDirty) { Kv ('dirty.' + $v.DeviceID) ([int][bool]$v.VolumeDirty) }
+      else { Reason ('dirty.' + $v.DeviceID) $null 'empty' }
+    }
     if ($v.Size -and $null -ne $v.FreeSpace) {
       Kv 'vol' ($v.DeviceID + '|' + ([string]$v.VolumeName -replace '\|', ' ') + '|' + (N ($v.Size / 1GB) 1) + '|' + (N ($v.FreeSpace / 1GB) 1))
       $pct = $v.FreeSpace / $v.Size * 100
@@ -4486,22 +4590,26 @@ try {
       elseif ($pct -lt 10) { W 'amber' (Tr ("Drive " + $v.DeviceID + " is nearly full (" + (N $pct 0) + "% free).") ("Dysk " + $v.DeviceID + " jest prawie pełny (wolne: " + (N $pct 0) + "%).")) 'Volumes and free space' }
     } else { $complete = $false }
   }
-} catch { $complete = $false }
+} catch { $complete = $false; Reason 'volumes' $_ }
 $physical = @()
-try { $physical = @(Get-PhysicalDisk -ErrorAction Stop) } catch { $complete = $false }
+$diskIndex = 0
+try { $physical = @(Get-PhysicalDisk -ErrorAction Stop); if ($physical.Count -eq 0) { Reason 'disk.inventory' $null 'empty' } } catch { $complete = $false; Reason 'disk.inventory' $_ }
 if ($physical.Count -eq 0) {
   $complete = $false
   # The device inventory remains useful even when the storage provider is unavailable.
   try { foreach ($d in @(Get-CimInstance Win32_DiskDrive -ErrorAction Stop)) {
+    $diskIndex++; Reason ("disk:${diskIndex}.telemetry") $null 'unsupported'
     $size = ''; if ($d.Size -gt 0) { $size = N ($d.Size / 1e9) 0 }; Kv 'disk' (([string]$d.Model -replace '\|', ' ') + '|' + $size + '|' + ([string]$d.InterfaceType -replace '\|', ' ') + '|Unknown||')
   } } catch { }
 } else {
   foreach ($d in $physical) {
+    $diskIndex++
+    $reasonKey = "disk:${diskIndex}.telemetry"
     $kind = ([string]$d.MediaType + ' ' + [string]$d.BusType).Trim()
     $dt = ''; $dw = ''
     try {
       $rc = $d | Get-StorageReliabilityCounter -ErrorAction Stop | Select-Object -First 1
-      if (-not $rc) { $complete = $false }
+      if (-not $rc) { $complete = $false; Reason $reasonKey $null 'empty' }
       else {
         if ($null -ne $rc.Temperature -and $rc.Temperature -gt 0 -and $rc.Temperature -le 120) { $dt = [string]$rc.Temperature }
         if (([string]$d.MediaType -eq 'SSD' -or [string]$d.BusType -eq 'NVMe') -and $null -ne $rc.Wear -and $rc.Wear -ge 0) { $dw = [string]$rc.Wear }
@@ -4509,8 +4617,9 @@ if ($physical.Count -eq 0) {
         if ($dw -ne '' -and [int]$dw -ge 80) { W 'amber' (Tr ("Disk " + $d.FriendlyName + " reports wear of " + $dw + "%.") ("Dysk " + $d.FriendlyName + " zgłasza zużycie " + $dw + "%.")) 'SMART counters (temperature, wear, power-on hours, errors)' }
         if ($rc.ReadErrorsUncorrected -gt 0 -or $rc.WriteErrorsUncorrected -gt 0) { W 'amber' (Tr ("Disk " + $d.FriendlyName + " reports uncorrected read/write errors.") ("Dysk " + $d.FriendlyName + " zgłasza niepoprawione błędy odczytu/zapisu.")) 'SMART counters (temperature, wear, power-on hours, errors)' }
         if ($null -eq $rc.ReadErrorsUncorrected -or $null -eq $rc.WriteErrorsUncorrected) { $complete = $false }
+        if ($dt -eq '' -or (($kind -match 'SSD|NVMe') -and $dw -eq '')) { Reason $reasonKey $null 'empty' }
       }
-    } catch { $complete = $false }
+    } catch { $complete = $false; Reason $reasonKey $_ }
     $health = [string]$d.HealthStatus
     if ($health -notin 'Healthy','Warning','Unhealthy') { $health = 'Unknown'; $complete = $false }
     $size = ''; if ($d.Size -gt 0) { $size = N ($d.Size / 1e9) 0 }
@@ -4523,19 +4632,20 @@ if ($physical.Count -eq 0) {
 }
 try {
   $pred = @(Get-CimInstance -Namespace root/wmi -ClassName MSStorageDriver_FailurePredictStatus -ErrorAction Stop)
-  if ($pred.Count -eq 0) { $complete = $false }
+  if ($pred.Count -eq 0) { $complete = $false; Reason 'check.smart' $null 'empty' }
   $knownPred = @($pred | Where-Object { $null -ne $_.PredictFailure })
   if ($knownPred.Count -gt 0) { Kv 'check.smart' (@($knownPred | Where-Object PredictFailure).Count); Kv 'check.smart.providers' $knownPred.Count }
+  else { Reason 'check.smart' $null 'empty' }
   foreach ($f in $pred) {
     if ($null -eq $f.PredictFailure) { $complete = $false }
     elseif ($f.PredictFailure) { W 'red' (Tr 'SMART predicts a disk failure - back up the data now.' 'SMART przewiduje awarię dysku - zrób teraz kopię danych.') 'SMART counters (temperature, wear, power-on hours, errors)' }
   }
-} catch { $complete = $false }
+} catch { $complete = $false; Reason 'check.smart' $_ }
 $why = @()
 $rebootOk = $true
-try { if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired' -ErrorAction Stop) { $why += 'Windows Update' } } catch { $rebootOk = $false }
-try { if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending' -ErrorAction Stop) { $why += (Tr 'component servicing' 'serwisowanie składników') } } catch { $rebootOk = $false }
-try { if ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction Stop).PendingFileRenameOperations) { $why += (Tr 'file operations' 'operacje na plikach') } } catch { $rebootOk = $false }
+try { if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired' -ErrorAction Stop) { $why += 'Windows Update' } } catch { $rebootOk = $false; Reason 'reboot' $_ }
+try { if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending' -ErrorAction Stop) { $why += (Tr 'component servicing' 'serwisowanie składników') } } catch { $rebootOk = $false; Reason 'reboot' $_ }
+try { if ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction Stop).PendingFileRenameOperations) { $why += (Tr 'file operations' 'operacje na plikach') } } catch { $rebootOk = $false; Reason 'reboot' $_ }
 if ($why.Count -gt 0) {
   Kv 'reboot' '1'
   Kv 'reboot.why' ($why -join ', ')
@@ -4552,7 +4662,7 @@ try {
     else { W 'amber' (Tr ($b.Name + ": error code " + $code) ($b.Name + ": kod błędu " + $code)) 'Devices with errors' }
   }
   if ($bad.Count -gt 4) { W 'amber' (Tr ("... and " + ($bad.Count - 4) + " more device(s) with errors.") ("... i jeszcze urządzeń z błędami: " + ($bad.Count - 4) + ".")) 'Devices with errors' }
-} catch { $complete = $false }
+} catch { $complete = $false; Reason 'check.devices' $_ }
 try {
   $bs = Get-CimInstance -Namespace root/wmi -ClassName BatteryStaticData -ErrorAction Stop | Select-Object -First 1
   $bf = Get-CimInstance -Namespace root/wmi -ClassName BatteryFullChargedCapacity -ErrorAction Stop | Select-Object -First 1
@@ -4563,20 +4673,30 @@ try {
   }
 } catch { }
 $since = (Get-Date).AddDays(-30)
+$shutdownEvents = @(); $wheaEvents = @()
 try {
-  $k = EventCount @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41; StartTime = $since }
-  if ($k -eq 0) { $k = EventCount @{ LogName = 'System'; Id = 6008; StartTime = $since } }
+  $shutdownFilter = @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41; StartTime = $since }
+  if ($global:ToolsDiagnosticScan) {
+    $shutdownEvents = @(ReadEvents $shutdownFilter)
+    if ($shutdownEvents.Count -eq 0) { $shutdownEvents = @(ReadEvents @{LogName='System'; ProviderName='EventLog'; Id=6008; StartTime=$since}) }
+    $k = $shutdownEvents.Count
+  } else {
+    $k = EventCount $shutdownFilter
+    if ($k -eq 0) { $k = EventCount @{ LogName = 'System'; Id = 6008; StartTime = $since } }
+  }
   Kv 'check.shutdowns' $k
   if ($k -ge 1) {
     $severity = if ($k -ge 3) { 'red' } else { 'amber' }
     W $severity (Tr ("$k unexpected shutdown event(s) in the last 30 days.") ("Zdarzenia nieoczekiwanych wyłączeń w ostatnich 30 dniach: $k.")) 'Crashes and unexpected shutdowns (IDs 41, 1001, 6008)'
   }
-} catch { $complete = $false }
+} catch { $complete = $false; Reason 'check.shutdowns' $_ }
 try {
-  $h = EventCount @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Logger'; StartTime = $since }
+  $wheaFilter = @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Logger'; StartTime = $since }
+  if ($global:ToolsDiagnosticScan) { $wheaEvents = @(ReadEvents $wheaFilter); $h = $wheaEvents.Count }
+  else { $h = EventCount $wheaFilter }
   Kv 'check.whea' $h
   if ($h -ge 1) { W 'amber' (Tr ("$h hardware event record(s) (WHEA) in the last 30 days.") ("Zdarzenia sprzętowe (WHEA) w ostatnich 30 dniach: $h.")) 'Hardware errors (WHEA, last 20)' }
-} catch { $complete = $false }
+} catch { $complete = $false; Reason 'check.whea' $_ }
 try {
   $active = @(Get-NetIPConfiguration -All -ErrorAction Stop | Where-Object { $_.NetAdapter.Status -eq 'Up' })
   $cfg = $null
@@ -4617,32 +4737,66 @@ try {
     Kv 'net.internet' 'Disconnected'
     W 'amber' (Tr 'No active network connection.' 'Brak aktywnego połączenia sieciowego.') 'IP / gateway / DNS details'
   }
-} catch { $complete = $false }
+} catch { $complete = $false; Reason 'network' $_ }
 # Deeper checks are opt-in. The Dashboard refresh never runs these additional queries.
 if ($global:ToolsDiagnosticScan) {
-  function EvidenceCount([string]$key, $filter) {
-    try { Kv $key (EventCount $filter) } catch { }
+  function EvidenceEvents([string]$key, [string]$category, $filter, [bool]$near = $false) {
+    try {
+      $records = @(ReadEvents $filter)
+      Kv $key $records.Count
+      WriteGroups $category $records
+      if ($near -and $shutdownEvents.Count -gt 0) { Kv ('near.' + $category) (NearRestarts $records $shutdownEvents) }
+    } catch { Reason $key $_ }
   }
   Kv 'check.windowdays' 30
-  EvidenceCount 'check.bugcheck' @{LogName='System'; ProviderName='Microsoft-Windows-WER-SystemErrorReporting'; Id=1001; StartTime=$since}
-  EvidenceCount 'check.diskerrors' @{LogName='System'; ProviderName='disk'; Id=7,51,153; StartTime=$since}
-  EvidenceCount 'check.display' @{LogName='System'; ProviderName='Display'; Id=4101; StartTime=$since}
-  EvidenceCount 'check.appcrash' @{LogName='Application'; ProviderName='Application Error'; Id=1000; StartTime=$since}
-  EvidenceCount 'check.systemerrors' @{LogName='System'; Level=2; StartTime=$since}
-  EvidenceCount 'check.memoryrecords' @{LogName='System'; ProviderName='Microsoft-Windows-MemoryDiagnostics-Results'; StartTime=$since}
+  WriteGroups 'shutdown' $shutdownEvents
+  WriteGroups 'whea' $wheaEvents
+  if ($shutdownEvents.Count -gt 0) { Kv 'near.whea' (NearRestarts $wheaEvents $shutdownEvents) }
+  EvidenceEvents 'check.bugcheck' 'bugcheck' @{LogName='System'; ProviderName='Microsoft-Windows-WER-SystemErrorReporting'; Id=1001; StartTime=$since} $true
+  # Include disk and common storage-port reset/time-out IDs with exact provider/id pairs.
+  try {
+    $diskEvents = @(
+      ReadEvents @{LogName='System'; ProviderName='disk'; Id=7,11,15,51,153,157; StartTime=$since}
+      foreach ($p in @('storahci','stornvme','iaStorA','iaStorAC','iaStorVD')) {
+        try { ReadEvents @{LogName='System'; ProviderName=$p; Id=129,153; StartTime=$since} } catch { }
+      }
+    )
+    $diskEvents = @($diskEvents | Sort-Object TimeCreated -Descending | Select-Object -First 1000)
+    Kv 'check.diskerrors' $diskEvents.Count
+    WriteGroups 'disk' $diskEvents
+  } catch { Reason 'check.diskerrors' $_ }
+  EvidenceEvents 'check.display' 'display' @{LogName='System'; ProviderName='Display'; Id=4101; StartTime=$since} $true
+  EvidenceEvents 'check.appcrash' 'app' @{LogName='Application'; ProviderName='Application Error'; Id=1000; StartTime=$since}
+  EvidenceEvents 'check.systemerrors' 'system' @{LogName='System'; Level=2; StartTime=$since}
+  try {
+    $memoryEvents = @(ReadEvents @{LogName='System'; ProviderName='Microsoft-Windows-MemoryDiagnostics-Results'; StartTime=$since})
+    Kv 'check.memoryrecords' $memoryEvents.Count
+    if ($memoryEvents.Count -gt 0) {
+      $latestMemory = $memoryEvents | Sort-Object TimeCreated -Descending | Select-Object -First 1
+      Kv 'check.memory.time' (Stamp $latestMemory)
+      $result = [string](EventField $latestMemory 'CompletionType')
+      if ($result -match '^(Pass|Fail)$') { Kv 'check.memory.result' $result.ToLowerInvariant() }
+      $pages = [string](EventField $latestMemory 'NumBadPages')
+      if ($pages -match '^\d{1,12}$') { Kv 'check.memory.badpages' $pages }
+    }
+  } catch { Reason 'check.memoryrecords' $_ }
+  try {
+    $av = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop)
+    Kv 'check.antivirus.registered' $av.Count
+  } catch { }
   try {
     $mp = Get-MpComputerStatus -ErrorAction Stop
     if ($null -ne $mp.AntivirusEnabled) { Kv 'check.defender' ([int]$mp.AntivirusEnabled) }
     if ($null -ne $mp.RealTimeProtectionEnabled) { Kv 'check.realtime' ([int]$mp.RealTimeProtectionEnabled) }
-  } catch { }
+  } catch { Reason 'check.defender' $_; Reason 'check.realtime' $_ }
   try {
     $fw = @(Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop)
     if ($fw.Count -gt 0) {
       Kv 'check.firewall.total' $fw.Count
       Kv 'check.firewall.off' (@($fw | Where-Object { $_.Enabled -eq $false }).Count)
-    }
-  } catch { }
-  try { Kv 'check.secureboot' ([int](Confirm-SecureBootUEFI -ErrorAction Stop)) } catch { }
+    } else { Reason 'check.firewall' $null 'empty' }
+  } catch { Reason 'check.firewall' $_ }
+  try { Kv 'check.secureboot' ([int](Confirm-SecureBootUEFI -ErrorAction Stop)) } catch { Reason 'check.secureboot' $_ }
   try {
     $latest = Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1
     if ($latest) { Kv 'check.hotfix' ($latest.InstalledOn.ToString('yyyy-MM-dd', $ci)) }

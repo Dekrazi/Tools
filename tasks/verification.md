@@ -38,3 +38,10 @@ This Linux environment contains no .NET Framework compiler, compatible Mono comp
 - Repeatable local static verification: `python3 tasks/verify_static.py` (passed; optional `--baseline-zip` also passed against original WIP).
 - `app.manifest` now matches assembly version. The GitHub Actions Windows workflow performs the safe checks and uploads an executable only after success. This is not a release or a substitute for the manual checklist above.
 - Windows CI run [51927964056](https://github.com/Dekrazi/Tools/actions/runs/51927964056) passed on Windows Server 2022: 189 executable scripts parsed by Windows PowerShell 5.1; C# compiled with warnings as errors, assembly 7.1.0.0; exact CLI list (189 entries, order and flags) matched; executable uploaded as artifact. GUI, Windows 10/11, physical telemetry, UAC, actual diagnostic execution and repair tests remain unrun.
+
+## 7.3 development verification plan
+
+- Real extended diagnostic collector now runs in the isolated Windows CI VM, passes structured results to the engine, and prints no raw event/device/network data. This does not verify physical sensors or all providers.
+- Synthetic rules include a healthy disk, missing SMART, denied telemetry, recurring events, app crash, historical memory failures and separate not-tested states. Headless palette test checks five themes and inherited black text fallback (4.5:1 minimum).
+- Additional opt-in catalog actions: one selected adapter restart (caution, explicit validated index, elevation), SFC verify-only (no repair; Windows logs may change when requested). Neither is executed in CI.
+- Manual Windows 10/11, languages, themes, high DPI, UI interaction, UAC, actual hardware and workstation operations remain outstanding. No release without explicit approval.

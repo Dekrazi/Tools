@@ -1,3 +1,15 @@
+TOOLS 7.3 - changelog (vs 7.2)
+================================
+EN: Diagnostic Intelligence prioritizes actionable findings, event provider/ID groups, timestamps,
+    specific follow-ups and provider failure reasons. Passed, unsupported, unverified, untested and
+    context results are separate. No automatic repair. Improved dark-theme text contrast; Dashboard
+    shortcuts select DNS flush, one adapter restart, spooler, Device Manager and Windows Update.
+PL: Inteligentna diagnostyka nadaje priorytet problemom, grupuje zdarzenia, pokazuje daty,
+    przyczyny braku danych i konkretne testy. Osobne kontrole zaliczone, niezweryfikowane,
+    nieobsługiwane, nieprzeprowadzone i kontekst. Bez automatycznych napraw. Poprawa kontrastu
+    ciemnych motywów; skróty Pulpitu do DNS, restartu jednej karty, bufora wydruku,
+    Menedżera urządzeń i Windows Update.
+
 TOOLS 7.2 - changelog (vs 7.1)
 ================================
 EN: Diagnostic Intelligence: explicit read-only scan, shared dashboard findings, evidence,

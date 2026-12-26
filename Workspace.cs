@@ -91,6 +91,65 @@ namespace RepairToolkit
             return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
         }
 
+        // Some WinForms controls inherit SystemColors.WindowText (black) rather than
+        // Color.Empty. Resolve owner-drawn text against its actual background.
+        static double Linear(int value)
+        {
+            double c = value / 255.0;
+            return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
+
+        static double Luminance(Color color)
+        {
+            return 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+        }
+
+        public static double Contrast(Color a, Color b)
+        {
+            double x = Luminance(a), y = Luminance(b);
+            return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+        }
+
+        public static Color ReadableText(Color preferred, Color background, Color fallback)
+        {
+            if (preferred.IsEmpty || preferred.ToArgb() == SystemColors.WindowText.ToArgb() || preferred.ToArgb() == SystemColors.ControlText.ToArgb())
+                preferred = fallback;
+            if (Contrast(preferred, background) >= 4.5) return preferred;
+            Color target = Contrast(Color.White, background) >= Contrast(Color.Black, background) ? Color.White : Color.Black;
+            for (int i = 1; i <= 20; i++)
+            {
+                Color adjusted = Mix(preferred, target, i / 20.0);
+                if (Contrast(adjusted, background) >= 4.5) return adjusted;
+            }
+            return target;
+        }
+
+        // Headless palette regression test; no operating-system or hardware operations.
+        public static int ContrastSelfTest()
+        {
+            Theme original = Current;
+            try
+            {
+                foreach (Theme theme in Themes)
+                {
+                    Apply(theme);
+                    foreach (Color background in new[] { Panel, Hover, Sel, Surface, ConsoleBg })
+                        foreach (Color requested in new[] { Color.Empty, Color.Black, SystemColors.WindowText, Text, Muted, Accent, Ok, Blue, Amber, Red })
+                        {
+                            Color actual = ReadableText(requested, background, Text);
+                            if (Contrast(actual, background) < 4.5 || actual.ToArgb() == Color.Black.ToArgb()) return 1;
+                        }
+                    foreach (Color dot in new[] { Ok, Blue, Amber, Red })
+                    {
+                        Color pill = Mix(Panel, dot, 0.10);
+                        if (Contrast(ReadableText(dot, pill, Text), pill) < 4.5) return 2;
+                    }
+                }
+                return 0;
+            }
+            finally { Apply(original); }
+        }
+
         // Every theme shares the same dark technical base; only the accent (and the tints derived from it) changes.
         static Theme MakeTheme(string id, string name, string namePl, Color accent)
         {
@@ -99,7 +158,7 @@ namespace RepairToolkit
             {
                 Id = id, Name = name, NamePl = namePl, Accent = accent, Bg = bg, Surface = surface, Panel = panel,
                 Line = Color.FromArgb(38, 49, 55), Hover = Mix(panel, accent, 0.06), Sel = Mix(panel, accent, 0.14),
-                Text = Color.FromArgb(224, 231, 234), Muted = Color.FromArgb(137, 150, 156), ConsoleBg = Color.FromArgb(11, 14, 16),
+                Text = Color.FromArgb(224, 231, 234), Muted = Color.FromArgb(165, 178, 184), ConsoleBg = Color.FromArgb(11, 14, 16),
                 AccentDim = Mix(bg, accent, 0.5), AccentBg = Mix(surface, accent, 0.08), RowAlt = Mix(panel, bg, 0.25)
             };
         }
@@ -251,7 +310,7 @@ namespace RepairToolkit
                 using (var pen = new Pen(Line)) e.Graphics.DrawLine(pen, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
                 var bounds = e.Bounds;
                 bounds.X += 14;
-                TextRenderer.DrawText(e.Graphics, e.Header.Text.ToUpperInvariant(), headFont, bounds, Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(e.Graphics, e.Header.Text.ToUpperInvariant(), headFont, bounds, ReadableText(Muted, Surface, Text), TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             };
             list.DrawItem += (s, e) => { };
             list.DrawSubItem += (s, e) =>
@@ -268,7 +327,7 @@ namespace RepairToolkit
                     int x = e.Bounds.X + 16;
                     if (entry.Admin) { DrawShield(e.Graphics, x, e.Bounds.Y + (e.Bounds.Height - 13) / 2); x += 18; }
                     Color nameColor = entry.CopyOnly && !sel ? Muted : Text;
-                    TextRenderer.DrawText(e.Graphics, e.SubItem.Text, nameFont, new Rectangle(x, e.Bounds.Y, Math.Max(0, e.Bounds.Right - x - 8), e.Bounds.Height), nameColor, flags);
+                    TextRenderer.DrawText(e.Graphics, e.SubItem.Text, nameFont, new Rectangle(x, e.Bounds.Y, Math.Max(0, e.Bounds.Right - x - 8), e.Bounds.Height), ReadableText(nameColor, back, Text), flags);
                     return;
                 }
                 var bounds = e.Bounds;
@@ -276,7 +335,7 @@ namespace RepairToolkit
                 bounds.Width -= 18;
                 if (entry != null && e.ColumnIndex == 1)
                 {
-                    Color dot = e.SubItem.ForeColor.IsEmpty ? Muted : e.SubItem.ForeColor;
+                    Color dot = ReadableText(e.SubItem.ForeColor, back, Muted);
                     var old = e.Graphics.SmoothingMode;
                     e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                     int pillWidth = Math.Min(Math.Max(0, bounds.Width), TextRenderer.MeasureText(e.Graphics, e.SubItem.Text, headFont).Width + 18);
@@ -285,14 +344,16 @@ namespace RepairToolkit
                         var pill = new Rectangle(bounds.X, e.Bounds.Y + (e.Bounds.Height - 22) / 2, pillWidth, 22);
                         using (var path = InfoStrip.Round(pill, 9))
                         using (var brush = new SolidBrush(Mix(Panel, dot, 0.10))) e.Graphics.FillPath(brush, path);
-                        TextRenderer.DrawText(e.Graphics, e.SubItem.Text, headFont, pill, dot, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                        TextRenderer.DrawText(e.Graphics, e.SubItem.Text, headFont, pill, ReadableText(dot, Mix(Panel, dot, 0.10), Text), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                     }
                     e.Graphics.SmoothingMode = old;
                     return;
                 }
-                Color color = e.SubItem.ForeColor;
+                // General-purpose grids (including diagnostics) may have no explicit
+                // color on the first subitem. Never let the OS default black leak in.
+                Color color = e.ColumnIndex == 0 ? Text : e.SubItem.ForeColor;
                 if (entry != null && e.ColumnIndex == 2) color = sel ? Text : Muted;
-                TextRenderer.DrawText(e.Graphics, e.SubItem.Text, entry != null ? descFont : list.Font, bounds, color.IsEmpty ? Text : color, flags);
+                TextRenderer.DrawText(e.Graphics, e.SubItem.Text, entry != null ? descFont : list.Font, bounds, ReadableText(color, back, Text), flags);
             };
             return list;
         }
@@ -395,7 +456,7 @@ namespace RepairToolkit
                         using (var fill = new SolidBrush(Skin.Mix(BackColor, pill.Color, 0.14))) g.FillPath(fill, path);
                         using (var pen = new Pen(Skin.Mix(BackColor, pill.Color, 0.55))) g.DrawPath(pen, path);
                     }
-                    TextRenderer.DrawText(g, label, font, rect, pill.Color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                    TextRenderer.DrawText(g, label, font, rect, Skin.ReadableText(pill.Color, Skin.Mix(BackColor, pill.Color, 0.14), Skin.Text), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
                     x += width + 6;
                 }
             }
@@ -442,7 +503,9 @@ namespace RepairToolkit
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
-            e.TextColor = (e.Item.Selected && e.Item.Enabled) ? Skin.Accent : e.Item.ForeColor;
+            Color background = e.Item.Selected && e.Item.Enabled ? Skin.Sel : Skin.Surface;
+            Color preferred = !e.Item.Enabled ? Skin.Muted : (e.Item.Selected ? Skin.Accent : e.Item.ForeColor);
+            e.TextColor = Skin.ReadableText(preferred, background, Skin.Text);
             base.OnRenderItemText(e);
         }
     }
@@ -505,7 +568,7 @@ namespace RepairToolkit
                 TimeSpan t = DateTime.Now - runStarted;
                 state.Text = stateBase + " \u2022 " + ((int)t.TotalMinutes).ToString("00") + ":" + t.Seconds.ToString("00");
             };
-            var menu = new ContextMenuStrip();
+            var menu = new ContextMenuStrip { BackColor = Skin.Surface, ForeColor = Skin.Text, ShowImageMargin = false };
             menu.Items.Add(Loc.T("Copy"), null, delegate { if (output.SelectionLength > 0) output.Copy(); });
             menu.Items.Add(Loc.T("Select all"), null, delegate { output.SelectAll(); });
             output.ContextMenuStrip = menu;
@@ -651,7 +714,7 @@ namespace RepairToolkit
             if (lineStart > output.TextLength) lineStart = output.TextLength;
             output.SelectionStart = lineStart;
             output.SelectionLength = output.TextLength - lineStart;
-            output.SelectionColor = col;
+            output.SelectionColor = Skin.ReadableText(col, Skin.ConsoleBg, Skin.Text);
             output.SelectedText = done.ToString() + curLine.ToString();
             lineStart = Math.Max(0, output.TextLength - curLine.Length);
             output.SelectionStart = output.TextLength;
@@ -664,7 +727,7 @@ namespace RepairToolkit
             lastCol = Skin.Text;
             output.SelectionStart = output.TextLength;
             output.SelectionLength = 0;
-            output.SelectionColor = col;
+            output.SelectionColor = Skin.ReadableText(col, Skin.ConsoleBg, Skin.Text);
             output.AppendText(text);
             output.SelectionColor = Skin.Text;
             lineStart = output.TextLength;

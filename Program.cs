@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("7.2.0.0")]
+[assembly: AssemblyVersion("7.3.0.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -33,6 +33,8 @@ namespace RepairToolkit
         {
             try
             {
+                if (args.Length == 1 && args[0] == "--selftest-colors") return Skin.ContrastSelfTest();
+                if (args.Length == 1 && args[0] == "--selftest-collector") return VerifyCollector();
                 if (args.Length == 1 && args[0] == "--selftest-diagnostics") return DiagnosticEngine.SelfTest();
                 if (args.Length == 2 && args[0] == "--elevated-run") return CommandRunner.ElevatedHelper(args[1]);
                 if (args.Length >= 1 && (args[0] == "--run" || args[0] == "--list")) return Cli.Run(args);   // command-line mode, no window
@@ -61,6 +63,21 @@ namespace RepairToolkit
                 MessageBox.Show(Loc.T("The application could not start.") + "\n" + ex.Message, "Tools");
                 return 1;
             }
+        }
+        // A safe integration probe for the CI Windows VM, not a customer's machine.
+        // Do not log device names, network addresses or raw event records in CI.
+        static int VerifyCollector()
+        {
+            Loc.Pl = false;
+            var entry = Catalog.Load().SelectMany(c => c.Entries).FirstOrDefault(e => e.Special == "dashboard");
+            if (entry == null) return 1;
+            string output = CommandRunner.RunHidden(entry, 120000, System.Threading.CancellationToken.None, true);
+            if (string.IsNullOrEmpty(output)) return 2;
+            var d = DashData.Parse(output);
+            if (d.Get("check.extended") != "1" || (d.Get("admin") != "0" && d.Get("admin") != "1")) return 3;
+            if (d.Get("win.caption").Length == 0 || !d.Values.ContainsKey("ram.total")) return 4;
+            if (DiagnosticEngine.Evaluate(d, true).Count == 0) return 5;
+            return 0;
         }
     }
 
@@ -890,7 +907,7 @@ namespace RepairToolkit
             box.SelectionStart = box.TextLength;
             box.SelectionLength = 0;
             box.SelectionFont = font;
-            box.SelectionColor = color;
+            box.SelectionColor = Skin.ReadableText(color, box.BackColor, Skin.Text);
             box.AppendText(value);
         }
 

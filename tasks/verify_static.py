@@ -163,6 +163,22 @@ def verify(baseline=None):
     check("entry.Desc" not in source["Workspace.cs"] and bool(info_lines) and all("e.Desc" not in line for line in info_lines)
           and "list.ShowItemToolTips = true" in program and "item.ToolTipText = (e.Desc" in program,
           "Command list uses hover-only descriptions (undo guidance may remain visible)")
+    # Font fallback uses a measured contrast threshold; the Windows executable tests
+    # actual System.Drawing colors for all five themes.
+    skin = source["Workspace.cs"]
+    check("Color color = e.ColumnIndex == 0 ? Text" in skin and "ReadableText(color, back, Text)" in skin,
+          "Generic grid first column and inherited colors cannot fall back to black")
+    check("--selftest-colors" in program and "--selftest-colors" in verifier and "Contrast(actual, background) < 4.5" in skin,
+          "Theme contrast regression test is called by Windows CI")
+    quick = {"Flush DNS cache", "Restart a network adapter", "Restart print spooler", "Device Manager", "Open Windows Update"}
+    check(quick <= title_set and all('"' + t + '"' in source["Dashboard.cs"] for t in quick),
+          "Requested Dashboard quick action links resolve without executing repairs")
+    restart = next((e for _, e in pairs if e.get("title") == "Restart a network adapter"), None)
+    check(restart is not None and restart.get("risk") == "caution" and restart.get("admin") == "true"
+          and restart.get("param") == "ADAPTER_INDEX" and "[int]::TryParse" in (restart.findtext("code") or ""),
+          "Adapter restart requires administrator, confirmation, and explicit validated index")
+    check("--selftest-collector" in program and "--selftest-collector" in verifier and "CommandRunner.RunHidden(entry, 120000" in program,
+          "CI includes a read-only extended collector integration probe")
     print(f"Static checks: {len(errors)} failure(s). C# compilation, PowerShell parsing and runtime verification are separate Windows checks.")
     return int(bool(errors))
 

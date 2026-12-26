@@ -1,5 +1,5 @@
 # Windows PowerShell 5.1 verification: parse commands, compile, and list the embedded
-# catalog. Does not execute catalog commands, probe customer hardware, or contact
+# catalog. Executes only designated read-only self-tests on the CI machine, never customer hardware or repair commands; does not contact
 # network targets. Temporary files are cleaned; only an explicitly requested artifact
 # directory receives the verified portable executable.
 param([string]$ArtifactDirectory)
@@ -79,6 +79,19 @@ try {
         if ($diag.ExitCode -ne 0) { throw "Diagnostic self-test failed: $($diag.ExitCode)" }
     } finally { $diag.Dispose() }
     Write-Host 'PASS: synthetic diagnostic rules, follow-up links and Workstation step 2 command length in EN/PL.'
+    $colors = Start-Process -FilePath $exe -ArgumentList '--selftest-colors' -PassThru
+    try {
+        if (-not $colors.WaitForExit(30000)) { $colors.Kill(); throw 'Theme contrast self-test timed out.' }
+        if ($colors.ExitCode -ne 0) { throw "Theme contrast self-test failed: $($colors.ExitCode)" }
+    } finally { $colors.Dispose() }
+    Write-Host 'PASS: five theme palettes, inherited black text fallback and semantic color contrast (4.5:1 minimum).'
+    $collector = Start-Process -FilePath $exe -ArgumentList '--selftest-collector' -PassThru
+    try {
+        if (-not $collector.WaitForExit(150000)) { $collector.Kill(); throw 'Read-only collector integration test timed out.' }
+        if ($collector.ExitCode -ne 0) { throw "Read-only collector integration test failed: $($collector.ExitCode)" }
+    } finally { $collector.Dispose() }
+    Write-Host 'PASS: actual read-only extended collector on the Windows CI VM, structured results reaching the diagnostic engine (no sensitive output).'
+
     if ($ArtifactDirectory) {
         [void](New-Item -ItemType Directory -Path $ArtifactDirectory -Force)
         $artifact = Join-Path $ArtifactDirectory (Split-Path -Leaf $exe)

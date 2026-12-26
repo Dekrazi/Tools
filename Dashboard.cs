@@ -290,6 +290,7 @@ namespace RepairToolkit
             hw.Lines.Add(Percent(Loc.T("CPU load"), load));
             hw.Lines.Add(Health(Loc.T("CPU status"), d.Get("cpu.health")));
             hw.Lines.Add(L(KText, Loc.T("CPU core temperature"), Temp(d.Get("cpu.temp"))));
+            if (string.IsNullOrEmpty(d.Get("cpu.temp"))) hw.Lines.Add(L(KMuted, Loc.T("Windows does not expose a reliable CPU core sensor here.")));
             hw.Lines.Add(L(KText, Loc.T("ACPI thermal zone (not CPU core)"), Temp(d.Get("acpi.temp"))));
             hw.Lines.Add(L(KGap, ""));
             hw.Lines.Add(L(KSection, "GPU"));
@@ -319,7 +320,7 @@ namespace RepairToolkit
             {
                 hw.Lines.Add(L(KGap, ""));
                 hw.Lines.Add(L(KMuted, Loc.T("Some readings need administrator rights or are not provided by this PC.")));
-                if (d.Get("admin") == "0") hw.Lines.Add(L(KLink, Loc.T("Restart as administrator for full readings"), "", 0, Skin.Accent, "@admin"));
+                if (d.Get("admin") == "0") hw.Lines.Add(L(KLink, Loc.T("Restart as administrator for additional readings"), "", 0, Skin.Accent, "@admin"));
             }
             cards.Add(hw);
 
@@ -375,13 +376,13 @@ namespace RepairToolkit
 
             var warn = new Card { Title = Loc.T("NEEDS ATTENTION"), Icon = "events" };
             var findings = DiagnosticEngine.Evaluate(d, d.Get("check.extended") == "1");
-            var actionable = findings.FindAll(x => x.State == FindingState.Critical || x.State == FindingState.Warning || x.Id.StartsWith("collector:", StringComparison.Ordinal));
+            var actionable = findings.FindAll(DiagnosticEngine.Actionable);
             foreach (var f in actionable)
             {
                 Color c = f.State == FindingState.Critical ? Skin.Red : (f.State == FindingState.Warning ? Skin.Amber : Skin.Blue);
                 warn.Lines.Add(L(KWarn, f.Title, "", 0, c, f.Command ?? "PC overview (one screen)"));
             }
-            bool complete = d.Get("warn.scan") == "1" && d.Get("warn.coverage") != "partial" && !findings.Exists(x => x.State == FindingState.Unavailable);
+            bool complete = d.Get("warn.scan") == "1" && d.Get("warn.coverage") != "partial" && !findings.Exists(DiagnosticEngine.Unverified);
             if (actionable.Count == 0) warn.Lines.Add(L(KBig, complete ? Loc.T("No issues detected") : Loc.T("No issues detected in available checks"), "", 0, complete ? Skin.Ok : Skin.Muted));
             if (!complete) warn.Lines.Add(L(KMuted, Loc.T("Some checks were unavailable.")));
 
@@ -393,7 +394,8 @@ namespace RepairToolkit
             cards.Insert(0, warn);
 
             var go = new Card { Title = Loc.T("SHORTCUTS"), Icon = "quickfix" };
-            foreach (string t in new string[] { "Hardware inventory (what this PC has)", "PC overview (one screen)", "Full system report", "Last 20 system errors" })
+            go.Lines.Add(L(KMuted, Loc.T("Shortcuts select tools; repairs require Run.")));
+            foreach (string t in new string[] { "Hardware inventory (what this PC has)", "PC overview (one screen)", "Full system report", "Last 20 system errors", "Flush DNS cache", "Restart a network adapter", "Restart print spooler", "Device Manager", "Open Windows Update" })
                 go.Lines.Add(L(KLink, Loc.T(t), "", 0, Skin.Accent, t));
             cards.Add(go);
             return cards;
