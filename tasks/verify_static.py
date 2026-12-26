@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CS = {"Program.cs", "Model.cs", "Loc.cs", "Runner.cs", "Workspace.cs",
-      "Navigation.cs", "Dashboard.cs", "Icons.cs"}
+      "Navigation.cs", "Dashboard.cs", "Icons.cs", "Diagnostics.cs"}
 ORDER = {
     "cpu": ["CPU and chipset: drivers info and search links"],
     "bios": ["Motherboard: info and driver search links"],

@@ -17,7 +17,35 @@ namespace RepairToolkit
     // ======================================================================================
     public class BufferedListView : ListView
     {
-        public BufferedListView() { DoubleBuffered = true; }
+        const int WmPaint = 0x000F, LvmGetHeader = 0x101F;
+        [StructLayout(LayoutKind.Sequential)]
+        struct NativeRect { public int Left, Top, Right, Bottom; }
+        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
+
+        public BufferedListView() { DoubleBuffered = true; GridLines = false; }
+
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            // The native themed list can leave vertical separators beneath the last row.
+            // Cover only the empty client area, never headers, rows or scrollbars.
+            if (m.Msg != WmPaint || View != View.Details || !IsHandleCreated || IsDisposed) return;
+            var area = ClientRectangle;
+            int bottom = 0;
+            if (Items.Count > 0) bottom = GetItemRect(Items.Count - 1).Bottom;
+            else
+            {
+                NativeRect header;
+                IntPtr handle = SendMessage(Handle, LvmGetHeader, IntPtr.Zero, IntPtr.Zero);
+                if (handle == IntPtr.Zero || !GetWindowRect(handle, out header)) return;
+                bottom = PointToClient(new Point(header.Right, header.Bottom)).Y;
+            }
+            bottom = Math.Max(area.Top, bottom);
+            if (bottom < area.Bottom)
+                using (var g = Graphics.FromHwnd(Handle))
+                using (var bg = new SolidBrush(BackColor)) g.FillRectangle(bg, area.Left, bottom, area.Width, area.Bottom - bottom);
+        }
     }
 
     // Native tree double buffering plus buffered owner drawing; supported on Windows 10/11.

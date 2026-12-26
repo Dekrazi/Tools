@@ -122,7 +122,7 @@ namespace RepairToolkit
         Panel head, scroller;
         ThinScroll thin;
         Label title, subtitle, stamp;
-        Button refresh;
+        Button refresh, diagnostic;
         Canvas canvas;
         bool loading, failed;
 
@@ -140,6 +140,9 @@ namespace RepairToolkit
             head.Controls.Add(subtitle);
             head.Controls.Add(stamp);
             head.Controls.Add(refresh);
+            diagnostic = Skin.Button(Loc.T("Run diagnostics"), true);
+            diagnostic.Click += (s,e) => Raise("@diagnostics");
+            head.Controls.Add(diagnostic);
             head.Resize += (s, e) => PlaceHeader();
             scroller = new Panel { Dock = DockStyle.Fill, BackColor = Skin.Bg };
             canvas = new Canvas(this) { Dock = DockStyle.Fill };
@@ -157,17 +160,22 @@ namespace RepairToolkit
 
         void PlaceHeader()
         {
-            refresh.Location = new Point(Math.Max(20, head.ClientSize.Width - refresh.Width - 18), 16);
-            int sx = refresh.Left - stamp.Width - 14;
-            bool narrow = sx < title.Right + 12;
-            stamp.Location = new Point(narrow ? 21 : sx, narrow ? 78 : 24);
-            head.Height = narrow ? 108 : 84;
+            if (diagnostic == null) return;
+            int right = Math.Max(20, head.ClientSize.Width - refresh.Width - 18);
+            bool narrow = right - diagnostic.Width - 8 < title.Right + 12;
+            refresh.Location = new Point(right, narrow ? 78 : 16);
+            diagnostic.Location = new Point(Math.Max(18, right - diagnostic.Width - 8), refresh.Top);
+            int sx = diagnostic.Left - stamp.Width - 14;
+            bool stampBelow = narrow || sx < title.Right + 12;
+            stamp.Location = new Point(stampBelow ? 21 : sx, narrow ? 120 : (stampBelow ? 78 : 24));
+            head.Height = narrow ? 148 : (stampBelow ? 108 : 84);
         }
 
         public void SetLoading()
         {
             loading = true;
             refresh.Enabled = false;
+            diagnostic.Enabled = false;
             stamp.Text = Loc.T("Collecting system information...");
             PlaceHeader();
             canvas.Invalidate();
@@ -178,6 +186,7 @@ namespace RepairToolkit
             loading = false;
             failed = d == null || (d.Values.Count == 0 && d.Volumes.Count == 0);
             refresh.Enabled = true;
+            diagnostic.Enabled = true;
             stamp.Text = failed ? "" : Loc.F("Updated {0}", when.ToString("HH:mm:ss"));
             PlaceHeader();
             canvas.SetCards(failed ? new List<Card>() : BuildCards(d));
@@ -365,15 +374,17 @@ namespace RepairToolkit
             cards.Add(rb);
 
             var warn = new Card { Title = Loc.T("NEEDS ATTENTION"), Icon = "events" };
-            foreach (var w in d.Warnings)
+            var findings = DiagnosticEngine.Evaluate(d, d.Get("check.extended") == "1");
+            var actionable = findings.FindAll(x => x.State == FindingState.Critical || x.State == FindingState.Warning || x.Id.StartsWith("collector:", StringComparison.Ordinal));
+            foreach (var f in actionable)
             {
-                if (w.Length < 2 || string.IsNullOrWhiteSpace(w[1])) continue;
-                Color c = w[0] == "red" ? Skin.Red : (w[0] == "amber" ? Skin.Amber : Skin.Blue);
-                warn.Lines.Add(L(KWarn, w[1], "", 0, c, w.Length > 2 && !string.IsNullOrWhiteSpace(w[2]) ? w[2] : "PC overview (one screen)"));
+                Color c = f.State == FindingState.Critical ? Skin.Red : (f.State == FindingState.Warning ? Skin.Amber : Skin.Blue);
+                warn.Lines.Add(L(KWarn, f.Title, "", 0, c, f.Command ?? "PC overview (one screen)"));
             }
-            bool complete = d.Get("warn.scan") == "1" && d.Get("warn.coverage") != "partial";
-            if (warn.Lines.Count == 0) warn.Lines.Add(L(KBig, complete ? Loc.T("No issues detected") : Loc.T("No issues detected in available checks"), "", 0, complete ? Skin.Ok : Skin.Muted));
+            bool complete = d.Get("warn.scan") == "1" && d.Get("warn.coverage") != "partial" && !findings.Exists(x => x.State == FindingState.Unavailable);
+            if (actionable.Count == 0) warn.Lines.Add(L(KBig, complete ? Loc.T("No issues detected") : Loc.T("No issues detected in available checks"), "", 0, complete ? Skin.Ok : Skin.Muted));
             if (!complete) warn.Lines.Add(L(KMuted, Loc.T("Some checks were unavailable.")));
+
             // Surface actionable issues first, without hiding the existing overview cards.
             cards.Remove(hw);
             cards.Remove(net);

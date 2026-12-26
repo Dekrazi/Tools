@@ -44,7 +44,7 @@ try {
     $compilerArgs = @('/nologo','/target:winexe','/platform:anycpu','/optimize+','/warn:3','/warnaserror+','/codepage:65001',
         "/out:$exe",'/win32manifest:app.manifest','/win32icon:app.ico','/resource:Catalog.xml,Catalog.xml',
         '/r:System.dll','/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.Xml.dll','/r:System.Xml.Linq.dll',
-        'Program.cs','Model.cs','Loc.cs','Runner.cs','Workspace.cs','Navigation.cs','Dashboard.cs','Icons.cs')
+        'Program.cs','Model.cs','Loc.cs','Runner.cs','Workspace.cs','Navigation.cs','Dashboard.cs','Icons.cs','Diagnostics.cs')
     & $csc @compilerArgs
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'C# compile failed.' }
     $version = [Reflection.AssemblyName]::GetAssemblyName($exe).Version
@@ -73,6 +73,12 @@ try {
     }
     Write-Host "PASS: exact embedded catalog CLI listing ($($rows.Count) runnable entries, ordering and flags)."
 
+    $diag = Start-Process -FilePath $exe -ArgumentList '--selftest-diagnostics' -PassThru
+    try {
+        if (-not $diag.WaitForExit(30000)) { $diag.Kill(); throw 'Diagnostic self-test timed out.' }
+        if ($diag.ExitCode -ne 0) { throw "Diagnostic self-test failed: $($diag.ExitCode)" }
+    } finally { $diag.Dispose() }
+    Write-Host 'PASS: synthetic diagnostic rules, follow-up links and Workstation step 2 command length in EN/PL.'
     if ($ArtifactDirectory) {
         [void](New-Item -ItemType Directory -Path $ArtifactDirectory -Force)
         $artifact = Join-Path $ArtifactDirectory (Split-Path -Leaf $exe)

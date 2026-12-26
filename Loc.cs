@@ -235,6 +235,7 @@ namespace RepairToolkit
             d["Unknown"] = "Nieznany";
             d["ACPI thermal zone (not CPU core)"] = "Strefa termiczna ACPI (nie rdzenie CPU)";
             d["Status is Windows-reported; activity is a snapshot."] = "Stan zgłasza Windows; obciążenie to pomiar chwilowy.";
+            d["Run diagnostics"] = "Uruchom diagnostykę";
             return d;
         }
     }

@@ -52,3 +52,10 @@ Exact catalog order; warning links resolve; missing values explicitly unavailabl
 - GitHub branch: codex-7.1; draft PR #1. All 30 migrated repository file hashes verified; master unchanged. Windows CI run 51927964056 passed static checks, parsed 189 executable PowerShell scripts, compiled 7.1.0.0 with warnings as errors, matched all 189 runnable CLI catalog entries, and uploaded PCRepairToolkit_7.1.exe. Real-system manual verification still outstanding. Updated checkout/upload actions to their Node 24 versions after CI reported Node 20 deprecation; Windows CI run 51928119024 also passed and uploaded the portable executable.
 
 - Verified in the Codex cloud checkout at ebfb654cdd607806eb4cd4ac5b19a8362968df0e: 30 static checks passed, zero failures, clean codex-7.1 branch. The environment is pinned to this verified commit; the start skill selects the current candidate tip only on a fresh, clean, automatically provisioned checkout and preserves explicit branch selections and existing work. No source changes, merge, or release were performed during cloud setup. Real Windows UI and hardware testing remains outstanding.
+
+# 7.2 — approved build (2026-12-26)
+- [x] Establish 7.1 baseline at 101d78a; repeat static audit vs original WIP. Prior Windows CI compiled and listed catalog; real hardware/UI tests not claimed.
+- [ ] FEAT-001: shared dashboard/diagnostic data, explicit read-only scan, structured evidence/state and next command, cancel, bilingual report export. Extend existing collector only for explicit deeper checks; no automatic repairs or network probes.
+- [ ] BUG/Issue #2: prevent column artifacts in empty list area; test all themes manually on Windows.
+- [ ] Workstation step 2: verify command-line transport and both language variants; do not execute workstation-changing commands in CI.
+- [ ] Version, bilingual changelog, source backup, illustrative previews and release gate; compile on separate development branch, no merge/tag/release.

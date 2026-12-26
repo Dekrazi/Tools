@@ -19,6 +19,7 @@ The interface is available in **English and Polish** (titles, descriptions, tool
 - **UAC done safely** - the app starts as a normal user; commands that need administrator rights are run by a small elevated helper over a named pipe that accepts **only the embedded catalog entries** (category + title + one validated parameter). *Restart as administrator* removes the prompts.
 - **Restore point first** switch - asks Windows for a System Restore point before commands that change the system.
 - **Dashboard** - opens first, above START in the tree. Windows, CPU/GPU utilization and reported status, disk activity and reliability, memory, free space, network status and actionable Needs attention items. Read-only; unavailable readings are marked n/a. ACPI is a thermal-zone reading, not CPU core temperature. NVIDIA temperature requires its utility; storage temperature and wear depend on permissions and hardware. Manual latency/loss test is available from the network card.
+- **Diagnostic Intelligence (7.2)** — click Run diagnostics on Dashboard. Read-only evidence, explicit unavailable checks, recommended catalog tools, cancellation and optional TXT report. No automatic repair. / PL: Uruchom diagnostykę: skan tylko do odczytu, dowody, następne narzędzia, braki danych, anulowanie i opcjonalny raport.
 - **Hardware inventory** - the key hardware in one short list: motherboard, processor, memory, graphics and storage.
 - **Search understands symptoms** - type *slow*, *no internet*, *blue screen*, *will not boot* or *printer* and get the commands that help (English and Polish keywords).
 - **Undo hints** - Caution and High commands say how to undo them, in the confirmation, in the selected-command toolbar and its tooltip, and at the top of the console.
@@ -41,7 +42,7 @@ The exe is not code-signed, so Windows SmartScreen or an antivirus may warn abou
 
 ## Development
 
-See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.1 source candidate still requires Windows runtime testing.
+See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.2 development candidate requires Windows runtime testing; existing 7.1 preview images are historical.
 
 ## Build from source
 

@@ -4169,6 +4169,9 @@ Win+.                     Wybór emoji</block>
   </category>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
+      <block kind="heading">7.2</block>
+      <block kind="text">Diagnostic Intelligence — explicit read-only scan, shared Dashboard findings, evidence and recommended follow-up commands, unavailable checks, cancellation and optional text report. Event 41 alone is not a hardware diagnosis.</block>
+      <block kind="text">List rendering — cover native separators below the last command without painting over rows or headers. Long-command transport and regression checks expanded.</block>
       <block kind="heading">7.1</block>
       <block kind="text">Dashboard — moved above START in the navigation tree; only Tool catalog and Operations console tabs remain. Ctrl+1 opens the Dashboard, Ctrl+2 returns to the last catalog category, Ctrl+3 opens the console.</block>
       <block kind="text">Read-only hardware and network readings, explicit unavailable values, actionable Needs attention, manual latency/loss test. ACPI zone readings are not CPU core temperatures. Driver details/search links first in the CPU, motherboard and GPU categories; Event Viewer and Device Manager prioritized.</block>
@@ -4253,6 +4256,9 @@ Win+.                     Wybór emoji</block>
       <block kind="text">Base — tabbed catalog, console with UAC helper, English and Polish</block>
     </reference>
     <reference lang="pl">
+      <block kind="heading">7.2</block>
+      <block kind="text">Inteligentna diagnostyka — skan tylko do odczytu, wspólne wyniki z Pulpitem, dowody i kolejne narzędzia, jawne braki danych, anulowanie i opcjonalny raport tekstowy. Samo zdarzenie 41 nie jest diagnozą sprzętu.</block>
+      <block kind="text">Rysowanie listy — zakrywanie separatorów poniżej ostatniego polecenia bez zasłaniania wierszy i nagłówka. Rozszerzone testy transportu długich poleceń i regresji.</block>
       <block kind="heading">7.1</block>
       <block kind="text">Pulpit — przeniesiony nad START w drzewie nawigacji; pozostały zakładki Katalog narzędzi i Konsola operacji. Ctrl+1 otwiera Pulpit, Ctrl+2 wraca do ostatniej kategorii, Ctrl+3 otwiera konsolę.</block>
       <block kind="text">Odczyty sprzętu i sieci, oznaczenie brakujących danych, problemy wymagające uwagi, ręczny test opóźnienia i utraty pakietów. Strefa ACPI nie oznacza temperatury rdzeni CPU. Szczegóły i linki wyszukiwania sterowników na początku kategorii CPU, płyty głównej i GPU; priorytet Podglądu zdarzeń i Menedżera urządzeń.</block>
@@ -4518,6 +4524,8 @@ if ($physical.Count -eq 0) {
 try {
   $pred = @(Get-CimInstance -Namespace root/wmi -ClassName MSStorageDriver_FailurePredictStatus -ErrorAction Stop)
   if ($pred.Count -eq 0) { $complete = $false }
+  $knownPred = @($pred | Where-Object { $null -ne $_.PredictFailure })
+  if ($knownPred.Count -gt 0) { Kv 'check.smart' (@($knownPred | Where-Object PredictFailure).Count); Kv 'check.smart.providers' $knownPred.Count }
   foreach ($f in $pred) {
     if ($null -eq $f.PredictFailure) { $complete = $false }
     elseif ($f.PredictFailure) { W 'red' (Tr 'SMART predicts a disk failure - back up the data now.' 'SMART przewiduje awarię dysku - zrób teraz kopię danych.') 'SMART counters (temperature, wear, power-on hours, errors)' }
@@ -4536,6 +4544,7 @@ if ($why.Count -gt 0) {
 if (-not $rebootOk) { $complete = $false }
 try {
   $bad = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode &lt;&gt; 0' -ErrorAction Stop)
+  Kv 'check.devices' $bad.Count
   foreach ($b in ($bad | Select-Object -First 4)) {
     $code = [int]$b.ConfigManagerErrorCode
     if ($code -eq 28) { W 'amber' (Tr ($b.Name + ": driver not installed (code 28)") ($b.Name + ": brak zainstalowanego sterownika (kod 28)")) 'Devices with errors' }
@@ -4557,6 +4566,7 @@ $since = (Get-Date).AddDays(-30)
 try {
   $k = EventCount @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41; StartTime = $since }
   if ($k -eq 0) { $k = EventCount @{ LogName = 'System'; Id = 6008; StartTime = $since } }
+  Kv 'check.shutdowns' $k
   if ($k -ge 1) {
     $severity = if ($k -ge 3) { 'red' } else { 'amber' }
     W $severity (Tr ("$k unexpected shutdown event(s) in the last 30 days.") ("Zdarzenia nieoczekiwanych wyłączeń w ostatnich 30 dniach: $k.")) 'Crashes and unexpected shutdowns (IDs 41, 1001, 6008)'
@@ -4564,6 +4574,7 @@ try {
 } catch { $complete = $false }
 try {
   $h = EventCount @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Logger'; StartTime = $since }
+  Kv 'check.whea' $h
   if ($h -ge 1) { W 'amber' (Tr ("$h hardware event record(s) (WHEA) in the last 30 days.") ("Zdarzenia sprzętowe (WHEA) w ostatnich 30 dniach: $h.")) 'Hardware errors (WHEA, last 20)' }
 } catch { $complete = $false }
 try {
@@ -4607,6 +4618,37 @@ try {
     W 'amber' (Tr 'No active network connection.' 'Brak aktywnego połączenia sieciowego.') 'IP / gateway / DNS details'
   }
 } catch { $complete = $false }
+# Deeper checks are opt-in. The Dashboard refresh never runs these additional queries.
+if ($global:ToolsDiagnosticScan) {
+  function EvidenceCount([string]$key, $filter) {
+    try { Kv $key (EventCount $filter) } catch { }
+  }
+  Kv 'check.windowdays' 30
+  EvidenceCount 'check.bugcheck' @{LogName='System'; ProviderName='Microsoft-Windows-WER-SystemErrorReporting'; Id=1001; StartTime=$since}
+  EvidenceCount 'check.diskerrors' @{LogName='System'; ProviderName='disk'; Id=7,51,153; StartTime=$since}
+  EvidenceCount 'check.display' @{LogName='System'; ProviderName='Display'; Id=4101; StartTime=$since}
+  EvidenceCount 'check.appcrash' @{LogName='Application'; ProviderName='Application Error'; Id=1000; StartTime=$since}
+  EvidenceCount 'check.systemerrors' @{LogName='System'; Level=2; StartTime=$since}
+  EvidenceCount 'check.memoryrecords' @{LogName='System'; ProviderName='Microsoft-Windows-MemoryDiagnostics-Results'; StartTime=$since}
+  try {
+    $mp = Get-MpComputerStatus -ErrorAction Stop
+    if ($null -ne $mp.AntivirusEnabled) { Kv 'check.defender' ([int]$mp.AntivirusEnabled) }
+    if ($null -ne $mp.RealTimeProtectionEnabled) { Kv 'check.realtime' ([int]$mp.RealTimeProtectionEnabled) }
+  } catch { }
+  try {
+    $fw = @(Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop)
+    if ($fw.Count -gt 0) {
+      Kv 'check.firewall.total' $fw.Count
+      Kv 'check.firewall.off' (@($fw | Where-Object { $_.Enabled -eq $false }).Count)
+    }
+  } catch { }
+  try { Kv 'check.secureboot' ([int](Confirm-SecureBootUEFI -ErrorAction Stop)) } catch { }
+  try {
+    $latest = Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1
+    if ($latest) { Kv 'check.hotfix' ($latest.InstalledOn.ToString('yyyy-MM-dd', $ci)) }
+  } catch { }
+  Kv 'check.extended' 1
+}
 Kv 'warn.scan' ([int]$complete)
 if (-not $complete) { Kv 'warn.coverage' 'partial' }
 foreach ($w in $warn) { Kv 'warn' $w }</code>

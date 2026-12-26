@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("7.1.0.0")]
+[assembly: AssemblyVersion("7.2.0.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -33,6 +33,7 @@ namespace RepairToolkit
         {
             try
             {
+                if (args.Length == 1 && args[0] == "--selftest-diagnostics") return DiagnosticEngine.SelfTest();
                 if (args.Length == 2 && args[0] == "--elevated-run") return CommandRunner.ElevatedHelper(args[1]);
                 if (args.Length >= 1 && (args[0] == "--run" || args[0] == "--list")) return Cli.Run(args);   // command-line mode, no window
                 Loc.Load();
@@ -92,7 +93,7 @@ namespace RepairToolkit
         Entry dashEntry;
         string lastDashOutput;
         DateTime dashStamp = DateTime.MinValue;
-        bool dashBusy;
+        bool dashBusy, diagnosticOpen;
         bool initializing = true;
         TreeNode hotNode;
         ContextMenuStrip menuQuick;
@@ -262,7 +263,7 @@ namespace RepairToolkit
 
         async void RefreshDashboard()
         {
-            if (dashEntry == null || dashBusy) return;
+            if (dashEntry == null || dashBusy || diagnosticOpen) return;
             dashBusy = true;
             dashboard.SetLoading();
             string output = null;
@@ -278,6 +279,22 @@ namespace RepairToolkit
         async void OpenCommandFromDashboard(string title)
         {
             if (title == "@admin") { RestartAsAdmin(); return; }
+            if (title == "@diagnostics")
+            {
+                if (diagnosticOpen || dashBusy) return;
+                diagnosticOpen = true;
+                string cmd = null;
+                try { using (var dialog = new DiagnosticDialog(dashEntry, output =>
+                {
+                    lastDashOutput = output; dashStamp = DateTime.Now;
+                    dashboard.SetData(DashData.Parse(output), dashStamp);
+                }, lastDashOutput == null ? null : DashData.Parse(lastDashOutput)))
+                {
+                    dialog.ShowDialog(this); cmd = dialog.SelectedCommand;
+                } } finally { diagnosticOpen = false; }
+                if (!string.IsNullOrEmpty(cmd)) OpenCommandFromDashboard(cmd);
+                return;
+            }
             Entry target;
             if (!entryByTitle.TryGetValue(title, out target)) return;
             if (target == reportEntry) { await ExecuteEntry(target); return; }

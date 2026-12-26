@@ -2,6 +2,14 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.2
+
+- **Diagnostic Intelligence**: user-started, read-only scan using shared Dashboard findings; structured states, evidence and next tool, explicit unavailable telemetry, cancellation and optional text report. Additional local event, update and security checks; no automatic repairs or network probes.
+- **Rendering**: list background below last command is repainted without covering headers and rows.
+- **QA**: synthetic diagnostic rules, actual long-command transport probe in EN/PL and version/resource checks in Windows CI. Physical-hardware and UI verification remain manual.
+
+**PL:** Inteligentna diagnostyka: jawnie uruchamiany skan tylko do odczytu, wspólne wyniki z Pulpitem, dowody, zalecane narzędzia, oznaczenie braków, anulowanie i opcjonalny raport. Brak automatycznych napraw i sond sieciowych. Poprawka tła listy poniżej poleceń. Rozszerzone testy reguł i transportu długich poleceń EN/PL; rzeczywisty sprzęt i interfejs wymagają testów ręcznych.
+
 ## 7.1
 
 ### Added / completed

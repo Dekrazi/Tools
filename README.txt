@@ -1,4 +1,4 @@
-TOOLS 7.1  -  standalone Windows technician toolbox
+TOOLS 7.2  -  standalone Windows technician toolbox
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 
@@ -22,6 +22,8 @@ USE
     Dashboard shows read-only hardware, network, restart and Needs attention readings. Missing data is n/a.
     CPU core temperature is not inferred from ACPI zones. NVIDIA/SSD readings depend on available interfaces and permissions.
     The latency/loss test runs only on demand. The version number is shown left of the Color menu.
+  * Run diagnostics: read-only findings, evidence, next tool, cancellation, optional report.
+    PL: Uruchom diagnostykę: skan tylko do odczytu, dowody, kolejne narzędzie, anulowanie i raport.
   * Left tree: START, DIAGNOSTICS, REPAIR, MAINTENANCE and KNOWLEDGE BASE groups (34 entries: 19 with commands, 15 pages; the Knowledge Base group starts collapsed, click a header to open it).
   * Ctrl+F searches every command by name, code or symptom (slow, no internet, blue screen, will not boot, printer...);
     a "Search results" group gathers all matches in one list. Esc clears. F1 opens "Using Tools".

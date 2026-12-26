@@ -1,3 +1,12 @@
+TOOLS 7.2 - changelog (vs 7.1)
+================================
+EN: Diagnostic Intelligence: explicit read-only scan, shared dashboard findings, evidence,
+    recommendations, unavailable data, cancellation and optional report. No automatic repairs.
+    Empty command-list background repaint; extended synthetic and long-command tests.
+PL: Inteligentna diagnostyka: skan tylko do odczytu, wspólne wyniki, dowody, zalecenia,
+    jawne braki danych, anulowanie i opcjonalny raport. Bez automatycznych napraw.
+    Poprawka tła listy poleceń; rozszerzone testy reguł i transportu długich poleceń.
+
 TOOLS 7.1 - changelog (vs 7.0)
 ================================
   * Dashboard now in tree above START; two workspace tabs; existing Ctrl+1/2/3 actions retained.

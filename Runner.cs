@@ -11,6 +11,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Threading;
 namespace RepairToolkit
 {
     public static class CommandRunner
@@ -104,22 +105,33 @@ namespace RepairToolkit
         // Runs a command without a window and returns its output (null when it fails or takes longer than the timeout). Used by the Dashboard.
         public static string RunHidden(Entry e, int timeoutMs)
         {
+            return RunHidden(e, timeoutMs, CancellationToken.None, false);
+        }
+
+        public static string RunHidden(Entry e, int timeoutMs, CancellationToken token, bool extended)
+        {
             try
             {
-                using (var p = CreateProcess(Build(e, "", false)))
+                if (token.IsCancellationRequested) return null;
+                string code = (extended ? "$global:ToolsDiagnosticScan = $true;\r\n" : "") + Build(e, "", false);
+                using (var p = CreateProcess(code))
                 {
                     p.Start();
                     try { p.StandardInput.Close(); } catch (Exception) { }
                     var errTask = p.StandardError.ReadToEndAsync();
                     var outTask = p.StandardOutput.ReadToEndAsync();
-                    if (!p.WaitForExit(timeoutMs))
+                    var watch = Stopwatch.StartNew();
+                    while (!p.WaitForExit(150))
                     {
-                        try { p.Kill(); } catch (Exception) { }
-                        return null;
+                        if (token.IsCancellationRequested || watch.ElapsedMilliseconds >= timeoutMs)
+                        {
+                            KillTree(p.Id);
+                            return null;
+                        }
                     }
-                    outTask.Wait(5000);
-                    errTask.Wait(1000);
-                    return outTask.IsCompleted ? outTask.Result : null;
+                    if (token.IsCancellationRequested || p.ExitCode != 0) return null;
+                    if (!Task.WaitAll(new Task[] { outTask, errTask }, 5000)) return null;
+                    return outTask.Result;
                 }
             }
             catch (Exception) { return null; }
