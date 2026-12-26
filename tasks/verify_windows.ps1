@@ -106,14 +106,16 @@ try {
     Push-Location $work
     try { & $csc @uiArgs; if ($LASTEXITCODE -ne 0) { throw 'WinForms QA harness compilation failed.' } }
     finally { Pop-Location }
-    $uiOut = Join-Path $work 'ui-output.txt'
-    $uiErr = Join-Path $work 'ui-errors.txt'
-    $uiProc = Start-Process -FilePath $ui -PassThru -RedirectStandardOutput $uiOut -RedirectStandardError $uiErr
-    try {
-        if (-not $uiProc.WaitForExit(120000)) { $uiProc.Kill(); throw 'WinForms UI smoke test timed out.' }
-        if (Test-Path $uiOut) { Get-Content -LiteralPath $uiOut | Write-Host }
-        if ($uiProc.ExitCode -ne 0) { if (Test-Path $uiErr) { Get-Content -LiteralPath $uiErr | Write-Host }; throw "WinForms smoke test failed: $($uiProc.ExitCode)" }
-    } finally { $uiProc.Dispose() }
+    # UiSmoke is a console executable. Invoke it synchronously so PowerShell records
+    # the native exit status rather than relying on Start-Process's redirected handle.
+    $uiLog = @(& $ui 2>&1)
+    $uiExit = $LASTEXITCODE
+    $uiLog | Write-Host
+    if ($uiExit -ne 0) { throw "WinForms smoke test failed: $uiExit" }
+    if (@($uiLog | Where-Object { $_ -match '^PASS: actual WinForms scenario ' }).Count -ne 10 -or
+        -not ($uiLog -contains 'PASS: 10 live WinForms UI scenarios and safe console execution/cancel.')) {
+        throw 'WinForms smoke test did not report all ten scenarios.'
+    }
     Write-Host 'PASS: actual WinForms controls on the CI VM with fixture data, two languages, five themes, safe console and cancellation.'
 
 
