@@ -3,8 +3,8 @@
 ## Static automated checks (executed)
 See `static_validation.txt` for the actual results. All 36 category IDs and 226 command titles (including 2 hidden commands) from the WIP baseline are retained. The XML parses; EN/PL command metadata is complete; 65 distinct embedded references and all warning destinations resolve. Required command ordering and UI-source contracts pass. C# and modified PowerShell delimiters are lexically balanced. Resource inputs and 7.1.0.0 assembly metadata are present. These are structural checks, not compilation or PowerShell semantic validation.
 
-## Windows-only checks (not executed here)
-This Linux environment contains no .NET Framework compiler, compatible Mono compiler, Windows PowerShell, WinForms runtime, or Windows installation. The .exe is therefore **not built**. `tasks/verify_windows.ps1` is an optional read-only verification script (apart from temporary build files), designed to parse executable catalog entries, compile with warnings as errors, and confirm the embedded catalog via CLI listing. It does not execute diagnostic/repair commands. Run it on Windows before calling this release ready. Build the actual portable .exe with `build.bat`.
+## Windows-only checks (original source delivery; see CI results below)
+This Linux environment contains no .NET Framework compiler, compatible Mono compiler, Windows PowerShell, WinForms runtime, or Windows installation. The .exe was therefore **not built during the original Linux source delivery**. `tasks/verify_windows.ps1` is an optional read-only verification script (apart from temporary build files), designed to parse executable catalog entries, compile with warnings as errors, and confirm the embedded catalog via CLI listing. It does not execute diagnostic/repair commands. Run it on Windows before calling this release ready. Build the actual portable .exe with `build.bat`.
 
 | Manual Windows test | Status |
 |---|---|
@@ -37,3 +37,4 @@ This Linux environment contains no .NET Framework compiler, compatible Mono comp
 ## Repository CI migration
 - Repeatable local static verification: `python3 tasks/verify_static.py` (passed; optional `--baseline-zip` also passed against original WIP).
 - `app.manifest` now matches assembly version. The GitHub Actions Windows workflow performs the safe checks and uploads an executable only after success. This is not a release or a substitute for the manual checklist above.
+- Windows CI run [51927964056](https://github.com/Dekrazi/Tools/actions/runs/51927964056) passed on Windows Server 2022: 189 executable scripts parsed by Windows PowerShell 5.1; C# compiled with warnings as errors, assembly 7.1.0.0; exact CLI list (189 entries, order and flags) matched; executable uploaded as artifact. GUI, Windows 10/11, physical telemetry, UAC, actual diagnostic execution and repair tests remain unrun.
