@@ -43,10 +43,12 @@ Exact catalog order; warning links resolve; missing values explicitly unavailabl
 - [x] Add project rules, migration notes, static tests and Windows CI.
 - [x] Review migration changes, run local static checks and verify source integrity.
 - [x] Upload to dedicated branch, open draft PR and inspect CI.
-- [x] Provide precise Codex environment blocker and next step (account sign-in required).
+- [x] Create and publish the private Tools Codex environment; verify the source checkout and repeatable static checks.
 
 ## Migration review
 - Static verifier passed with and without original WIP baseline (36 categories, 226 commands, 65 reference links, 21 warning occurrence targets, 182 localization keys). Corrected stale manifest version to match assembly 7.1.0.0.
 - Windows workflow: read-only repository permission, no persisted checkout credentials, 10-minute timeout, static check, Windows PowerShell AST parse, compiling with warnings as errors, exact CLI listing, 14-day portable EXE artifact only on success. No repair commands run.
-- Codex Cloud account setup requires the owner’s signed-in ChatGPT session; use docs/codex.md.
-- GitHub branch: codex-7.1; draft PR #1. All 30 migrated repository file hashes verified; master unchanged. Windows CI run 51927964056 passed static checks, parsed 189 executable PowerShell scripts, compiled 7.1.0.0 with warnings as errors, matched all 189 runnable CLI catalog entries, and uploaded PCRepairToolkit_7.1.exe. Real-system manual verification still outstanding. Updated checkout/upload actions to their Node 24 versions after CI reported Node 20 deprecation; re-run CI to verify.
+- Codex Cloud environment Tools published after account authorization. Only the Tools repository is selected, Git access is restricted to that repository, visibility is private, unrestricted internet is disabled, and no packages, secrets, or services were added.
+- GitHub branch: codex-7.1; draft PR #1. All 30 migrated repository file hashes verified; master unchanged. Windows CI run 51927964056 passed static checks, parsed 189 executable PowerShell scripts, compiled 7.1.0.0 with warnings as errors, matched all 189 runnable CLI catalog entries, and uploaded PCRepairToolkit_7.1.exe. Real-system manual verification still outstanding. Updated checkout/upload actions to their Node 24 versions after CI reported Node 20 deprecation; Windows CI run 51928119024 also passed and uploaded the portable executable.
+
+- Verified in the Codex cloud checkout at ebfb654cdd607806eb4cd4ac5b19a8362968df0e: 30 static checks passed, zero failures, clean codex-7.1 branch. The environment is pinned to this verified commit; the start skill selects the current candidate tip only on a fresh, clean, automatically provisioned checkout and preserves explicit branch selections and existing work. No source changes, merge, or release were performed during cloud setup. Real Windows UI and hardware testing remains outstanding.

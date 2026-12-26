@@ -4,6 +4,8 @@ The repository is the source of truth. The development branch `codex-7.1` contai
 
 ## Cloud environment
 
+The owner’s private **Tools** environment is published and available to select in Codex for future chats. It is pinned to the verified PR #1 commit `ebfb654c`; its start skill safely selects the current `codex-7.1` tip on fresh clean checkouts and preserves existing work or explicit branch selections. Cloud static verification passed (30 checks, zero failures). Git access is restricted to the selected repository; unrestricted internet is disabled. To recreate it or use another account, follow the steps below.
+
 1. Open [Codex](https://chatgpt.com/codex/cloud) on web or desktop and sign in to the account that owns Tools.
 2. In Codex Cloud settings, create an environment for `Dekrazi/Tools`, or select it when starting a cloud task. Name it Tools. If GitHub access needs authorization, grant access to this repository only.
 3. No package installation, secrets, special network access or additional services are required. The source is plain C#, XML and PowerShell. Use Python 3 for the static check: `python3 tasks/verify_static.py`.
