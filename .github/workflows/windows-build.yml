@@ -10,8 +10,12 @@ permissions:
 
 jobs:
   verify-windows:
-    runs-on: windows-2022
-    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
     steps:
       - name: Check out source
         uses: actions/checkout@v6
@@ -25,7 +29,8 @@ jobs:
         shell: powershell
         run: ./tasks/verify_windows.ps1 -ArtifactDirectory "$env:RUNNER_TEMP\ToolsArtifact"
 
-      - name: Upload verified portable executable
+      - name: Upload canonical verified portable executable
+        if: matrix.os == 'windows-2022'
         uses: actions/upload-artifact@v7
         with:
           name: PCRepairToolkit-Windows

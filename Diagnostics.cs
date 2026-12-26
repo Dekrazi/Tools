@@ -221,7 +221,13 @@ namespace RepairToolkit
                 if (cmd == Shutdown || cmd == "ACPI thermal zone (not CPU core temperature)" || cmd == "Battery wear") state = FindingState.Warning;
                 list.Add(F("collector:" + cmd + ":" + (++occurrence), state, w[1], w[1], NextFor(cmd), cmd));
             }
-            Count(list, d, "check.devices", L("Device Manager errors", "Błędy Menedżera urządzeń"), Devices);
+            Count(list, d, "check.devices", L("Device Manager errors (excluding disabled/non-present)", "Błędy Menedżera urządzeń (bez wyłączonych/niepodłączonych)"), Devices);
+            if (extended && (d.Num("check.devices.disabled") > 0 || d.Num("check.devices.disconnected") > 0))
+                list.Add(F("check.devices.context", FindingState.Information, L("Disabled or non-present devices", "Wyłączone lub niepodłączone urządzenia"),
+                    L("Code 22 (disabled): ", "Kod 22 (wyłączone): ") + d.Get("check.devices.disabled") +
+                    L("; code 45 (not present): ", "; kod 45 (niepodłączone): ") + d.Get("check.devices.disconnected") +
+                    L(". These can be intentional; verify only if a device is expected to work.", ". Mogą być celowe; sprawdź tylko urządzenia, które powinny działać."),
+                    "", null));
             if (!extended)
             {
                 Count(list, d, "check.shutdowns", L("Unexpected shutdowns (30 days)", "Nieoczekiwane wyłączenia (30 dni)"), Shutdown);
@@ -258,7 +264,9 @@ namespace RepairToolkit
                 else if (!Is(k[3], "Warning") && !Is(k[3], "Unhealthy")) list.Add(F(id + ":status", FindingState.Unavailable, L("Disk-reported health: ", "Stan zgłaszany przez dysk: ") + k[0], Why(d, "disk.inventory"), L("Check SMART details or the manufacturer's read-only diagnostics.", "Sprawdź szczegóły SMART lub diagnostykę tylko do odczytu producenta."), Smart));
                 else if (!list.Any(x => x.Command == Disk && x.Evidence.IndexOf(k[0], StringComparison.OrdinalIgnoreCase) >= 0))
                     list.Add(F(id + ":status", Is(k[3], "Unhealthy") ? FindingState.Critical : FindingState.Warning, L("Disk health alert: ", "Ostrzeżenie o stanie dysku: ") + k[0], k[3], NextFor(Disk), Disk));
-                bool temp = k.Length > 4 && Number(DashData.ToNum(k[4])), wear = k.Length > 5 && Number(DashData.ToNum(k[5]));
+                double temperature = k.Length > 4 ? DashData.ToNum(k[4]) : double.NaN, wearPct = k.Length > 5 ? DashData.ToNum(k[5]) : double.NaN;
+                bool temp = Number(temperature) && temperature > 0 && temperature <= 120;
+                bool wear = Number(wearPct) && wearPct <= 100;
                 string readings = (temp ? L("Temperature: ", "Temperatura: ") + k[4] + " C. " : "") + (wear ? L("Wear: ", "Zużycie: ") + k[5] + "%. " : "");
                 bool ssd = k[2].IndexOf("SSD", StringComparison.OrdinalIgnoreCase) >= 0 || k[2].IndexOf("NVMe", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (!temp || (ssd && !wear))
@@ -370,6 +378,14 @@ namespace RepairToolkit
                 f = Evaluate(d, true);
                 if (!f.Any(x => x.Id == "check.smart" && x.State == FindingState.Critical) || !f.Any(x => x.Id == "correlation.whea") || !f.Any(x => x.Id == "memory.test" && x.State == FindingState.Critical)) return 2;
                 if (Evaluate(null, true).Any(x => x.State == FindingState.Passed)) return 3;
+                var edge = DashData.Parse("check.devices\t0\ncheck.devices.disabled\t2\ncheck.devices.disconnected\t3\nvol\tC:||100|3\ndisk\tExample SSD|512|SSD NVMe|Healthy|999|101\nnet.status\tUp\nnet.ipv4\t169.254.10.3\nnet.internet\tLocalNetwork\ncheck.defender\t\nreason.check.defender\taccess|PermissionDenied\n");
+                var ef = Evaluate(edge, true);
+                if (!ef.Any(x => x.Id == "check.devices.context" && x.State == FindingState.Information)
+                    || !ef.Any(x => x.Id == "volume:C:" && x.State == FindingState.Critical)
+                    || !ef.Any(x => x.Id == "disk:1:sensors" && x.State == FindingState.Unavailable && !x.Evidence.Contains("999") && !x.Evidence.Contains("101"))
+                    || !ef.Any(x => x.Id == "network" && x.State == FindingState.Warning)
+                    || !ef.Any(x => x.Id == "check.defender" && x.State == FindingState.Unavailable)) return 7;
+
                 var titles = new HashSet<string>(Catalog.Load().SelectMany(c => c.Entries).Select(e => e.Title));
                 if (f.Any(x => x.Command != null && !titles.Contains(x.Command))) return 4;
                 // Both bilingual workstation scripts must fit the actual Windows launcher without running them.
@@ -424,7 +440,7 @@ namespace RepairToolkit
             filter.SelectedIndex = 0;
             filter.Enabled = false;
             filter.SelectedIndexChanged += (s,e) => Populate();
-            list = Skin.Grid(L("Finding", "Wynik"), L("State", "Stan")); list.Columns[0].Width = 480; list.Columns[1].Width = 210;
+            list = Skin.Grid(L("Finding", "Wynik"), L("State", "Stan")); list.ShowItemToolTips = true; list.Columns[0].Width = 480; list.Columns[1].Width = 210;
             list.Resize += (s, e) => { int w = Math.Max(100, list.ClientSize.Width - 20); list.Columns[0].Width = (int)(w * .68); list.Columns[1].Width = w - list.Columns[0].Width; };
             list.SelectedIndexChanged += (s, e) => ShowSelected();
             details = Skin.TextBox(true); details.WordWrap = true; details.ScrollBars = ScrollBars.Vertical;

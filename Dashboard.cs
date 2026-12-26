@@ -237,7 +237,7 @@ namespace RepairToolkit
         static string Temp(string s)
         {
             double t = DashData.ToNum(s);
-            return double.IsNaN(t) ? Loc.T("n/a") : t.ToString("0.#", CultureInfo.CurrentCulture) + " \u00B0C";
+            return (double.IsNaN(t) || t <= 0 || t > 120) ? Loc.T("n/a") : t.ToString("0.#", CultureInfo.CurrentCulture) + " \u00B0C";
         }
 
         static string Pct(string s)

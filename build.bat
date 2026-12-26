@@ -18,7 +18,7 @@ if not exist "%CSC%" (
 rem The version number from Program.cs (AssemblyVersion) is appended to the exe name, for example PCRepairToolkit_6.3.exe.
 rem If PowerShell is not available the plain name PCRepairToolkit.exe is used.
 set "VER="
-for /f "usebackq delims=" %%v in (`powershell -NoProfile -Command "(Select-String -Path 'Program.cs' -Pattern 'AssemblyVersion\(.(\d+\.\d+)').Matches[0].Groups[1].Value"`) do set "VER=%%v"
+for /f "usebackq delims=" %%v in (`powershell -NoProfile -Command "$v=[version](Select-String -Path 'Program.cs' -Pattern 'AssemblyVersion\(.(\d+\.\d+\.\d+\.\d+)').Matches[0].Groups[1].Value; if($v.Revision -gt 0){$v.ToString(4)} elseif($v.Build -gt 0){$v.ToString(3)} else {$v.ToString(2)}"`) do set "VER=%%v"
 set "EXE=PCRepairToolkit.exe"
 if defined VER set "EXE=PCRepairToolkit_%VER%.exe"
 

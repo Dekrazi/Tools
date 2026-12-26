@@ -31,12 +31,14 @@ try {
     }
     if ($parseFailures.Count) { $parseFailures | Write-Host; throw 'PowerShell syntax validation failed.' }
     Write-Host ("PASS: parsed {0} executable command scripts in PowerShell {1}." -f $runnable.Count, $PSVersionTable.PSVersion)
+    & (Join-Path $PSScriptRoot 'test_workstation.ps1')
 
     $source = Get-Content -LiteralPath 'Program.cs' -Raw -Encoding UTF8
     $match = [regex]::Match($source, 'AssemblyVersion\s*\(\s*"(\d+\.\d+\.\d+\.\d+)"\s*\)')
     if (-not $match.Success) { throw 'Cannot find AssemblyVersion in Program.cs.' }
     $expectedVersion = [version]$match.Groups[1].Value
-    $exe = Join-Path $work ('PCRepairToolkit_{0}.{1}.exe' -f $expectedVersion.Major, $expectedVersion.Minor)
+    $displayVersion = $expectedVersion.ToString($(if ($expectedVersion.Revision -gt 0) { 4 } elseif ($expectedVersion.Build -gt 0) { 3 } else { 2 }))
+    $exe = Join-Path $work ('PCRepairToolkit_' + $displayVersion + '.exe')
     $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     if (-not (Test-Path -LiteralPath $csc)) { $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
     if (-not (Test-Path -LiteralPath $csc)) { throw 'Windows .NET Framework compiler not found.' }
@@ -87,16 +89,35 @@ try {
     Write-Host 'PASS: five theme palettes, inherited black text fallback and semantic color contrast (4.5:1 minimum).'
     $collector = Start-Process -FilePath $exe -ArgumentList '--selftest-collector' -PassThru
     try {
-        if (-not $collector.WaitForExit(150000)) { $collector.Kill(); throw 'Read-only collector integration test timed out.' }
+        if (-not $collector.WaitForExit(260000)) { $collector.Kill(); throw 'Read-only collector integration test timed out.' }
         if ($collector.ExitCode -ne 0) { throw "Read-only collector integration test failed: $($collector.ExitCode)" }
     } finally { $collector.Dispose() }
-    Write-Host 'PASS: actual read-only extended collector on the Windows CI VM, structured results reaching the diagnostic engine (no sensitive output).'
+    Write-Host 'PASS: actual read-only extended collector on the Windows CI VM (EN/PL), coverage with explicit reasons (no sensitive output).'
+    & (Join-Path $PSScriptRoot 'test_readonly.ps1') -Exe $exe -Work $work
+
+    # Compile a test-only harness against the actual portable assembly, not against copies
+    # of the app sources. It creates forms and uses synthetic evidence only.
+    $ui = Join-Path $work 'UiSmoke.exe'
+    & $csc /nologo /target:exe /platform:anycpu /warn:3 /warnaserror+ /codepage:65001 "/out:$ui" "/r:$exe" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll tasks/UiSmoke.cs
+    if ($LASTEXITCODE -ne 0) { throw 'WinForms QA harness compilation failed.' }
+    $uiOut = Join-Path $work 'ui-output.txt'
+    $uiErr = Join-Path $work 'ui-errors.txt'
+    $uiProc = Start-Process -FilePath $ui -PassThru -RedirectStandardOutput $uiOut -RedirectStandardError $uiErr
+    try {
+        if (-not $uiProc.WaitForExit(120000)) { $uiProc.Kill(); throw 'WinForms UI smoke test timed out.' }
+        if (Test-Path $uiOut) { Get-Content -LiteralPath $uiOut | Write-Host }
+        if ($uiProc.ExitCode -ne 0) { if (Test-Path $uiErr) { Get-Content -LiteralPath $uiErr | Write-Host }; throw "WinForms smoke test failed: $($uiProc.ExitCode)" }
+    } finally { $uiProc.Dispose() }
+    Write-Host 'PASS: actual WinForms controls on the CI VM with fixture data, two languages, five themes, safe console and cancellation.'
+
 
     if ($ArtifactDirectory) {
         [void](New-Item -ItemType Directory -Path $ArtifactDirectory -Force)
         $artifact = Join-Path $ArtifactDirectory (Split-Path -Leaf $exe)
         Copy-Item -LiteralPath $exe -Destination $artifact -Force
         Write-Host "Verified executable: $artifact"
+        Write-Host ("EXE SHA256: " + (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash)
+        if ($env:GITHUB_SHA) { Write-Host ("Built source commit: " + $env:GITHUB_SHA) }
     }
     Write-Host 'Manual Windows UI and telemetry tests are still required (see tasks/todo.md).'
 } finally {

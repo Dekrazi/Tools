@@ -42,7 +42,7 @@ The exe is not code-signed, so Windows SmartScreen or an antivirus may warn abou
 
 ## Development
 
-See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.3 development candidate requires manual Windows UI and physical-hardware testing; existing 7.1 preview images are historical.
+See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.3.1 development candidate requires manual Windows UI and physical-hardware testing; existing 7.1 preview images are historical.
 
 ## Build from source
 
@@ -50,9 +50,9 @@ Requirements: Windows 10 or 11 (Workstation Setup has a separate set for each). 
 
 1. Download or clone this repository.
 2. Double-click **`build.bat`**.
-3. **`PCRepairToolkit_<version>.exe`** appears in the same folder, for example `PCRepairToolkit_6.3.exe` (the version number is read from `Program.cs`). It is self-contained: the catalog, icon and manifest are inside.
+3. **`PCRepairToolkit_<version>.exe`** appears in the same folder, for example `PCRepairToolkit_6.3.exe` (the version number, including a nonzero patch, is read from `Program.cs`). It is self-contained: the catalog, icon and manifest are inside.
 
-For a separate Windows-only verification (syntax parsing, compile with warnings as errors, and embedded catalog CLI listing), run `powershell -NoProfile -File tasks/verify_windows.ps1` from the extracted source directory. The script runs only designated, read-only diagnostic self-tests and the actual extended collector on the test machine; it never runs repair commands or external network probes.
+For a separate Windows-only verification (syntax parsing, compile with warnings as errors, and embedded catalog CLI listing), run `powershell -NoProfile -File tasks/verify_windows.ps1` from the extracted source directory. The script runs designated read-only diagnostic commands, actual WinForms controls with synthetic data, mock-only Workstation Setup/restore and the extended collector on the Windows test machine; it never runs repair commands or external network probes.
 
 If the build prints errors, they are plain C# compiler messages - please [open an issue](https://github.com/Dekrazi/Tools/issues) with the output.
 

@@ -179,6 +179,18 @@ def verify(baseline=None):
           "Adapter restart requires administrator, confirmation, and explicit validated index")
     check("--selftest-collector" in program and "--selftest-collector" in verifier and "CommandRunner.RunHidden(entry, 120000" in program,
           "CI includes a read-only extended collector integration probe")
+    # All patch-version surfaces agree, while pre-existing 7.3 stays its own artifact.
+    ver = version.group(1).split(".") if version else []
+    display_ver = ".".join(ver[:4 if int(ver[3]) else 3 if int(ver[2]) else 2]) if len(ver) == 4 else ""
+    if display_ver:
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8-sig")
+        changelog_txt = (ROOT / "CHANGELOG.txt").read_text(encoding="utf-8-sig")
+        app_heads = catalog.findall("category[@id='changelog']/reference")
+        check(changelog.split("## ")[1].splitlines()[0] == display_ver and changelog_txt.startswith("TOOLS " + display_ver)
+              and all(h.find("block[@kind='heading']").text == display_ver for h in app_heads),
+              "Patch version agrees across both changelogs and embedded EN/PL headings")
+    check(all((ROOT / "tasks" / n).is_file() and n in verifier for n in ("test_workstation.ps1", "test_readonly.ps1", "UiSmoke.cs")),
+          "CI includes in-memory workstation, allowlisted read-only and actual WinForms test harnesses")
     print(f"Static checks: {len(errors)} failure(s). C# compilation, PowerShell parsing and runtime verification are separate Windows checks.")
     return int(bool(errors))
 

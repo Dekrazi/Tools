@@ -1,3 +1,14 @@
+TOOLS 7.3.1 - changelog (vs 7.3)
+================================
+EN: Workstation Setup step 2 aborts before changes if backup/identity validation fails;
+    keeps first backup, validates restore and reports failures. Explorer restart is session-scoped.
+    Distinguishes disabled/non-present devices from errors, rejects invalid disk readings.
+    Expanded read-only and WinForms automated tests; no actual repairs in CI.
+PL: Krok 2 Konfiguracji stanowiska przerywa przed zmianami przy błędzie kopii lub użytkownika;
+    zachowuje pierwszą kopię, weryfikuje przywracanie i zgłasza błędy. Restart Eksploratora w sesji.
+    Rozróżnienie urządzeń wyłączonych/niepodłączonych od błędów, odrzucanie błędnych odczytów.
+    Rozszerzone bezpieczne testy odczytów i WinForms. Bez napraw w CI.
+
 TOOLS 7.3 - changelog (vs 7.2)
 ================================
 EN: Diagnostic Intelligence prioritizes actionable findings, event provider/ID groups, timestamps,

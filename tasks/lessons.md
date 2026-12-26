@@ -6,3 +6,6 @@
 
 - **Diagnostic usefulness:** aggregate local event evidence by provider and ID, prioritize findings over routine inventory, and distinguish missing provider data from unperformed tests. Generic recommendations on passed readings are misleading.
 - **Dark owner-drawn controls:** WinForms missing subitem style may inherit black SystemColors.WindowText, not Color.Empty. Choose explicit themed text and verify foreground contrast against both normal and selected backgrounds; test all palettes separately from real UI rendering.
+
+- **Backup before modification:** any failed registry snapshot, failed write or invalid previous backup must stop workstation changes before they start. Test failure paths and restore exact values/types in mocks; never run actual setup automatically in CI.
+- **Test controls on Windows:** palette checks catch contrast errors but live controls with synthetic fixture data exercise layout, rendering, navigation, filtering and safe console cancellation. Windows Server test runners are not the same as Windows 10/11 clients.

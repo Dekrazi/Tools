@@ -1,4 +1,4 @@
-TOOLS 7.3  -  standalone Windows technician toolbox
+TOOLS 7.3.1  -  standalone Windows technician toolbox
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 
@@ -54,7 +54,8 @@ WORKSTATION SETUP (Maintenance group, last category; output follows the app lang
     2. User settings             - dark mode, wallpaper, Explorer opens This PC, Search box and Task View hidden, Start menu
                                    without recent items. Windows 11 only: Widgets hidden, Compact view, All apps as a list.
                                    Windows 10 only: News and interests off, Cortana and People buttons hidden.
-                                   Runs for the SIGNED-IN user and refuses to run as another account.
+                                   Runs for the SIGNED-IN user and refuses unknown/other accounts or Windows Server.
+                                   If the first backup cannot be validated and saved, no settings are changed.
     3. Windows Update (admin)    - turns on the update options, then asks Windows to scan, download and install in the
                                    BACKGROUND (DetectNow, Update Orchestrator task, UsoClient, wuauclt - whichever exist).
                                    Nothing is clicked; Windows decides when it downloads and installs.

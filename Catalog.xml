@@ -706,7 +706,14 @@ if ($f.Count -eq 0 -or $s.Count -eq 0) { "No battery data available (desktop PC,
     <command title="Last 20 system errors" titlePl="Ostatnie 20 błędów systemu" risk="safe" shell="PowerShell" admin="false" quick="ps" keywords="event log events errors warnings blue screen bsod crash restarts by itself" keywordsPl="dziennik zdarzeń zdarzenia błędy ostrzeżenia niebieski ekran bsod awaria sam się restartuje">
       <description>Level 2 events from the System log.</description>
       <descriptionPl>Zdarzenia poziomu 2 z dziennika System.</descriptionPl>
-      <code>$e = Get-WinEvent -FilterHashtable @{LogName="System";Level=2} -MaxEvents 20 -ErrorAction SilentlyContinue; if ($e) { $e | Format-List TimeCreated,Id,ProviderName,Message } else { "No matching events found." }</code>
+      <code>try {
+  $e = @(Get-WinEvent -FilterHashtable @{LogName="System";Level=2} -MaxEvents 20 -ErrorAction Stop)
+  if ($e.Count -gt 0) { $e | Format-List TimeCreated,Id,ProviderName,Message }
+  else { Tr 'No matching events found.' 'Brak pasujących zdarzeń.' }
+} catch {
+  if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { Tr 'No matching events found.' 'Brak pasujących zdarzeń.' }
+  else { throw (Tr 'System event log could not be queried; status not verified.' 'Nie udało się odczytać dziennika systemowego; stan niezweryfikowany.') }
+}</code>
     </command>
     <command title="Last 20 system warnings" titlePl="Ostatnie 20 ostrzeżeń systemu" risk="safe" shell="PowerShell" admin="false" keywords="event log events errors warnings" keywordsPl="dziennik zdarzeń zdarzenia błędy ostrzeżenia">
       <description>Level 3 events from the System log.</description>
@@ -1426,7 +1433,15 @@ if (-not $items) { "No startup programs were found." } else {
     <command title="Devices with errors" titlePl="Urządzenia z błędami" risk="safe" shell="PowerShell" admin="false" quick="ps" keywords="driver devices device manager blue screen bsod crash restarts by itself freeze hang stuck unresponsive no sound speakers microphone not working usb not recognized flash drive mouse keyboard not working driver update driver problem unknown device" keywordsPl="sterownik urządzenia menedżer urządzeń niebieski ekran bsod awaria sam się restartuje zawiesza się zacina nie reaguje brak dźwięku głośniki mikrofon nie działa usb nie rozpoznano pendrive mysz klawiatura nie działa aktualizacja sterownika problem ze sterownikiem nieznane urządzenie">
       <description>Devices with a non-zero Device Manager error code.</description>
       <descriptionPl>Urządzenia z niezerowym kodem błędu Menedżera urządzeń.</descriptionPl>
-      <code>$e = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object ConfigManagerErrorCode -ne 0; if ($e) { $e | Select-Object Name,ConfigManagerErrorCode | Format-Table -AutoSize } else { "No devices with errors found - all hardware reports working." }</code>
+      <code>try { $all = @(Get-CimInstance Win32_PnPEntity -ErrorAction Stop) } catch { throw (Tr 'The device query failed; device status is not verified.' 'Zapytanie o urządzenia nie powiodło się; stan urządzeń nie jest zweryfikowany.') }
+$known = @($all | Where-Object { $null -ne $_.ConfigManagerErrorCode })
+if ($known.Count -eq 0) { Tr 'No verified device status returned.' 'Nie zwrócono zweryfikowanych danych o stanie urządzeń.'; return }
+$errors = @($known | Where-Object { $_.ConfigManagerErrorCode -notin 0,22,45 })
+$context = @($known | Where-Object { $_.ConfigManagerErrorCode -in 22,45 })
+if ($errors.Count -gt 0) { Tr 'Devices with reported errors:' 'Urządzenia ze zgłoszonymi błędami:'; $errors | Select-Object Name,ConfigManagerErrorCode | Format-Table -AutoSize }
+else { Tr 'No matching device error codes in the queried data.' 'Brak pasujących kodów błędów urządzeń w odczytanych danych.' }
+if ($context.Count -gt 0) { Tr 'Disabled (22) or non-present (45) devices (can be intentional):' 'Urządzenia wyłączone (22) lub niepodłączone (45) — mogą być celowe:'; $context | Select-Object Name,ConfigManagerErrorCode | Format-Table -AutoSize }
+if ($known.Count -lt $all.Count) { Tr 'Some devices did not report a status code.' 'Część urządzeń nie zgłosiła kodu stanu.' }</code>
     </command>
     <command title="Export driver list" risk="safe" shell="PowerShell" admin="false" titlePl="Eksportuj listę sterowników" keywords="driver devices device manager" keywordsPl="sterownik urządzenia menedżer urządzeń">
       <description>Writes a detailed CSV report to the current user’s Desktop folder.</description>
@@ -2026,14 +2041,18 @@ function Get-ActiveScheme {
     <command title="Windows 11: 2. User settings (signed-in user)" titlePl="Windows 11: 2. Ustawienia użytkownika (zalogowany użytkownik)" risk="caution" shell="PowerShell" admin="false" norp="true" keywords="new pc setup prepare configure windows 11 w11 first time" keywordsPl="nowy komputer przygotowanie konfiguracja windows 11 w11 pierwsze uruchomienie" undo="Run Restore user settings to put the first saved values back." undoPl="Uruchom Przywróć ustawienia użytkownika, aby przywrócić pierwsze zapisane wartości.">
       <description>Dark mode, built-in wallpaper, File Explorer opens to This PC, taskbar Search box and Task View hidden, Start menu without recent items, Explorer restarts. Windows 11 extras: Widgets hidden, Compact view, Start All apps as a list. Refuses to run if the app runs as a different account than the signed-in user. Saves a backup first.</description>
       <descriptionPl>Tryb ciemny, wbudowana tapeta, Eksplorator plików otwiera Ten komputer, ukryte pole Wyszukaj i Widok zadań na pasku, menu Start bez ostatnich elementów, restart Eksploratora. Dodatki Windows 11: ukryte Widżety, widok kompaktowy, Start: Wszystkie aplikacje jako lista. Odmawia działania, gdy aplikacja działa na innym koncie niż zalogowany użytkownik. Najpierw zapisuje kopię.</descriptionPl>
-      <code>$osb = [int](Get-CimInstance Win32_OperatingSystem).BuildNumber
-if ($osb -lt 22000) {
+      <code>$os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+$osb = [int]$os.BuildNumber
+if ($osb -lt 22000 -or $os.ProductType -ne 1) {
   Tr "Stopped: this set is for Windows 11 (found build $osb). On Windows 10 use the Windows 10 set." "Zatrzymano: ten zestaw jest dla Windows 11 (znaleziono kompilację $osb). W Windows 10 użyj zestawu Windows 10."
   $global:LASTEXITCODE = 1
 } else {
 $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$active = [string](Get-CimInstance Win32_ComputerSystem).UserName
-if ($active -and $me -ne $active) {
+$active = [string](Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).UserName
+if (-not $active) {
+  Tr 'Stopped: the signed-in user could not be verified. No settings were changed.' 'Zatrzymano: nie można zweryfikować zalogowanego użytkownika. Nie zmieniono ustawień.'
+  $global:LASTEXITCODE = 1
+} elseif ($me -ne $active) {
   Tr "Stopped: this run is $me, but the signed-in user is $active. Per-user settings would go to the wrong profile." "Zatrzymano: to uruchomienie działa jako $me, a zalogowany użytkownik to $active. Ustawienia użytkownika trafiłyby do niewłaściwego profilu."
   Tr "Close the app and start it as $active (a normal start, or Restart as administrator with the same account)." "Zamknij aplikację i uruchom ją jako $active (zwykły start lub Uruchom ponownie jako administrator tym samym kontem)."
   $global:LASTEXITCODE = 1
@@ -2042,11 +2061,62 @@ if ($active -and $me -ne $active) {
   $warn = New-Object System.Collections.Generic.List[string]
   $dir = Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup'
   $file = Join-Path $dir 'user.json'
-  New-Item -ItemType Directory -Path $dir -Force | Out-Null
+  New-Item -ItemType Directory -Path $dir -Force -ErrorAction Stop | Out-Null
 function Get-RegSnap([string]$Path, [string]$Name) {
   $exists = $false; $value = $null; $kind = $null
-  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  # Absence is not the same as a failed read. A failed read must abort before any edits.
+  if (Test-Path -LiteralPath $Path -ErrorAction Stop) {
+    $key = Get-Item -LiteralPath $Path -ErrorAction Stop
+    if ($key.GetValueNames() -contains $Name) {
+      $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString()
+      if ($null -eq $value -or $kind -notin 'String','ExpandString','DWord','QWord','Binary','MultiString') { throw (Tr 'Cannot safely save the existing registry value.' 'Nie można bezpiecznie zapisać istniejącej wartości rejestru.') }
+    }
+  }
   [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Get-UserSpecs {
+  ,@(
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme'),
+      @('HKCU:\Control Panel\Desktop', 'Wallpaper'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'LaunchTo'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'UseCompactMode'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarDa'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowTaskViewButton'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_TrackDocs'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowCortanaButton'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People', 'PeopleBand'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Feeds', 'ShellFeedsTaskbarViewMode'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'ShowRecentList'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'AllAppsViewMode'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode'))
+}
+function Read-UserBackup([string]$Path) {
+  $backup = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+  if ($null -eq $backup -or -not $backup.CreatedAt -or ($backup.Profile -and $backup.Profile -ne $me)) {
+    throw (Tr 'The saved backup is invalid or belongs to a different profile. No settings were changed.' 'Zapisana kopia jest nieprawidłowa lub należy do innego profilu. Nie zmieniono ustawień.')
+  }
+  $specs = Get-UserSpecs
+  $entries = @($backup.Registry)
+  if ($entries.Count -ne $specs.Count) { throw (Tr 'Incomplete user backup. No settings were changed.' 'Niekompletna kopia użytkownika. Nie zmieniono ustawień.') }
+  foreach ($target in $specs) {
+    $hits = @($entries | Where-Object { $_.Path -eq $target[0] -and $_.Name -eq $target[1] })
+    if ($hits.Count -ne 1 -or $hits[0].Exists -isnot [bool] -or
+        ($hits[0].Exists -and $hits[0].Kind -notin 'String','ExpandString','DWord','QWord','Binary','MultiString')) {
+      throw (Tr 'The saved backup contains an invalid entry. No settings were changed.' 'Zapisana kopia zawiera nieprawidłowy wpis. Nie zmieniono ustawień.')
+    }
+    if ($hits[0].Exists) {
+      if ($null -eq $hits[0].Value) { throw (Tr 'The saved backup has a missing registry value.' 'W kopii brakuje wartości rejestru.') }
+      switch ($hits[0].Kind) {
+        'DWord' { $null = [int]$hits[0].Value }
+        'QWord' { $null = [long]$hits[0].Value }
+        'Binary' { $null = [byte[]]$hits[0].Value }
+        'MultiString' { $null = [string[]]$hits[0].Value }
+        default { if ($hits[0].Value -isnot [string]) { throw (Tr 'Invalid string value in backup.' 'Nieprawidłowa wartość tekstowa w kopii.') } }
+      }
+    }
+  }
+  $backup
 }
 function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
   if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
@@ -2054,10 +2124,20 @@ function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
 }
 function Restore-RegSnap($Item) {
   if ($Item.Exists) {
-    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
-    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
-    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
-  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+    if (-not (Test-Path -LiteralPath $Item.Path -ErrorAction Stop)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $value = $Item.Value
+    switch ($Item.Kind) {
+      'DWord' { $value = [int]$value }
+      'QWord' { $value = [long]$value }
+      'Binary' { $value = [byte[]]$value }
+      'MultiString' { $value = [string[]]$value }
+      default { $value = [string]$value }
+    }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $value -PropertyType $Item.Kind -Force -ErrorAction Stop | Out-Null
+  } elseif (Test-Path -LiteralPath $Item.Path -ErrorAction Stop) {
+    $key = Get-Item -LiteralPath $Item.Path -ErrorAction Stop
+    if ($key.GetValueNames() -contains $Item.Name) { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction Stop }
+  }
 }
 function Step([string]$Name, [scriptblock]$Body) {
   try {
@@ -2067,11 +2147,18 @@ function Step([string]$Name, [scriptblock]$Body) {
   } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
 }
 function Restart-Explorer {
-  Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+  # Only restart Explorer in this process's session, not another signed-in user's shell.
+  $session = (Get-Process -Id $PID -ErrorAction Stop).SessionId
+  $shells = @(Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
+  if ($shells.Count -gt 0) { Stop-Process -InputObject $shells -Force -ErrorAction Stop }
   Start-Sleep -Seconds 2
   $t = 0
-  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1; $t++ }
-  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) { Start-Sleep -Seconds 1; $t++ }
+  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) {
+    Start-Process explorer.exe -ErrorAction Stop
+    Start-Sleep -Seconds 2
+  }
+  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) { throw (Tr 'Explorer did not restart in this session.' 'Eksplorator nie uruchomił się ponownie w tej sesji.') }
 }
 function Set-WidgetsOffViaSettings {
   Add-Type -AssemblyName UIAutomationClient -ErrorAction Stop
@@ -2109,37 +2196,35 @@ function Set-WidgetsOffViaSettings {
   }
   throw (Tr 'the Widgets toggle could not be switched; the Settings page was left open for you' 'nie udało się przełączyć Widżetów; strona Ustawień została otwarta dla Ciebie')
 }
+function Get-WidgetsValue([string]$Path) {
+  $v = (Get-ItemProperty -LiteralPath $Path -Name 'TaskbarDa' -ErrorAction Stop).TaskbarDa
+  if ($null -ne $v) { [int]$v }
+}
 function Set-WidgetsOff {
   $path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
   $cur = $null
-  try { $cur = [int](Get-ItemProperty -LiteralPath $path -Name 'TaskbarDa' -ErrorAction Stop).TaskbarDa } catch { }
+  try { $cur = (Get-WidgetsValue $path) } catch { }
   if ($null -ne $cur -and $cur -eq 0) { return (Tr 'already Off' 'już wyłączone') }
-  try { Set-Dword $path 'TaskbarDa' 0; if ([int](Get-ItemProperty -LiteralPath $path -Name 'TaskbarDa' -ErrorAction Stop).TaskbarDa -eq 0) { return (Tr 'set in the registry' 'ustawiono w rejestrze') } } catch { }
-  try { $null = reg.exe add 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' /v TaskbarDa /t REG_DWORD /d 0 /f 2&gt;&amp;1; if ($LASTEXITCODE -eq 0 -and [int](Get-ItemProperty -LiteralPath $path -Name 'TaskbarDa' -ErrorAction Stop).TaskbarDa -eq 0) { return (Tr 'set with reg.exe' 'ustawiono przez reg.exe') } } catch { }
+  try { Set-Dword $path 'TaskbarDa' 0; if ((Get-WidgetsValue $path) -eq 0) { return (Tr 'set in the registry' 'ustawiono w rejestrze') } } catch { }
+  try { $null = reg.exe add 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' /v TaskbarDa /t REG_DWORD /d 0 /f 2&gt;&amp;1; if ($LASTEXITCODE -eq 0 -and (Get-WidgetsValue $path) -eq 0) { return (Tr 'set with reg.exe' 'ustawiono przez reg.exe') } } catch { }
   return (Set-WidgetsOffViaSettings)
 }
   Tr "Profile: $me" "Profil: $me"
   Tr 'Saving the current user settings (the first backup is kept)...' 'Zapisywanie bieżących ustawień użytkownika (zachowywana jest pierwsza kopia)...'
-  if (-not (Test-Path -LiteralPath $file)) {
-    $specs = @(
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme'),
-      @('HKCU:\Control Panel\Desktop', 'Wallpaper'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'LaunchTo'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'UseCompactMode'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarDa'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowTaskViewButton'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_TrackDocs'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowCortanaButton'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People', 'PeopleBand'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Feeds', 'ShellFeedsTaskbarViewMode'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'ShowRecentList'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'AllAppsViewMode'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode'))
-    $snap = foreach ($s in $specs) { Get-RegSnap $s[0] $s[1] }
-    [pscustomobject]@{ CreatedAt = (Get-Date).ToString('o'); Registry = @($snap) } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $file -Encoding UTF8
+  if (-not (Test-Path -LiteralPath $file -ErrorAction Stop)) {
+    $specs = Get-UserSpecs
+    $snap = foreach ($target in $specs) { Get-RegSnap $target[0] $target[1] }
+    $temp = $file + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
+    try {
+      [pscustomobject]@{ CreatedAt = (Get-Date).ToString('o'); Profile = $me; Registry = @($snap) } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $temp -Encoding UTF8 -ErrorAction Stop
+      $null = Read-UserBackup $temp
+      Move-Item -LiteralPath $temp -Destination $file -ErrorAction Stop
+    } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue } }
     Tr "  saved: $file" "  zapisano: $file"
-  } else { Tr "  a backup already exists, keeping the original: $file" "  kopia już istnieje, zachowuję oryginał: $file" }
+  } else {
+    $null = Read-UserBackup $file
+    Tr "  a backup already exists, keeping the original: $file" "  kopia już istnieje, zachowuję oryginał: $file"
+  }
   ""
   Step (Tr 'Dark mode' 'Tryb ciemny') {
     Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'AppsUseLightTheme' 0
@@ -2149,14 +2234,16 @@ function Set-WidgetsOff {
     $wp = @((Join-Path $env:SystemRoot 'Web\Wallpaper\Windows\img19.jpg'), (Join-Path $env:SystemRoot 'Web\Wallpaper\Windows\img0.jpg')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $wp) { throw (Tr 'no built-in wallpaper file found; the wallpaper was left unchanged' 'nie znaleziono wbudowanego pliku tapety; tapeta bez zmian') }
     Set-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name Wallpaper -Value $wp -ErrorAction Stop
+if (-not ('ToolsWallpaper' -as [type])) {
 Add-Type -TypeDefinition @'
 using System.Runtime.InteropServices;
 public class ToolsWallpaper {
   [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)]
   public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
 }
-'@ -ErrorAction SilentlyContinue
-    [void][ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 3)
+'@ -ErrorAction Stop
+}
+    if (-not [ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 3)) { throw (Tr 'Windows did not apply the wallpaper.' 'Windows nie zastosował tapety.') }
   }
   Step (Tr 'File Explorer opens to This PC' 'Eksplorator plików otwiera Ten komputer') { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'LaunchTo' 1 }
   Step (Tr 'File Explorer Compact view' 'Widok kompaktowy Eksploratora plików') { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'UseCompactMode' 1 }
@@ -2171,6 +2258,7 @@ public class ToolsWallpaper {
   Step (Tr 'Explorer restarted' 'Eksplorator zrestartowany') { Restart-Explorer }
   ""
   $checks = @(
+    @('Dark mode (apps)', 'Tryb ciemny (aplikacje)', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme', 0),
     @('Dark mode', 'Tryb ciemny', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme', 0),
     @('Explorer opens to This PC', 'Eksplorator otwiera Ten komputer', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'LaunchTo', 1),
     @('Explorer Compact view', 'Widok kompaktowy Eksploratora', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'UseCompactMode', 1),
@@ -2182,12 +2270,12 @@ public class ToolsWallpaper {
     @('Start: All apps as a list', 'Start: Wszystkie aplikacje jako lista', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'AllAppsViewMode', 2))
   foreach ($c in $checks) {
     $label = Tr $c[0] $c[1]
-    try { $v = (Get-ItemProperty -LiteralPath $c[2] -Name $c[3] -ErrorAction Stop).($c[3]); if ([int]$v -eq $c[4]) { (Tr '[ OK ] verified: ' '[ OK ] zweryfikowano: ') + $label } else { $warn.Add((Tr ("verification failed for $label (expected " + $c[4] + ", got $v)") ("weryfikacja nie powiodła się dla $label (oczekiwano " + $c[4] + ", jest $v)"))) } }
+    try { $v = (Get-ItemProperty -LiteralPath $c[2] -Name $c[3] -ErrorAction Stop).($c[3]); if ($null -ne $v -and [int]$v -eq $c[4]) { (Tr '[ OK ] verified: ' '[ OK ] zweryfikowano: ') + $label } else { $warn.Add((Tr ("verification failed for $label (expected " + $c[4] + ", got $v)") ("weryfikacja nie powiodła się dla $label (oczekiwano " + $c[4] + ", jest $v)"))) } }
     catch { $warn.Add((Tr "could not verify $label" "nie można zweryfikować: $label")) }
   }
   ""
   if ($warn.Count -gt 0) { Tr 'Notes:' 'Uwagi:'; foreach ($w in $warn) { "  - $w" } }
-  if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { Tr 'All user steps finished.' 'Wszystkie kroki użytkownika zakończone.'; $global:LASTEXITCODE = 0 }
+  if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } elseif ($warn.Count -gt 0) { Tr 'Settings did not all verify; inspect the notes.' 'Nie wszystkie ustawienia zostały zweryfikowane; sprawdź uwagi.'; $global:LASTEXITCODE = 1 } else { Tr 'All user steps finished.' 'Wszystkie kroki użytkownika zakończone.'; $global:LASTEXITCODE = 0 }
   Tr 'Undo with: Restore user settings.' 'Cofnij przez: Przywróć ustawienia użytkownika.'
 }
 }</code>
@@ -2495,14 +2583,18 @@ function Get-ActiveScheme {
     <command title="Windows 10: 2. User settings (signed-in user)" titlePl="Windows 10: 2. Ustawienia użytkownika (zalogowany użytkownik)" risk="caution" shell="PowerShell" admin="false" norp="true" keywords="new pc setup prepare configure windows 10 w10 first time" keywordsPl="nowy komputer przygotowanie konfiguracja windows 10 w10 pierwsze uruchomienie" undo="Run Restore user settings to put the first saved values back." undoPl="Uruchom Przywróć ustawienia użytkownika, aby przywrócić pierwsze zapisane wartości.">
       <description>Dark mode, built-in wallpaper, File Explorer opens to This PC, taskbar Search box and Task View hidden, Start menu without recent items, Explorer restarts. Windows 10 extras: News and interests off, Cortana and People buttons hidden. Refuses to run if the app runs as a different account than the signed-in user. Saves a backup first.</description>
       <descriptionPl>Tryb ciemny, wbudowana tapeta, Eksplorator plików otwiera Ten komputer, ukryte pole Wyszukaj i Widok zadań na pasku, menu Start bez ostatnich elementów, restart Eksploratora. Dodatki Windows 10: wyłączone Wiadomości i zainteresowania, ukryte przyciski Cortany i Osoby. Odmawia działania, gdy aplikacja działa na innym koncie niż zalogowany użytkownik. Najpierw zapisuje kopię.</descriptionPl>
-      <code>$osb = [int](Get-CimInstance Win32_OperatingSystem).BuildNumber
-if ($osb -ge 22000 -or $osb -lt 10240) {
+      <code>$os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+$osb = [int]$os.BuildNumber
+if ($osb -ge 22000 -or $osb -lt 10240 -or $os.ProductType -ne 1) {
   Tr "Stopped: this set is for Windows 10 (found build $osb). On Windows 11 use the Windows 11 set." "Zatrzymano: ten zestaw jest dla Windows 10 (znaleziono kompilację $osb). W Windows 11 użyj zestawu Windows 11."
   $global:LASTEXITCODE = 1
 } else {
 $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$active = [string](Get-CimInstance Win32_ComputerSystem).UserName
-if ($active -and $me -ne $active) {
+$active = [string](Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).UserName
+if (-not $active) {
+  Tr 'Stopped: the signed-in user could not be verified. No settings were changed.' 'Zatrzymano: nie można zweryfikować zalogowanego użytkownika. Nie zmieniono ustawień.'
+  $global:LASTEXITCODE = 1
+} elseif ($me -ne $active) {
   Tr "Stopped: this run is $me, but the signed-in user is $active. Per-user settings would go to the wrong profile." "Zatrzymano: to uruchomienie działa jako $me, a zalogowany użytkownik to $active. Ustawienia użytkownika trafiłyby do niewłaściwego profilu."
   Tr "Close the app and start it as $active (a normal start, or Restart as administrator with the same account)." "Zamknij aplikację i uruchom ją jako $active (zwykły start lub Uruchom ponownie jako administrator tym samym kontem)."
   $global:LASTEXITCODE = 1
@@ -2511,41 +2603,21 @@ if ($active -and $me -ne $active) {
   $warn = New-Object System.Collections.Generic.List[string]
   $dir = Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup'
   $file = Join-Path $dir 'user.json'
-  New-Item -ItemType Directory -Path $dir -Force | Out-Null
+  New-Item -ItemType Directory -Path $dir -Force -ErrorAction Stop | Out-Null
 function Get-RegSnap([string]$Path, [string]$Name) {
   $exists = $false; $value = $null; $kind = $null
-  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  # Absence is not the same as a failed read. A failed read must abort before any edits.
+  if (Test-Path -LiteralPath $Path -ErrorAction Stop) {
+    $key = Get-Item -LiteralPath $Path -ErrorAction Stop
+    if ($key.GetValueNames() -contains $Name) {
+      $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString()
+      if ($null -eq $value -or $kind -notin 'String','ExpandString','DWord','QWord','Binary','MultiString') { throw (Tr 'Cannot safely save the existing registry value.' 'Nie można bezpiecznie zapisać istniejącej wartości rejestru.') }
+    }
+  }
   [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
 }
-function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
-  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
-  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
-}
-function Restore-RegSnap($Item) {
-  if ($Item.Exists) {
-    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
-    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
-    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
-  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
-}
-function Step([string]$Name, [scriptblock]$Body) {
-  try {
-    $o = @(&amp; $Body)
-    "[ OK ] $Name"
-    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
-  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
-}
-function Restart-Explorer {
-  Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
-  Start-Sleep -Seconds 2
-  $t = 0
-  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1; $t++ }
-  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
-}
-  Tr "Profile: $me" "Profil: $me"
-  Tr 'Saving the current user settings (the first backup is kept)...' 'Zapisywanie bieżących ustawień użytkownika (zachowywana jest pierwsza kopia)...'
-  if (-not (Test-Path -LiteralPath $file)) {
-    $specs = @(
+function Get-UserSpecs {
+  ,@(
       @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme'),
       @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme'),
       @('HKCU:\Control Panel\Desktop', 'Wallpaper'),
@@ -2560,10 +2632,92 @@ function Restart-Explorer {
       @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'ShowRecentList'),
       @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'AllAppsViewMode'),
       @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode'))
-    $snap = foreach ($s in $specs) { Get-RegSnap $s[0] $s[1] }
-    [pscustomobject]@{ CreatedAt = (Get-Date).ToString('o'); Registry = @($snap) } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $file -Encoding UTF8
+}
+function Read-UserBackup([string]$Path) {
+  $backup = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+  if ($null -eq $backup -or -not $backup.CreatedAt -or ($backup.Profile -and $backup.Profile -ne $me)) {
+    throw (Tr 'The saved backup is invalid or belongs to a different profile. No settings were changed.' 'Zapisana kopia jest nieprawidłowa lub należy do innego profilu. Nie zmieniono ustawień.')
+  }
+  $specs = Get-UserSpecs
+  $entries = @($backup.Registry)
+  if ($entries.Count -ne $specs.Count) { throw (Tr 'Incomplete user backup. No settings were changed.' 'Niekompletna kopia użytkownika. Nie zmieniono ustawień.') }
+  foreach ($target in $specs) {
+    $hits = @($entries | Where-Object { $_.Path -eq $target[0] -and $_.Name -eq $target[1] })
+    if ($hits.Count -ne 1 -or $hits[0].Exists -isnot [bool] -or
+        ($hits[0].Exists -and $hits[0].Kind -notin 'String','ExpandString','DWord','QWord','Binary','MultiString')) {
+      throw (Tr 'The saved backup contains an invalid entry. No settings were changed.' 'Zapisana kopia zawiera nieprawidłowy wpis. Nie zmieniono ustawień.')
+    }
+    if ($hits[0].Exists) {
+      if ($null -eq $hits[0].Value) { throw (Tr 'The saved backup has a missing registry value.' 'W kopii brakuje wartości rejestru.') }
+      switch ($hits[0].Kind) {
+        'DWord' { $null = [int]$hits[0].Value }
+        'QWord' { $null = [long]$hits[0].Value }
+        'Binary' { $null = [byte[]]$hits[0].Value }
+        'MultiString' { $null = [string[]]$hits[0].Value }
+        default { if ($hits[0].Value -isnot [string]) { throw (Tr 'Invalid string value in backup.' 'Nieprawidłowa wartość tekstowa w kopii.') } }
+      }
+    }
+  }
+  $backup
+}
+function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+}
+function Restore-RegSnap($Item) {
+  if ($Item.Exists) {
+    if (-not (Test-Path -LiteralPath $Item.Path -ErrorAction Stop)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $value = $Item.Value
+    switch ($Item.Kind) {
+      'DWord' { $value = [int]$value }
+      'QWord' { $value = [long]$value }
+      'Binary' { $value = [byte[]]$value }
+      'MultiString' { $value = [string[]]$value }
+      default { $value = [string]$value }
+    }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $value -PropertyType $Item.Kind -Force -ErrorAction Stop | Out-Null
+  } elseif (Test-Path -LiteralPath $Item.Path -ErrorAction Stop) {
+    $key = Get-Item -LiteralPath $Item.Path -ErrorAction Stop
+    if ($key.GetValueNames() -contains $Item.Name) { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction Stop }
+  }
+}
+function Step([string]$Name, [scriptblock]$Body) {
+  try {
+    $o = @(&amp; $Body)
+    "[ OK ] $Name"
+    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
+  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+}
+function Restart-Explorer {
+  # Only restart Explorer in this process's session, not another signed-in user's shell.
+  $session = (Get-Process -Id $PID -ErrorAction Stop).SessionId
+  $shells = @(Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
+  if ($shells.Count -gt 0) { Stop-Process -InputObject $shells -Force -ErrorAction Stop }
+  Start-Sleep -Seconds 2
+  $t = 0
+  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) { Start-Sleep -Seconds 1; $t++ }
+  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) {
+    Start-Process explorer.exe -ErrorAction Stop
+    Start-Sleep -Seconds 2
+  }
+  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) { throw (Tr 'Explorer did not restart in this session.' 'Eksplorator nie uruchomił się ponownie w tej sesji.') }
+}
+  Tr "Profile: $me" "Profil: $me"
+  Tr 'Saving the current user settings (the first backup is kept)...' 'Zapisywanie bieżących ustawień użytkownika (zachowywana jest pierwsza kopia)...'
+  if (-not (Test-Path -LiteralPath $file -ErrorAction Stop)) {
+    $specs = Get-UserSpecs
+    $snap = foreach ($target in $specs) { Get-RegSnap $target[0] $target[1] }
+    $temp = $file + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
+    try {
+      [pscustomobject]@{ CreatedAt = (Get-Date).ToString('o'); Profile = $me; Registry = @($snap) } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $temp -Encoding UTF8 -ErrorAction Stop
+      $null = Read-UserBackup $temp
+      Move-Item -LiteralPath $temp -Destination $file -ErrorAction Stop
+    } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue } }
     Tr "  saved: $file" "  zapisano: $file"
-  } else { Tr "  a backup already exists, keeping the original: $file" "  kopia już istnieje, zachowuję oryginał: $file" }
+  } else {
+    $null = Read-UserBackup $file
+    Tr "  a backup already exists, keeping the original: $file" "  kopia już istnieje, zachowuję oryginał: $file"
+  }
   ""
   Step (Tr 'Dark mode' 'Tryb ciemny') {
     Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'AppsUseLightTheme' 0
@@ -2573,14 +2727,16 @@ function Restart-Explorer {
     $wp = @((Join-Path $env:SystemRoot 'Web\Wallpaper\Windows\img19.jpg'), (Join-Path $env:SystemRoot 'Web\Wallpaper\Windows\img0.jpg')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $wp) { throw (Tr 'no built-in wallpaper file found; the wallpaper was left unchanged' 'nie znaleziono wbudowanego pliku tapety; tapeta bez zmian') }
     Set-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name Wallpaper -Value $wp -ErrorAction Stop
+if (-not ('ToolsWallpaper' -as [type])) {
 Add-Type -TypeDefinition @'
 using System.Runtime.InteropServices;
 public class ToolsWallpaper {
   [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)]
   public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
 }
-'@ -ErrorAction SilentlyContinue
-    [void][ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 3)
+'@ -ErrorAction Stop
+}
+    if (-not [ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 3)) { throw (Tr 'Windows did not apply the wallpaper.' 'Windows nie zastosował tapety.') }
   }
   Step (Tr 'File Explorer opens to This PC' 'Eksplorator plików otwiera Ten komputer') { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'LaunchTo' 1 }
   Step (Tr 'Taskbar Search hidden' 'Wyszukiwanie na pasku ukryte') { Set-Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode' 0 }
@@ -2592,6 +2748,7 @@ public class ToolsWallpaper {
   Step (Tr 'Explorer restarted' 'Eksplorator zrestartowany') { Restart-Explorer }
   ""
   $checks = @(
+    @('Dark mode (apps)', 'Tryb ciemny (aplikacje)', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme', 0),
     @('Dark mode', 'Tryb ciemny', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme', 0),
     @('Explorer opens to This PC', 'Eksplorator otwiera Ten komputer', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'LaunchTo', 1),
     @('Taskbar Search hidden', 'Wyszukiwanie na pasku ukryte', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode', 0),
@@ -2602,12 +2759,12 @@ public class ToolsWallpaper {
     @('People button hidden', 'Przycisk Osoby ukryty', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People', 'PeopleBand', 0))
   foreach ($c in $checks) {
     $label = Tr $c[0] $c[1]
-    try { $v = (Get-ItemProperty -LiteralPath $c[2] -Name $c[3] -ErrorAction Stop).($c[3]); if ([int]$v -eq $c[4]) { (Tr '[ OK ] verified: ' '[ OK ] zweryfikowano: ') + $label } else { $warn.Add((Tr ("verification failed for $label (expected " + $c[4] + ", got $v)") ("weryfikacja nie powiodła się dla $label (oczekiwano " + $c[4] + ", jest $v)"))) } }
+    try { $v = (Get-ItemProperty -LiteralPath $c[2] -Name $c[3] -ErrorAction Stop).($c[3]); if ($null -ne $v -and [int]$v -eq $c[4]) { (Tr '[ OK ] verified: ' '[ OK ] zweryfikowano: ') + $label } else { $warn.Add((Tr ("verification failed for $label (expected " + $c[4] + ", got $v)") ("weryfikacja nie powiodła się dla $label (oczekiwano " + $c[4] + ", jest $v)"))) } }
     catch { $warn.Add((Tr "could not verify $label" "nie można zweryfikować: $label")) }
   }
   ""
   if ($warn.Count -gt 0) { Tr 'Notes:' 'Uwagi:'; foreach ($w in $warn) { "  - $w" } }
-  if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { Tr 'All user steps finished.' 'Wszystkie kroki użytkownika zakończone.'; $global:LASTEXITCODE = 0 }
+  if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } elseif ($warn.Count -gt 0) { Tr 'Settings did not all verify; inspect the notes.' 'Nie wszystkie ustawienia zostały zweryfikowane; sprawdź uwagi.'; $global:LASTEXITCODE = 1 } else { Tr 'All user steps finished.' 'Wszystkie kroki użytkownika zakończone.'; $global:LASTEXITCODE = 0 }
   Tr 'Undo with: Restore user settings.' 'Cofnij przez: Przywróć ustawienia użytkownika.'
 }
 }</code>
@@ -2771,19 +2928,73 @@ if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: 
       <description>Puts back the user settings saved by the Windows 11 or Windows 10 step 2 (theme, wallpaper, Explorer, taskbar, Start menu) and redraws the wallpaper.</description>
       <descriptionPl>Przywraca ustawienia użytkownika zapisane w kroku 2 zestawu Windows 11 lub Windows 10 (motyw, tapeta, Eksplorator, pasek zadań, menu Start) i odświeża tapetę.</descriptionPl>
       <code>$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$active = [string](Get-CimInstance Win32_ComputerSystem).UserName
-if ($active -and $me -ne $active) {
+$active = [string](Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).UserName
+if (-not $active) {
+  Tr 'Stopped: the signed-in user could not be verified. No settings were changed.' 'Zatrzymano: nie można zweryfikować zalogowanego użytkownika. Nie zmieniono ustawień.'
+  $global:LASTEXITCODE = 1
+} elseif ($me -ne $active) {
   Tr "Stopped: this run is $me, but the signed-in user is $active. Per-user settings would go to the wrong profile." "Zatrzymano: to uruchomienie działa jako $me, a zalogowany użytkownik to $active. Ustawienia użytkownika trafiłyby do niewłaściwego profilu."
   Tr "Close the app and start it as $active (a normal start, or Restart as administrator with the same account)." "Zamknij aplikację i uruchom ją jako $active (zwykły start lub Uruchom ponownie jako administrator tym samym kontem)."
   $global:LASTEXITCODE = 1
 } else {
   $file = Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup\user.json'
-  if (-not (Test-Path -LiteralPath $file)) { Tr "No saved user backup found at $file (run step 2 first)." "Nie znaleziono kopii użytkownika w $file (najpierw uruchom krok 2)."; $global:LASTEXITCODE = 1 } else {
+  if (-not (Test-Path -LiteralPath $file -ErrorAction Stop)) { Tr "No saved user backup found at $file (run step 2 first)." "Nie znaleziono kopii użytkownika w $file (najpierw uruchom krok 2)."; $global:LASTEXITCODE = 1 } else {
     $errors = New-Object System.Collections.Generic.List[string]
 function Get-RegSnap([string]$Path, [string]$Name) {
   $exists = $false; $value = $null; $kind = $null
-  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  # Absence is not the same as a failed read. A failed read must abort before any edits.
+  if (Test-Path -LiteralPath $Path -ErrorAction Stop) {
+    $key = Get-Item -LiteralPath $Path -ErrorAction Stop
+    if ($key.GetValueNames() -contains $Name) {
+      $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString()
+      if ($null -eq $value -or $kind -notin 'String','ExpandString','DWord','QWord','Binary','MultiString') { throw (Tr 'Cannot safely save the existing registry value.' 'Nie można bezpiecznie zapisać istniejącej wartości rejestru.') }
+    }
+  }
   [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Get-UserSpecs {
+  ,@(
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme'),
+      @('HKCU:\Control Panel\Desktop', 'Wallpaper'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'LaunchTo'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'UseCompactMode'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarDa'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowTaskViewButton'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_TrackDocs'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowCortanaButton'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People', 'PeopleBand'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Feeds', 'ShellFeedsTaskbarViewMode'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'ShowRecentList'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'AllAppsViewMode'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode'))
+}
+function Read-UserBackup([string]$Path) {
+  $backup = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+  if ($null -eq $backup -or -not $backup.CreatedAt -or ($backup.Profile -and $backup.Profile -ne $me)) {
+    throw (Tr 'The saved backup is invalid or belongs to a different profile. No settings were changed.' 'Zapisana kopia jest nieprawidłowa lub należy do innego profilu. Nie zmieniono ustawień.')
+  }
+  $specs = Get-UserSpecs
+  $entries = @($backup.Registry)
+  if ($entries.Count -ne $specs.Count) { throw (Tr 'Incomplete user backup. No settings were changed.' 'Niekompletna kopia użytkownika. Nie zmieniono ustawień.') }
+  foreach ($target in $specs) {
+    $hits = @($entries | Where-Object { $_.Path -eq $target[0] -and $_.Name -eq $target[1] })
+    if ($hits.Count -ne 1 -or $hits[0].Exists -isnot [bool] -or
+        ($hits[0].Exists -and $hits[0].Kind -notin 'String','ExpandString','DWord','QWord','Binary','MultiString')) {
+      throw (Tr 'The saved backup contains an invalid entry. No settings were changed.' 'Zapisana kopia zawiera nieprawidłowy wpis. Nie zmieniono ustawień.')
+    }
+    if ($hits[0].Exists) {
+      if ($null -eq $hits[0].Value) { throw (Tr 'The saved backup has a missing registry value.' 'W kopii brakuje wartości rejestru.') }
+      switch ($hits[0].Kind) {
+        'DWord' { $null = [int]$hits[0].Value }
+        'QWord' { $null = [long]$hits[0].Value }
+        'Binary' { $null = [byte[]]$hits[0].Value }
+        'MultiString' { $null = [string[]]$hits[0].Value }
+        default { if ($hits[0].Value -isnot [string]) { throw (Tr 'Invalid string value in backup.' 'Nieprawidłowa wartość tekstowa w kopii.') } }
+      }
+    }
+  }
+  $backup
 }
 function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
   if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
@@ -2791,10 +3002,20 @@ function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
 }
 function Restore-RegSnap($Item) {
   if ($Item.Exists) {
-    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
-    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
-    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
-  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+    if (-not (Test-Path -LiteralPath $Item.Path -ErrorAction Stop)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $value = $Item.Value
+    switch ($Item.Kind) {
+      'DWord' { $value = [int]$value }
+      'QWord' { $value = [long]$value }
+      'Binary' { $value = [byte[]]$value }
+      'MultiString' { $value = [string[]]$value }
+      default { $value = [string]$value }
+    }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $value -PropertyType $Item.Kind -Force -ErrorAction Stop | Out-Null
+  } elseif (Test-Path -LiteralPath $Item.Path -ErrorAction Stop) {
+    $key = Get-Item -LiteralPath $Item.Path -ErrorAction Stop
+    if ($key.GetValueNames() -contains $Item.Name) { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction Stop }
+  }
 }
 function Step([string]$Name, [scriptblock]$Body) {
   try {
@@ -2804,26 +3025,37 @@ function Step([string]$Name, [scriptblock]$Body) {
   } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
 }
 function Restart-Explorer {
-  Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+  # Only restart Explorer in this process's session, not another signed-in user's shell.
+  $session = (Get-Process -Id $PID -ErrorAction Stop).SessionId
+  $shells = @(Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
+  if ($shells.Count -gt 0) { Stop-Process -InputObject $shells -Force -ErrorAction Stop }
   Start-Sleep -Seconds 2
   $t = 0
-  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Sleep -Seconds 1; $t++ }
-  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) { Start-Sleep -Seconds 1; $t++ }
+  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) {
+    Start-Process explorer.exe -ErrorAction Stop
+    Start-Sleep -Seconds 2
+  }
+  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) { throw (Tr 'Explorer did not restart in this session.' 'Eksplorator nie uruchomił się ponownie w tej sesji.') }
 }
+if (-not ('ToolsWallpaper' -as [type])) {
 Add-Type -TypeDefinition @'
 using System.Runtime.InteropServices;
 public class ToolsWallpaper {
   [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)]
   public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
 }
-'@ -ErrorAction SilentlyContinue
-    $b = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+'@ -ErrorAction Stop
+}
+    $b = Read-UserBackup $file
     Tr ("Restoring the user settings saved on " + $b.CreatedAt + " ...") ("Przywracanie ustawień użytkownika zapisanych " + $b.CreatedAt + " ...")
     foreach ($i in $b.Registry) { Step ((Tr 'Restored ' 'Przywrócono ') + $i.Name) { Restore-RegSnap $i } }
     Step (Tr 'Wallpaper redrawn' 'Tapeta odświeżona') {
-      $wp = (Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name Wallpaper -ErrorAction SilentlyContinue).Wallpaper
-      if ($null -eq $wp) { $wp = '' }
-      [void][ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 3)
+      $original = @($b.Registry | Where-Object { $_.Path -eq 'HKCU:\Control Panel\Desktop' -and $_.Name -eq 'Wallpaper' })[0]
+      if ($original.Exists) {
+        $wp = [Environment]::ExpandEnvironmentVariables([string]$original.Value)
+        if (-not [ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 2)) { throw (Tr 'Windows did not redraw the wallpaper.' 'Windows nie odświeżył tapety.') }
+      } else { Tr 'Original wallpaper value was absent; no redraw was forced.' 'Pierwotna wartość tapety była nieobecna; nie wymuszono odświeżenia.' }
     }
     Step (Tr 'Explorer restarted' 'Eksplorator zrestartowany') { Restart-Explorer }
     if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { Tr 'User settings restored.' 'Ustawienia użytkownika przywrócone.'; $global:LASTEXITCODE = 0 }
@@ -4185,6 +4417,9 @@ Win+.                     Wybór emoji</block>
   </category>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
+      <block kind="heading">7.3.1</block>
+      <block kind="text">Workstation Setup step 2 safety — fail before changes if backup or user validation fails; retain original backup, validate restore values, report errors, restart Explorer only in the current session.</block>
+      <block kind="text">Diagnostics — distinguish disabled/non-present devices from actual errors, reject impossible disk readings and report query failures. Expanded safe automated checks, no actual repairs in CI.</block>
       <block kind="heading">7.3</block>
       <block kind="text">Diagnostic Intelligence — actionable findings first; separate passed, unsupported, unverified, not-tested and context results. Event groups identify providers/IDs, timestamps and safe details, not a component fault from a count. Follow-up tools and clear missing-provider reasons. No automatic repairs.</block>
       <block kind="text">Dark themes — higher text contrast and explicit readable cells. Dashboard shortcuts: DNS flush, restart one selected network adapter, spooler restart, Device Manager and Windows Update. Select the tool; repairs require Run and applicable confirmation.</block>
@@ -4275,6 +4510,9 @@ Win+.                     Wybór emoji</block>
       <block kind="text">Base — tabbed catalog, console with UAC helper, English and Polish</block>
     </reference>
     <reference lang="pl">
+      <block kind="heading">7.3.1</block>
+      <block kind="text">Bezpieczeństwo konfiguracji stanowiska — krok 2 przerywa przed zmianami przy błędzie kopii lub użytkownika; zachowanie pierwszej kopii, kontrola danych przywracania, raportowanie błędów i restart Eksploratora tylko w bieżącej sesji.</block>
+      <block kind="text">Diagnostyka — rozróżnienie urządzeń wyłączonych/niepodłączonych od błędów, odrzucanie niemożliwych odczytów dysków i jawne błędy zapytań. Rozszerzone bezpieczne automatyczne testy; bez napraw w CI.</block>
       <block kind="heading">7.3</block>
       <block kind="text">Inteligentna diagnostyka — najpierw wyniki wymagające działania; osobno kontrole zaliczone, nieobsługiwane, niezweryfikowane, nieprzeprowadzone i kontekst. Grupowanie zdarzeń według źródła/ID, czasu i bezpiecznych szczegółów, bez wnioskowania o awarii części z samej liczby wpisów. Konkretne kolejne narzędzia i przyczyny braku danych. Bez automatycznych napraw.</block>
       <block kind="text">Ciemne motywy — wyższy kontrast tekstu i czytelne komórki list. Skróty Pulpitu: DNS, restart jednej karty sieciowej, restart bufora wydruku, Menedżer urządzeń i Windows Update. Wybierz narzędzie; naprawy wymagają uruchomienia i odpowiedniego potwierdzenia.</block>
@@ -4612,7 +4850,7 @@ if ($physical.Count -eq 0) {
       if (-not $rc) { $complete = $false; Reason $reasonKey $null 'empty' }
       else {
         if ($null -ne $rc.Temperature -and $rc.Temperature -gt 0 -and $rc.Temperature -le 120) { $dt = [string]$rc.Temperature }
-        if (([string]$d.MediaType -eq 'SSD' -or [string]$d.BusType -eq 'NVMe') -and $null -ne $rc.Wear -and $rc.Wear -ge 0) { $dw = [string]$rc.Wear }
+        if (([string]$d.MediaType -eq 'SSD' -or [string]$d.BusType -eq 'NVMe') -and $null -ne $rc.Wear -and $rc.Wear -ge 0 -and $rc.Wear -le 100) { $dw = [string]$rc.Wear }
         if ($dt -ne '' -and [int]$dt -ge 70) { W 'amber' (Tr ("Disk " + $d.FriendlyName + " reports a high temperature: " + $dt + " C.") ("Dysk " + $d.FriendlyName + " zgłasza wysoką temperaturę: " + $dt + " C.")) 'SMART counters (temperature, wear, power-on hours, errors)' }
         if ($dw -ne '' -and [int]$dw -ge 80) { W 'amber' (Tr ("Disk " + $d.FriendlyName + " reports wear of " + $dw + "%.") ("Dysk " + $d.FriendlyName + " zgłasza zużycie " + $dw + "%.")) 'SMART counters (temperature, wear, power-on hours, errors)' }
         if ($rc.ReadErrorsUncorrected -gt 0 -or $rc.WriteErrorsUncorrected -gt 0) { W 'amber' (Tr ("Disk " + $d.FriendlyName + " reports uncorrected read/write errors.") ("Dysk " + $d.FriendlyName + " zgłasza niepoprawione błędy odczytu/zapisu.")) 'SMART counters (temperature, wear, power-on hours, errors)' }
@@ -4621,7 +4859,7 @@ if ($physical.Count -eq 0) {
       }
     } catch { $complete = $false; Reason $reasonKey $_ }
     $health = [string]$d.HealthStatus
-    if ($health -notin 'Healthy','Warning','Unhealthy') { $health = 'Unknown'; $complete = $false }
+    if ($health -notin 'Healthy','Warning','Unhealthy') { $health = 'Unknown'; $complete = $false; Reason 'disk.inventory' $null 'empty' }
     $size = ''; if ($d.Size -gt 0) { $size = N ($d.Size / 1e9) 0 }
     Kv 'disk' (([string]$d.FriendlyName -replace '\|', ' ') + '|' + $size + '|' + ($kind -replace '\|', ' ') + '|' + $health + '|' + $dt + '|' + $dw)
     if ($health -in 'Warning','Unhealthy') {
@@ -4653,8 +4891,14 @@ if ($why.Count -gt 0) {
 } elseif ($rebootOk) { Kv 'reboot' '0' }
 if (-not $rebootOk) { $complete = $false }
 try {
-  $bad = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode &lt;&gt; 0' -ErrorAction Stop)
+  $reported = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode &lt;&gt; 0' -ErrorAction Stop)
+  # Code 22 is a disabled device and 45 is a disconnected/non-present device; these can be intentional.
+  $bad = @($reported | Where-Object { $_.ConfigManagerErrorCode -notin 22,45 })
   Kv 'check.devices' $bad.Count
+  if ($global:ToolsDiagnosticScan) {
+    Kv 'check.devices.disabled' (@($reported | Where-Object ConfigManagerErrorCode -eq 22).Count)
+    Kv 'check.devices.disconnected' (@($reported | Where-Object ConfigManagerErrorCode -eq 45).Count)
+  }
   foreach ($b in ($bad | Select-Object -First 4)) {
     $code = [int]$b.ConfigManagerErrorCode
     if ($code -eq 28) { W 'amber' (Tr ($b.Name + ": driver not installed (code 28)") ($b.Name + ": brak zainstalowanego sterownika (kod 28)")) 'Devices with errors' }
@@ -4786,8 +5030,8 @@ if ($global:ToolsDiagnosticScan) {
   } catch { }
   try {
     $mp = Get-MpComputerStatus -ErrorAction Stop
-    if ($null -ne $mp.AntivirusEnabled) { Kv 'check.defender' ([int]$mp.AntivirusEnabled) }
-    if ($null -ne $mp.RealTimeProtectionEnabled) { Kv 'check.realtime' ([int]$mp.RealTimeProtectionEnabled) }
+    if ($null -ne $mp.AntivirusEnabled) { Kv 'check.defender' ([int]$mp.AntivirusEnabled) } else { Reason 'check.defender' $null 'empty' }
+    if ($null -ne $mp.RealTimeProtectionEnabled) { Kv 'check.realtime' ([int]$mp.RealTimeProtectionEnabled) } else { Reason 'check.realtime' $null 'empty' }
   } catch { Reason 'check.defender' $_; Reason 'check.realtime' $_ }
   try {
     $fw = @(Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop)
@@ -4796,7 +5040,7 @@ if ($global:ToolsDiagnosticScan) {
       Kv 'check.firewall.off' (@($fw | Where-Object { $_.Enabled -eq $false }).Count)
     } else { Reason 'check.firewall' $null 'empty' }
   } catch { Reason 'check.firewall' $_ }
-  try { Kv 'check.secureboot' ([int](Confirm-SecureBootUEFI -ErrorAction Stop)) } catch { Reason 'check.secureboot' $_ }
+  try { $sb = Confirm-SecureBootUEFI -ErrorAction Stop; if ($null -ne $sb) { Kv 'check.secureboot' ([int]$sb) } else { Reason 'check.secureboot' $null 'empty' } } catch { Reason 'check.secureboot' $_ }
   try {
     $latest = Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1
     if ($latest) { Kv 'check.hotfix' ($latest.InstalledOn.ToString('yyyy-MM-dd', $ci)) }

@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("7.3.0.0")]
+[assembly: AssemblyVersion("7.3.1.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -68,15 +68,29 @@ namespace RepairToolkit
         // Do not log device names, network addresses or raw event records in CI.
         static int VerifyCollector()
         {
-            Loc.Pl = false;
             var entry = Catalog.Load().SelectMany(c => c.Entries).FirstOrDefault(e => e.Special == "dashboard");
             if (entry == null) return 1;
-            string output = CommandRunner.RunHidden(entry, 120000, System.Threading.CancellationToken.None, true);
-            if (string.IsNullOrEmpty(output)) return 2;
-            var d = DashData.Parse(output);
-            if (d.Get("check.extended") != "1" || (d.Get("admin") != "0" && d.Get("admin") != "1")) return 3;
-            if (d.Get("win.caption").Length == 0 || !d.Values.ContainsKey("ram.total")) return 4;
-            if (DiagnosticEngine.Evaluate(d, true).Count == 0) return 5;
+            foreach (bool polish in new[] { false, true })
+            {
+                Loc.Pl = polish;
+                string output = CommandRunner.RunHidden(entry, 120000, System.Threading.CancellationToken.None, true);
+                if (string.IsNullOrEmpty(output)) return 2;
+                var d = DashData.Parse(output);
+                if (d.Get("check.extended") != "1" || (d.Get("admin") != "0" && d.Get("admin") != "1")) return 3;
+                if (d.Get("win.caption").Length == 0 || !d.Values.ContainsKey("ram.total")) return 4;
+                if (DiagnosticEngine.Evaluate(d, true).Count == 0) return 5;
+                // A missing event/provider result must have a reason, not silently become zero/healthy.
+                foreach (string key in new[] { "check.devices", "check.shutdowns", "check.whea", "check.diskerrors",
+                    "check.bugcheck", "check.display", "check.systemerrors", "check.appcrash", "check.memoryrecords",
+                    "check.smart", "check.defender", "check.realtime", "check.secureboot", "gpu.temp" })
+                {
+                    if (double.IsNaN(d.Num(key)) && d.Get("reason." + key).Length == 0) return 6;
+                    if (!double.IsNaN(d.Num(key)) && d.Num(key) < 0) return 7;
+                }
+                if (d.Get("net.status").Length == 0 && d.Get("reason.network").Length == 0) return 8;
+                if (d.Get("reboot").Length == 0 && d.Get("reason.reboot").Length == 0) return 9;
+                if (d.Get("check.firewall.total").Length == 0 && d.Get("reason.check.firewall").Length == 0) return 10;
+            }
             return 0;
         }
     }
@@ -1092,7 +1106,7 @@ namespace RepairToolkit
         static string AppVersion()
         {
             Version v = Assembly.GetExecutingAssembly().GetName().Version;
-            return v.Major + "." + v.Minor;
+            return v.ToString(v.Revision > 0 ? 4 : (v.Build > 0 ? 3 : 2));
         }
 
         void StartGui(Entry e)

@@ -2,6 +2,14 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.3.1
+
+- **Workstation Setup step 2 safety:** reject unknown/wrong account or OS; stop before changing settings if the first backup cannot be validated and saved. Keep original backup intact, validate restore input and report failed writes/removals/verification rather than reporting success. Restart Explorer only for the current session.
+- **Diagnostics accuracy:** distinguish disabled/non-present devices from actual errors, reject invalid disk temperature/wear values, report provider query failures distinctly.
+- **QA:** safe in-memory Win10/Win11 setup/restore tests in both languages; real Windows CI collector coverage, allowlisted read-only commands, actual WinForms controls and console cancellation. Test on Windows Server 2022 and 2025 without performing repairs. Actual Windows client/hardware and UAC tests remain separate.
+
+**PL:** Bezpieczeństwo kroku 2: odmowa przy nieznanym lub niewłaściwym użytkowniku/systemie, przerwanie przed zmianami przy błędzie kopii, zachowanie pierwszej kopii, kontrola danych przywracania oraz jawne błędy zapisu, usuwania i weryfikacji. Restart Eksploratora tylko w bieżącej sesji. Diagnostyka odróżnia wyłączone/niepodłączone urządzenia od błędów, odrzuca błędne odczyty dysków i zgłasza nieudane zapytania. Testy symulowane Win10/11 PL/EN oraz bezpieczne testy rzeczywistego interfejsu i odczytów w CI. Fizyczny sprzęt i UAC nadal wymagają osobnych testów.
+
 ## 7.3
 
 - **Diagnostic Intelligence redesign**: starts with actionable findings; separate passed, unsupported/unverified, not-tested and context results. Groups local event records by source/ID (and safe application/service metadata), shows timestamps and nearby-restart evidence instead of inferring component faults from totals. Adds provider failure reasons and links to specific follow-up checks; a passing disk or device check no longer recommends a repair.

@@ -67,5 +67,14 @@ Exact catalog order; warning links resolve; missing values explicitly unavailabl
 - [x] Source fix for black/default font in owner-drawn generic lists, menus and text colors; add five-theme contrast regression test.
 - [x] Existing dashboard cards, navigation, driver ordering and manual ping reviewed. Add direct catalog shortcuts (DNS flush, single adapter restart, spooler, Device Manager, Windows Update) with explicit Run and existing risk confirmation. No repair execution in CI.
 - [x] Read complete synchronized Hub board; all seven original entries confirmed. States to be updated separately after build verification.
-- [ ] Bilingual changelog, version/manifest, standalone EXE CI, complete source ZIP and 7.2 backup, accurate verification boundaries.
+- [x] Bilingual changelog, version/manifest, standalone EXE CI, complete source ZIP and 7.2 backup, accurate verification boundaries (Windows CI 51984561276).
 - [ ] Physical Windows 10/11 UI, privileges, sensors and real repair operations (not available in cloud runner).
+
+# 7.3.1 — additional QA (approved 2026-12-26)
+- Baseline 7.3 commit 4b3b3d4bc1f8f9ffc7c75d28859c73d945d41e17; preserve its artifact and branch.
+- [ ] Safe Workstation Setup step 2 mock tests (both Win10/11 and EN/PL; fail closed if backup fails); no real settings mutations in CI.
+- [ ] Actual WinForms smoke harness for both languages, five themes, dashboard cards, search, changelog, actionable diagnostic filters, console execution/cancel and rendering; deterministic synthetic fixture data, no repair commands.
+- [ ] Expand independent diagnostic and provider regression checks; evaluate real collector on Windows CI.
+- [ ] Verify patched source/EXE/version naming, bilingual changelog, clean branch and new verified artifacts.
+- [ ] Update Hub only for acceptance criteria actually completed. No master merge/tag/release.
+- Physical Win10/11 hardware, actual UAC prompts and workstation operation on a disposable client VM remain separate manual gates.
