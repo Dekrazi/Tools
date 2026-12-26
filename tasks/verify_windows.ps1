@@ -98,8 +98,14 @@ try {
     # Compile a test-only harness against the actual portable assembly, not against copies
     # of the app sources. It creates forms and uses synthetic evidence only.
     $ui = Join-Path $work 'UiSmoke.exe'
-    & $csc /nologo /target:exe /platform:anycpu /warn:3 /warnaserror+ /codepage:65001 "/out:$ui" "/r:$exe" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll tasks/UiSmoke.cs
-    if ($LASTEXITCODE -ne 0) { throw 'WinForms QA harness compilation failed.' }
+    $uiSource = Join-Path $work 'UiSmoke.cs'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'UiSmoke.cs') -Destination $uiSource -Force
+    if (-not (Test-Path -LiteralPath $uiSource -PathType Leaf)) { throw 'WinForms QA harness source missing.' }
+    $uiArgs = @('/nologo','/target:exe','/platform:anycpu','/warn:3','/warnaserror+','/codepage:65001',
+        "/out:$ui","/r:$exe",'/r:System.dll','/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',$uiSource)
+    Push-Location $work
+    try { & $csc @uiArgs; if ($LASTEXITCODE -ne 0) { throw 'WinForms QA harness compilation failed.' } }
+    finally { Pop-Location }
     $uiOut = Join-Path $work 'ui-output.txt'
     $uiErr = Join-Path $work 'ui-errors.txt'
     $uiProc = Start-Process -FilePath $ui -PassThru -RedirectStandardOutput $uiOut -RedirectStandardError $uiErr
