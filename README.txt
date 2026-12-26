@@ -1,4 +1,4 @@
-TOOLS 7.0  -  standalone Windows technician toolbox
+TOOLS 7.1  -  standalone Windows technician toolbox
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 
@@ -17,8 +17,11 @@ NOTHING IS LEFT ON THE PC
   are the ones you ask for (reports, support bundle, profile backup) and the two Workstation Setup backups.
 
 USE
-  * Tabs: Ctrl+1 Dashboard (opens first: Windows, CPU, memory, storage, pending restart, hardware warnings; read-only),
-    Ctrl+2 Tool catalog, Ctrl+3 Operations console. The version number is shown left of the Color menu.
+  * Two tabs: Tool catalog and Operations console. Dashboard is first in the tree above START.
+    Ctrl+1 Dashboard; Ctrl+2 return to the last catalog category; Ctrl+3 Operations console.
+    Dashboard shows read-only hardware, network, restart and Needs attention readings. Missing data is n/a.
+    CPU core temperature is not inferred from ACPI zones. NVIDIA/SSD readings depend on available interfaces and permissions.
+    The latency/loss test runs only on demand. The version number is shown left of the Color menu.
   * Left tree: START, DIAGNOSTICS, REPAIR, MAINTENANCE and KNOWLEDGE BASE groups (34 entries: 19 with commands, 15 pages; the Knowledge Base group starts collapsed, click a header to open it).
   * Ctrl+F searches every command by name, code or symptom (slow, no internet, blue screen, will not boot, printer...);
     a "Search results" group gathers all matches in one list. Esc clears. F1 opens "Using Tools".
@@ -81,7 +84,7 @@ FILES
   Program.cs     main window, navigation, search, toolbar, themes menu
   Workspace.cs   colors / themes, controls, the console
   Runner.cs      PowerShell runner, UAC helper, GUI launcher, command-line mode
-  Model.cs       catalog model + XML loader      Loc.cs  EN / PL interface strings      Navigation.cs  tab bar      Dashboard.cs  the Dashboard tab
+  Model.cs       catalog model + XML loader      Loc.cs  EN / PL interface strings      Navigation.cs  tab bar      Dashboard.cs  the Dashboard tree view
   Catalog.xml    all commands, pages and translations (embedded in the exe)
   app.manifest, app.ico, build.bat
 

@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("7.0.0.0")]
+[assembly: AssemblyVersion("7.1.0.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -20,7 +20,7 @@ namespace RepairToolkit
         public static bool Restart;
         public static Rectangle SavedBounds;
         public static FormWindowState SavedState;
-        public static string SavedCategory;
+        public static string SavedCategory, SavedCatalogCategory;
         public static ExecutionPanel.ConsoleSnapshot SavedConsole;   // console text, last command and tab survive a window rebuild
         public static string SavedLastKey, SavedLastParam;
         public static int SavedTab;
@@ -84,13 +84,16 @@ namespace RepairToolkit
         Entry selected;
         WorkspaceTabs workspace;
         ExecutionPanel execution;
-        WorkspacePage dashTab, catalogTab, consoleTab;
+        WorkspacePage catalogTab, consoleTab;
+        Panel catalogPane;
+        readonly Category dashboardCategory = new Category { Id = "dashboard", Title = "Dashboard", TitlePl = "Pulpit" };
+        string lastCatalogId = "sysinfo", categoryBeforeSearch;
         DashboardView dashboard;
         Entry dashEntry;
         string lastDashOutput;
         DateTime dashStamp = DateTime.MinValue;
         bool dashBusy;
-        bool keepTab;        // true while the first category is selected at startup, so the Dashboard stays in front
+        bool initializing = true;
         TreeNode hotNode;
         ContextMenuStrip menuQuick;
         readonly HashSet<string> collapsedGroups = new HashSet<string> { "Reference" };   // Knowledge Base starts collapsed
@@ -140,16 +143,16 @@ namespace RepairToolkit
             split.Panel2.BackColor = bg;
             workspace = new WorkspaceTabs { Dock = DockStyle.Fill };
             split.Panel2.Controls.Add(workspace);
-            dashTab = Page(Loc.T("01   Dashboard"));
-            catalogTab = Page(Loc.T("02   Tool catalog"));
-            consoleTab = Page(Loc.T("03   Operations console"));
+            catalogTab = Page(Loc.T("Tool catalog"));
+            consoleTab = Page(Loc.T("Operations console"));
             dashboard = new DashboardView { Dock = DockStyle.Fill };
             dashboard.RefreshRequested += RefreshDashboard;
             dashboard.CommandRequested += OpenCommandFromDashboard;
-            dashTab.Controls.Add(dashboard);
+            catalogTab.Controls.Add(dashboard);
+            dashboard.Visible = false;
             workspace.SelectedIndexChanged += (s, e) =>
             {
-                if (workspace.SelectedTab == dashTab && (DateTime.Now - dashStamp).TotalSeconds > 120) RefreshDashboard();
+                if (!initializing && workspace.SelectedTab == catalogTab && current == dashboardCategory && (DateTime.Now - dashStamp).TotalSeconds > 120) StartDashboard();
             };
             execution = new ExecutionPanel();
             execution.RunAgainRequested += RunAgain;
@@ -166,7 +169,7 @@ namespace RepairToolkit
             {
                 run.Enabled = selected != null && CanRun(selected);
                 status.Text = execution.Busy ? Loc.T("OPERATION RUNNING \u2022 Output is in the Operations console tab.") : Loc.T("READY \u2022 Operation finished.");
-                consoleTab.Text = Loc.T("03   Operations console") + (execution.Busy ? "  \u25CF" : "");
+                consoleTab.Text = Loc.T("Operations console") + (execution.Busy ? "  \u25CF" : "");
                 workspace.Invalidate(true);
                 if (!execution.Busy) FlashTaskbar();
             };
@@ -180,7 +183,17 @@ namespace RepairToolkit
                 }
                 else if (e.KeyCode == Keys.F3 && workspace.SelectedTab == consoleTab) { FindInConsole(false); e.SuppressKeyPress = true; }
                 else if (e.KeyCode == Keys.F5) { RunAgain(); e.SuppressKeyPress = true; }
-                else if (e.Control && e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D3) { workspace.SelectedIndex = e.KeyCode - Keys.D1; e.SuppressKeyPress = true; }
+                else if (e.Control && e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D3)
+                {
+                    if (e.KeyCode == Keys.D1) GoToCategory("dashboard");
+                    else if (e.KeyCode == Keys.D2)
+                    {
+                        if (current == null || current == dashboardCategory) GoToCategory(lastCatalogId);
+                        else workspace.SelectedTab = catalogTab;
+                    }
+                    else workspace.SelectedTab = consoleTab;
+                    e.SuppressKeyPress = true;
+                }
                 else if (e.KeyCode == Keys.F1) { GoToCategory("help"); e.SuppressKeyPress = true; }
                 else if (e.Control && (e.KeyCode == Keys.Oemplus || e.KeyCode == Keys.Add)) { Zoom(0.1f, false); e.SuppressKeyPress = true; }
                 else if (e.Control && (e.KeyCode == Keys.OemMinus || e.KeyCode == Keys.Subtract)) { Zoom(-0.1f, false); e.SuppressKeyPress = true; }
@@ -197,11 +210,11 @@ namespace RepairToolkit
                     split.SplitterDistance = (int)(270 * k);
                 }
                 catch (Exception) { }
-                keepTab = true;
+                lastCatalogId = Program.SavedCatalogCategory ?? "sysinfo";
                 BuildNav("");
-                keepTab = false;
                 RestoreSession();
-                StartDashboard();
+                initializing = false;
+                if (current == dashboardCategory && workspace.SelectedTab == catalogTab) StartDashboard();
             };
             FormClosing += (s, e) =>
             {
@@ -262,11 +275,12 @@ namespace RepairToolkit
             dashboard.SetData(output == null ? null : DashData.Parse(output), dashStamp);
         }
 
-        void OpenCommandFromDashboard(string title)
+        async void OpenCommandFromDashboard(string title)
         {
+            if (title == "@admin") { RestartAsAdmin(); return; }
             Entry target;
             if (!entryByTitle.TryGetValue(title, out target)) return;
-            workspace.SelectedTab = catalogTab;
+            if (target == reportEntry) { await ExecuteEntry(target); return; }
             GoToEntry(target);
         }
 
@@ -399,10 +413,10 @@ namespace RepairToolkit
         // ============================================================ navigation tree
         void BuildNavTree()
         {
-            nav = new TreeView
+            nav = new BufferedTreeView
             {
                 Dock = DockStyle.Fill, BackColor = surface, ForeColor = text, BorderStyle = BorderStyle.None, HideSelection = false, FullRowSelect = true,
-                ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, Indent = 12, ItemHeight = 28, Font = new Font("Segoe UI", 10)
+                ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, Indent = 12, ItemHeight = 30, Font = new Font("Segoe UI", 10)
             };
             Skin.DarkScroll(nav);
             split.Panel1.Controls.Add(nav);
@@ -413,15 +427,17 @@ namespace RepairToolkit
                 bool sel = !isGroup && (e.State & TreeNodeStates.Selected) != 0;
                 bool hot = !isGroup && !sel && e.Node == hotNode;
                 var full = new Rectangle(0, e.Bounds.Y, nav.ClientSize.Width, e.Bounds.Height);
-                using (var brush = new SolidBrush(isGroup ? Skin.AccentBg : (sel ? Skin.Sel : (hot ? Skin.Hover : surface)))) e.Graphics.FillRectangle(brush, full);
+                using (var brush = new SolidBrush(surface)) e.Graphics.FillRectangle(brush, full);
                 if (isGroup)
                 {
-                    using (var bar = new SolidBrush(Skin.AccentDim)) e.Graphics.FillRectangle(bar, 0, full.Y, 3, full.Height);
-                    if (e.Node.Index > 0) using (var pen = new Pen(Skin.Line)) e.Graphics.DrawLine(pen, 0, full.Y, full.Width, full.Y);
+                    using (var pen = new Pen(Skin.Line)) e.Graphics.DrawLine(pen, 12, full.Y, full.Width - 12, full.Y);
                 }
-                else if (sel)
+                else if ((sel || hot) && full.Width > 24)
                 {
-                    using (var bar = new SolidBrush(Skin.Accent)) e.Graphics.FillRectangle(bar, 0, full.Y + 4, 3, full.Height - 8);
+                    var r = new Rectangle(7, full.Y + 2, full.Width - 14, full.Height - 4);
+                    using (var path = InfoStrip.Round(r, 5))
+                    using (var brush = new SolidBrush(sel ? Skin.Sel : Skin.Hover)) e.Graphics.FillPath(brush, path);
+                    if (sel) using (var bar = new SolidBrush(Skin.Accent)) e.Graphics.FillRectangle(bar, 8, full.Y + 6, 3, full.Height - 12);
                 }
                 string label = e.Node.Text, count = "";
                 int cut = label.LastIndexOf("  (", StringComparison.Ordinal);
@@ -433,18 +449,21 @@ namespace RepairToolkit
                         TextRenderer.DrawText(e.Graphics, count, small, new Rectangle(full.Width - 50, full.Y, 38, full.Height), sel ? Skin.Accent : Skin.Muted, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
                 }
                 var b = full;
-                b.X = isGroup ? 14 : 22;
-                b.Width -= b.X + (count.Length > 0 ? 52 : 6);
-                using (var font = new Font("Segoe UI", isGroup ? 8.5f : 10f, isGroup ? FontStyle.Bold : FontStyle.Regular))
+                b.X = isGroup ? 12 : 39;
+                b.Width -= b.X + (count.Length > 0 ? 49 : 8);
+                var category = e.Node.Tag as Category;
+                if (category != null)
+                    Icons.Draw(e.Graphics, category.Id == "results" ? "search" : category.Id, 18, full.Y + (full.Height - 16) / 2, sel ? accent : muted);
+                using (var font = new Font("Segoe UI", isGroup ? 8.5f : 9.5f, isGroup || sel ? FontStyle.Bold : FontStyle.Regular))
                     TextRenderer.DrawText(e.Graphics, (isGroup ? (e.Node.IsExpanded ? "\u25BE  " : "\u25B8  ") : "") + label, font, b,
-                        sel ? accent : (isGroup ? Skin.Accent : Skin.Mix(text, muted, 0.3)), flags);
+                        sel ? text : (isGroup ? Skin.Accent : Skin.Mix(text, muted, 0.18)), flags);
             };
             nav.MouseMove += (s, e) =>
             {
                 var node = nav.GetNodeAt(e.X, e.Y);
-                if (node != hotNode) { hotNode = node; nav.Invalidate(); }
+                if (node != hotNode) { var old = hotNode; hotNode = node; InvalidateNavRow(old); InvalidateNavRow(node); }
             };
-            nav.MouseLeave += (s, e) => { if (hotNode != null) { hotNode = null; nav.Invalidate(); } };
+            nav.MouseLeave += (s, e) => { if (hotNode != null) { var old = hotNode; hotNode = null; InvalidateNavRow(old); } };
             nav.AfterSelect += (s, e) => { if (!updating && e.Node != null && e.Node.Tag is Category) ShowCategory((Category)e.Node.Tag); };
             // A group header is never selected; clicking it expands or collapses the group, and the arrow keys skip over it.
             nav.BeforeSelect += (s, e) =>
@@ -468,6 +487,12 @@ namespace RepairToolkit
             };
         }
 
+        void InvalidateNavRow(TreeNode node)
+        {
+            if (node == null || node.TreeView != nav || !node.IsVisible) return;
+            nav.Invalidate(new Rectangle(0, node.Bounds.Y, nav.ClientSize.Width, node.Bounds.Height));
+        }
+
         [StructLayout(LayoutKind.Sequential)]
         struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }
         [DllImport("user32.dll")]
@@ -482,18 +507,31 @@ namespace RepairToolkit
         }
 
         // Selects a category by id (opens its group when collapsed), for example the Using Tools page on F1.
+        TreeNode FindCategoryNode(string id)
+        {
+            foreach (TreeNode root in nav.Nodes)
+            {
+                var c = root.Tag as Category;
+                if (c != null && c.Id == id) return root;
+                foreach (TreeNode n in root.Nodes)
+                {
+                    c = n.Tag as Category;
+                    if (c != null && c.Id == id) return n;
+                }
+            }
+            return null;
+        }
+
         void GoToCategory(string id)
         {
             search.Clear();
-            foreach (TreeNode g in nav.Nodes)
-                foreach (TreeNode n in g.Nodes)
-                {
-                    var c = n.Tag as Category;
-                    if (c == null || c.Id != id) continue;
-                    if (!g.IsExpanded) ToggleGroup(g);
-                    nav.SelectedNode = n;
-                    return;
-                }
+            var node = FindCategoryNode(id);
+            if (node == null) return;
+            if (node.Parent != null && !node.Parent.IsExpanded) ToggleGroup(node.Parent);
+            if (nav.SelectedNode == node) ShowCategory((Category)node.Tag);
+            else nav.SelectedNode = node;
+            node.EnsureVisible();
+            workspace.SelectedTab = catalogTab;
         }
 
         // Ctrl+plus / Ctrl+minus / Ctrl+0: size of the console and the guides.
@@ -512,7 +550,16 @@ namespace RepairToolkit
             try
             {
                 if (g.IsExpanded) { g.Collapse(); collapsedGroups.Add(g.Name); }
-                else { g.Expand(); collapsedGroups.Remove(g.Name); }
+                else
+                {
+                    g.Expand();
+                    collapsedGroups.Remove(g.Name);
+                    if (current != null && nav.SelectedNode == g)
+                    {
+                        foreach (TreeNode child in g.Nodes)
+                            if (child.Tag == current) { nav.SelectedNode = child; break; }
+                    }
+                }
             }
             finally { updating = wasUpdating; }
             nav.Invalidate();
@@ -534,11 +581,22 @@ namespace RepairToolkit
 
         void BuildNav(string q)
         {
-            string previous = current != null ? current.Id : (Program.SavedCategory ?? "sysinfo");
+            string previous = current != null ? current.Id : (Program.SavedCategory ?? "dashboard");
+            if (q.Length > 0 && categoryBeforeSearch == null) categoryBeforeSearch = previous;
+            if (q.Length == 0 && categoryBeforeSearch != null)
+            {
+                if (previous == "results") previous = categoryBeforeSearch;
+                categoryBeforeSearch = null;
+            }
             updating = true;
+            hotNode = null;
             nav.BeginUpdate();
             nav.Nodes.Clear();
             TreeNode chosen = null, first = null, resultsNode = null;
+            var dashboardNode = nav.Nodes.Add(dashboardCategory.Name);
+            dashboardNode.Tag = dashboardCategory;
+            dashboardNode.Name = dashboardCategory.Id;
+            if (q.Length == 0 && previous == dashboardCategory.Id) chosen = dashboardNode;
             if (q.Length > 0)
             {
                 var results = new Category
@@ -572,17 +630,25 @@ namespace RepairToolkit
                 }
             }
             nav.ExpandAll();
-            TreeNode keep = resultsNode ?? chosen ?? first;
+            TreeNode keep = resultsNode ?? chosen ?? first ?? (q.Length == 0 ? dashboardNode : null);
             foreach (TreeNode g0 in nav.Nodes) if (collapsedGroups.Contains(g0.Name) && (keep == null || keep.Parent != g0)) g0.Collapse();
+            nav.SelectedNode = keep;
             nav.EndUpdate();
             updating = false;
-            nav.SelectedNode = resultsNode ?? chosen ?? first;
-            if (nav.SelectedNode == null)
+            if (keep != null) ShowCategory((Category)keep.Tag);
+            else
             {
+                current = new Category { Id = "results" };
+                dashboard.Visible = false;
+                catalogPane.Visible = true;
+                catalogPane.BringToFront();
+                workspace.SelectedTab = catalogTab;
                 heading.Text = Loc.T("No results");
                 subtitle.Text = Loc.T("Change the search or press Esc to clear the filter.");
                 list.Items.Clear();
                 selected = null;
+                run.Enabled = copy.Enabled = false;
+                open.Visible = false;
                 list.Visible = false;
                 toolbar.Visible = false;
                 reference.Visible = false;
@@ -598,6 +664,7 @@ namespace RepairToolkit
             center.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
             center.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             center.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            catalogPane = center;
             catalogTab.Controls.Add(center);
 
             heading = new Label { Dock = DockStyle.Fill, ForeColor = text, Font = new Font("Segoe UI", 20, FontStyle.Bold) };
@@ -692,7 +759,21 @@ namespace RepairToolkit
         void ShowCategory(Category c)
         {
             current = c;
-            if (!keepTab) workspace.SelectedTab = catalogTab;
+            workspace.SelectedTab = catalogTab;
+            if (c == dashboardCategory)
+            {
+                catalogPane.Visible = false;
+                dashboard.Visible = true;
+                dashboard.BringToFront();
+                selected = null;
+                if (!initializing && (DateTime.Now - dashStamp).TotalSeconds > 120) StartDashboard();
+                status.Text = Loc.T("Dashboard");
+                return;
+            }
+            dashboard.Visible = false;
+            catalogPane.Visible = true;
+            catalogPane.BringToFront();
+            if (c.Id != "results") lastCatalogId = c.Id;
             heading.Text = c.Name;
             subtitle.Text = c.Desc;
             list.BeginUpdate();
@@ -702,6 +783,7 @@ namespace RepairToolkit
             run.Enabled = false;
             open.Visible = false;
             info.Text = "";
+            tips.SetToolTip(info, "");
             bool titleMatch = Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl, Query);
             foreach (var e in c.Entries.Where(x => Query.Length == 0 || titleMatch || Match(x.SearchText, Query)))
             {
@@ -781,11 +863,7 @@ namespace RepairToolkit
         // Jumps to a command: clears the search, selects its category and its row.
         void GoToEntry(Entry target)
         {
-            search.Clear();
-            TreeNode node = null;
-            foreach (TreeNode g in nav.Nodes) foreach (TreeNode n in g.Nodes) if (n.Tag == target.Category) node = n;
-            if (node == null) return;
-            nav.SelectedNode = node;
+            GoToCategory(target.Category.Id);
             foreach (ListViewItem it in list.Items)
                 if (it.Tag == target) { it.Selected = true; it.EnsureVisible(); list.Focus(); break; }
         }
@@ -853,7 +931,7 @@ namespace RepairToolkit
             pills.Add(new InfoStrip.Pill { Text = e.Shell.Replace(" (admin)", ""), Color = muted });
             if (e.Admin) pills.Add(new InfoStrip.Pill { Text = Loc.T("Administrator"), Color = Skin.Amber });
             string head = RiskLabel(e.Risk) + "  \u2022  " + e.Shell + (e.Admin ? "  \u2022  " + Loc.T("Administrator required") : "");
-            info.Set(pills, (e.Desc ?? "") + (undo.Length > 0 ? "   \u2022  " + Loc.T("Undo: ") + undo : ""));
+            info.Set(pills, undo.Length > 0 ? Loc.T("Undo: ") + undo : "");
             tips.SetToolTip(info, head + "\n" + (e.Desc ?? "") + (undo.Length > 0 ? "\n" + Loc.T("Undo: ") + undo : ""));
             copy.Enabled = true;
             run.Enabled = CanRun(e);
@@ -1067,6 +1145,8 @@ namespace RepairToolkit
             }
             Loc.Pl = polish;
             PrepareRestart();
+            Program.SavedDash = null;
+            Program.SavedDashStamp = DateTime.MinValue;
             Close();
         }
 
@@ -1075,7 +1155,8 @@ namespace RepairToolkit
         {
             Program.SavedBounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             Program.SavedState = WindowState;
-            Program.SavedCategory = current != null ? current.Id : null;
+            Program.SavedCategory = current != null && current.Id != "results" ? current.Id : lastCatalogId;
+            Program.SavedCatalogCategory = lastCatalogId;
             Program.SavedTab = workspace.SelectedIndex;
             Program.SavedDash = lastDashOutput;
             Program.SavedDashStamp = dashStamp;

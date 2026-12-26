@@ -1,0 +1,54 @@
+# Tools 7.1 — approved build plan
+
+Baseline: WIP_source_7.1.zip (assembly version 7.0); PDF visual reference. User approved the complete pending scope by saying build. Preserve WinForms, embedded XML, PowerShell and portable behavior.
+
+## Files and responsibility
+- Program.cs, Workspace.cs: Dashboard above START, two tabs, targeted flicker fix, hover-only descriptions, restyle.
+- Dashboard.cs, Catalog.xml, Loc.cs: health, unavailable readings, actionable issues, network, manual ping and driver commands; both languages.
+- README.md/txt, CHANGELOG.md/txt, tasks/: release documentation and verification.
+- Delivery: updated complete source ZIP, untouched original source backup, rendered visual previews (clearly identified if simulated), executable only if compiler available.
+
+## Risks
+- WIP already implements part of the list: retain and repair, don't duplicate.
+- Windows telemetry / counters / privileges vary; don't mislabel ACPI as CPU core, unknown as healthy, or missing values as zero. Never download drivers.
+- Preserve keyboard shortcuts, command jump, language/theme rebuild, search, console and other commands. No persistent data or new dependencies.
+- Windows runtime unavailable here unless verified otherwise; report compiler and on-device checks honestly.
+
+## Checklist
+- [x] Inventory baseline; earlier audit and plan approved.
+- [x] Inspect and render design PDF; audit source/workflow.
+- [x] Dashboard collection and commands (catalog), UI integration and data cards.
+- [x] Tree and tabs, command hover, modern compact style.
+- [x] Update localization, version, changelogs, notes.
+- [x] Validate XML, references, metadata, PowerShell and C#; compile/test where possible.
+- [x] Generate preview images, delivery zip and backup; inspect contents and report limitations.
+
+## Verification criteria
+Exact catalog order; warning links resolve; missing values explicitly unavailable; manual latency command not run on refresh. Dashboard only appears in tree; tab switch, searches, selected entries, session rebuild remain coherent. English and Polish themes remain supported. Check XML and references; verify build version/resources. Separate static validation, automated checks, Windows runtime results.
+
+## Final review
+- WIP already contained all required ordered first commands and partial collectors/cards. Retained existing commands and corrected stale wording, missing availability and telemetry provenance.
+- Source implementation and illustrative previews completed. Code changes limited to Program.cs, Workspace.cs, Dashboard.cs, Catalog.xml and Loc.cs; documentation, tasks verification, previews and original backup supplied. Version 7.1.0.0; no project architecture change.
+- Static automated checks passed: catalog identity/metadata/order/references, warning destinations, C# and changed PowerShell lexical balance, literal Polish UI key coverage, resource inputs, version and backup identity. No C# compiler, PowerShell engine or real Windows runtime present; see verification.md for Windows tests.
+- [x] Windows CI verification script passes and builds portable exe (migration run 51927964056).
+- [ ] Real-system manual verification, including themes, localization, tree flicker, diagnostics, UAC, console and compatibility (not done here).
+- Release status: source candidate, not a verified executable release.
+
+# Codex migration (approved)
+
+- Scope: migrate the verified 7.1 source candidate from the delivered ZIP to a new GitHub branch; leave master and releases unchanged. Add repo-local AGENTS.md, cross-platform static checks and a least-privilege Windows CI build with downloadable artifact. Connect a reusable Codex Cloud environment where account access permits.
+- Affected files: AGENTS.md, app.manifest, README.md, docs/codex.md, tasks/todo.md, tasks/verify_static.py, tasks/verify_windows.ps1 (CI artifact output), .github/workflows/windows-build.yml and setup documentation. Source candidate is uncompiled until CI runs; preserve all existing project files and any unrelated repository content.
+- Risks: public repository; no private data, credentials, personal profile, or unrelated attachments. Do not overwrite master or release an untested binary. CI must parse/compile/list only, never execute repairs. Codex setup may require account authorization. Preserve no-persistent-data behavior.
+- [x] Inventory GitHub master and verified 7.1 ZIP; approved migration.
+- [x] Add project rules, migration notes, static tests and Windows CI.
+- [x] Review migration changes, run local static checks and verify source integrity.
+- [x] Upload to dedicated branch, open draft PR and inspect CI.
+- [x] Create and publish the private Tools Codex environment; verify the source checkout and repeatable static checks.
+
+## Migration review
+- Static verifier passed with and without original WIP baseline (36 categories, 226 commands, 65 reference links, 21 warning occurrence targets, 182 localization keys). Corrected stale manifest version to match assembly 7.1.0.0.
+- Windows workflow: read-only repository permission, no persisted checkout credentials, 10-minute timeout, static check, Windows PowerShell AST parse, compiling with warnings as errors, exact CLI listing, 14-day portable EXE artifact only on success. No repair commands run.
+- Codex Cloud environment Tools published after account authorization. Only the Tools repository is selected, Git access is restricted to that repository, visibility is private, unrestricted internet is disabled, and no packages, secrets, or services were added.
+- GitHub branch: codex-7.1; draft PR #1. All 30 migrated repository file hashes verified; master unchanged. Windows CI run 51927964056 passed static checks, parsed 189 executable PowerShell scripts, compiled 7.1.0.0 with warnings as errors, matched all 189 runnable CLI catalog entries, and uploaded PCRepairToolkit_7.1.exe. Real-system manual verification still outstanding. Updated checkout/upload actions to their Node 24 versions after CI reported Node 20 deprecation; Windows CI run 51928119024 also passed and uploaded the portable executable.
+
+- Verified in the Codex cloud checkout at ebfb654cdd607806eb4cd4ac5b19a8362968df0e: 30 static checks passed, zero failures, clean codex-7.1 branch. The environment is pinned to this verified commit; the start skill selects the current candidate tip only on a fresh, clean, automatically provisioned checkout and preserves explicit branch selections and existing work. No source changes, merge, or release were performed during cloud setup. Real Windows UI and hardware testing remains outstanding.

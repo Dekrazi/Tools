@@ -72,7 +72,7 @@ namespace RepairToolkit
 
         // Windows refuses a command line longer than 32,767 characters. Most scripts travel as -EncodedCommand (base64 of UTF-16 text, about
         // 2.7 times their size). A longer script is sent as plain quoted text with -Command instead: no encoding, no compression, no file.
-        const int MaxEncodedLength = 24000;
+        const int MaxEncodedLength = 30000;
         const int MaxCommandLength = 31000;
 
         // Quotes one argument for the Windows command line: backslashes in front of a quote are doubled and the quote itself is escaped.

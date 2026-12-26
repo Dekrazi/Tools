@@ -20,6 +20,27 @@ namespace RepairToolkit
         public BufferedListView() { DoubleBuffered = true; }
     }
 
+    // Native tree double buffering plus buffered owner drawing; supported on Windows 10/11.
+    public class BufferedTreeView : TreeView
+    {
+        const int TVM_SETEXTENDEDSTYLE = 0x112C;
+        const int TVS_EX_DOUBLEBUFFER = 0x0004;
+        [DllImport("user32.dll")]
+        static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        public BufferedTreeView()
+        {
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            SendMessage(Handle, TVM_SETEXTENDEDSTYLE, new IntPtr(TVS_EX_DOUBLEBUFFER), new IntPtr(TVS_EX_DOUBLEBUFFER));
+        }
+    }
+
     public class Theme
     {
         public string Id, Name, NamePl;
@@ -45,11 +66,11 @@ namespace RepairToolkit
         // Every theme shares the same dark technical base; only the accent (and the tints derived from it) changes.
         static Theme MakeTheme(string id, string name, string namePl, Color accent)
         {
-            Color bg = Color.FromArgb(16, 20, 22), surface = Color.FromArgb(20, 26, 29), panel = Color.FromArgb(25, 31, 34);
+            Color bg = Color.FromArgb(14, 19, 22), surface = Color.FromArgb(18, 24, 27), panel = Color.FromArgb(23, 30, 34);
             return new Theme
             {
                 Id = id, Name = name, NamePl = namePl, Accent = accent, Bg = bg, Surface = surface, Panel = panel,
-                Line = Color.FromArgb(41, 52, 58), Hover = Mix(panel, accent, 0.06), Sel = Mix(panel, accent, 0.13),
+                Line = Color.FromArgb(38, 49, 55), Hover = Mix(panel, accent, 0.06), Sel = Mix(panel, accent, 0.14),
                 Text = Color.FromArgb(224, 231, 234), Muted = Color.FromArgb(137, 150, 156), ConsoleBg = Color.FromArgb(11, 14, 16),
                 AccentDim = Mix(bg, accent, 0.5), AccentBg = Mix(surface, accent, 0.08), RowAlt = Mix(panel, bg, 0.25)
             };
@@ -167,7 +188,7 @@ namespace RepairToolkit
             if (c.IsHandleCreated) apply(c, EventArgs.Empty);
         }
 
-        public const int RowHeight = 48;
+        public const int RowHeight = 36;
 
         public static ListView Grid(params string[] columns)
         {
@@ -183,9 +204,19 @@ namespace RepairToolkit
             {
                 var item = list.GetItemAt(e.X, e.Y);
                 int index = item == null ? -1 : item.Index;
-                if (index != hot[0]) { hot[0] = index; list.Invalidate(); }
+                if (index != hot[0])
+                {
+                    int old = hot[0];
+                    hot[0] = index;
+                    if (old >= 0 && old < list.Items.Count) list.Invalidate(list.Items[old].Bounds);
+                    if (index >= 0) list.Invalidate(list.Items[index].Bounds);
+                }
             };
-            list.MouseLeave += (s, e) => { if (hot[0] != -1) { hot[0] = -1; list.Invalidate(); } };
+            list.MouseLeave += (s, e) =>
+            {
+                int old = hot[0]; hot[0] = -1;
+                if (old >= 0 && old < list.Items.Count) list.Invalidate(list.Items[old].Bounds);
+            };
             list.DrawColumnHeader += (s, e) =>
             {
                 using (var brush = new SolidBrush(Surface)) e.Graphics.FillRectangle(brush, e.Bounds);
@@ -207,10 +238,9 @@ namespace RepairToolkit
                 {
                     if (sel) using (var bar = new SolidBrush(Accent)) e.Graphics.FillRectangle(bar, e.Bounds.X, e.Bounds.Y + 6, 3, e.Bounds.Height - 13);
                     int x = e.Bounds.X + 16;
-                    if (entry.Admin) { DrawShield(e.Graphics, x, e.Bounds.Y + 9); x += 18; }
-                    Color nameColor = entry.CopyOnly ? Muted : Text;
-                    TextRenderer.DrawText(e.Graphics, e.SubItem.Text, nameFont, new Rectangle(x, e.Bounds.Y + 5, e.Bounds.Right - x - 8, 22), nameColor, flags);
-                    TextRenderer.DrawText(e.Graphics, entry.Desc ?? "", descFont, new Rectangle(e.Bounds.X + 16, e.Bounds.Y + 26, e.Bounds.Width - 24, 18), Muted, flags);
+                    if (entry.Admin) { DrawShield(e.Graphics, x, e.Bounds.Y + (e.Bounds.Height - 13) / 2); x += 18; }
+                    Color nameColor = entry.CopyOnly && !sel ? Muted : Text;
+                    TextRenderer.DrawText(e.Graphics, e.SubItem.Text, nameFont, new Rectangle(x, e.Bounds.Y, Math.Max(0, e.Bounds.Right - x - 8), e.Bounds.Height), nameColor, flags);
                     return;
                 }
                 var bounds = e.Bounds;
@@ -221,15 +251,19 @@ namespace RepairToolkit
                     Color dot = e.SubItem.ForeColor.IsEmpty ? Muted : e.SubItem.ForeColor;
                     var old = e.Graphics.SmoothingMode;
                     e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                    using (var brush = new SolidBrush(dot)) e.Graphics.FillEllipse(brush, bounds.X, e.Bounds.Y + (e.Bounds.Height - 8) / 2, 8, 8);
+                    int pillWidth = Math.Min(Math.Max(0, bounds.Width), TextRenderer.MeasureText(e.Graphics, e.SubItem.Text, headFont).Width + 18);
+                    if (pillWidth > 18)
+                    {
+                        var pill = new Rectangle(bounds.X, e.Bounds.Y + (e.Bounds.Height - 22) / 2, pillWidth, 22);
+                        using (var path = InfoStrip.Round(pill, 9))
+                        using (var brush = new SolidBrush(Mix(Panel, dot, 0.10))) e.Graphics.FillPath(brush, path);
+                        TextRenderer.DrawText(e.Graphics, e.SubItem.Text, headFont, pill, dot, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    }
                     e.Graphics.SmoothingMode = old;
-                    bounds.X += 16;
-                    bounds.Width -= 16;
-                    TextRenderer.DrawText(e.Graphics, e.SubItem.Text, list.Font, bounds, dot, flags);
                     return;
                 }
                 Color color = e.SubItem.ForeColor;
-                if (entry != null && e.ColumnIndex == 2) color = Muted;
+                if (entry != null && e.ColumnIndex == 2) color = sel ? Text : Muted;
                 TextRenderer.DrawText(e.Graphics, e.SubItem.Text, entry != null ? descFont : list.Font, bounds, color.IsEmpty ? Text : color, flags);
             };
             return list;

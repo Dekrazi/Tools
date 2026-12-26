@@ -1,0 +1,36 @@
+Categories 36; Commands 226 (baseline 226)
+PASS Unique non-empty category IDs
+PASS Unique non-empty command titles
+PASS Existing category IDs retained
+PASS Existing command titles and category placements retained
+PASS Complete command English/Polish titles/descriptions
+PASS Valid risk/admin metadata
+PASS 65 distinct built-in [[link]] targets resolve (set())
+PASS cpu first entries: ['CPU and chipset: drivers info and search links']
+PASS bios first entries: ['Motherboard: info and driver search links']
+PASS gpu first entries: ['GPU and driver details']
+PASS events first entries: ['Open Event Viewer']
+PASS drivers first entries: ['Device Manager', 'Devices with errors']
+Changed or new command scripts: ['GPU and driver details', 'Latency and packet loss test (gateway and internet)', 'Dashboard data']
+PASS Dashboard.cs lexer-balanced delimiters ([])
+PASS Icons.cs lexer-balanced delimiters ([])
+PASS Loc.cs lexer-balanced delimiters ([])
+PASS Model.cs lexer-balanced delimiters ([])
+PASS Navigation.cs lexer-balanced delimiters ([])
+PASS Program.cs lexer-balanced delimiters ([])
+PASS Runner.cs lexer-balanced delimiters ([])
+PASS Workspace.cs lexer-balanced delimiters ([])
+PASS PS lexer-balanced delimiters GPU and driver details
+PASS PS lexer-balanced delimiters Latency and packet loss test (gateway and internet)
+PASS PS lexer-balanced delimiters Dashboard data
+PASS All named C# build inputs exist
+PASS All embedded resource inputs exist
+PASS Catalog embedded resource name matches loader
+Assembly version 7.1.0.0
+Failed checks: 0
+Limitations: lexical delimiter analysis is not compilation or PowerShell syntax parser; no Windows execution performed.
+PASS: all 21 warning occurrences resolve to 12 distinct target titles.
+PASS: dashboard collector contains no active ping test; ACPI reading not labeled cpu.temp.
+PASS: all literal UI Loc.T / Loc.F keys in changed UI files have Polish entries.
+PASS: static source contract checks: two tabs, selectable Dashboard root, no persistent command descriptions in rows, tree double buffering.
+PASS: original source backup byte-identical; SHA-256: 1eda871a74670407076a75f2f3b9a6395d81311776a5f775e89e256abb665d5b

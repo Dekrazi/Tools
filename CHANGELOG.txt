@@ -1,3 +1,11 @@
+TOOLS 7.1 - changelog (vs 7.0)
+================================
+  * Dashboard now in tree above START; two workspace tabs; existing Ctrl+1/2/3 actions retained.
+  * Hardware health, unavailable readings, needs-attention links, network status and manual latency / loss test.
+  * Driver detail/search commands first in CPU, motherboard and GPU. Event Viewer first; Device Manager first, devices with errors second.
+  * Compact hover-only command descriptions, risk pills, category icons and buffered tree.
+  * Source revision; see tasks/todo.md for verification and remaining Windows tests.
+
 TOOLS 7.0  -  changelog (vs 6.3)
 =================================
 

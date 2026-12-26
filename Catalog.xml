@@ -318,6 +318,27 @@ if ($r) { $r | Format-Table -AutoSize; Tr '10 = perfectly stable, below 5 = freq
     </command>
   </category>
   <category id="cpu" title="CPU &amp; Temperatures" group="Diagnostics" description="Processor details, load and the temperature sensors Windows exposes natively." titlePl="Procesor i temperatury" descriptionPl="Dane procesora, obciążenie i czujniki temperatury dostępne natywnie w Windows.">
+    <command title="CPU and chipset: drivers info and search links" titlePl="Procesor i chipset: informacje o sterownikach i linki wyszukiwania" risk="safe" shell="PowerShell" admin="false" keywords="cpu processor driver chipset update microcode download" keywordsPl="procesor sterownik chipset aktualizacja mikrokod pobierz">
+      <description>Shows the processor, the vendor chipset / system drivers that are installed, and search links for the CPU drivers, the motherboard chipset driver and BIOS / microcode updates. Nothing is downloaded or opened automatically.</description>
+      <descriptionPl>Pokazuje procesor, zainstalowane sterowniki chipsetu / systemu producenta oraz linki wyszukiwania sterowników procesora, sterownika chipsetu płyty i aktualizacji BIOS / mikrokodu. Nic nie jest pobierane ani otwierane automatycznie.</descriptionPl>
+      <code>$cs = Get-CimInstance Win32_ComputerSystem; $bb = Get-CimInstance Win32_BaseBoard
+$generic = 'System manufacturer|To Be Filled|Default string|O\.E\.M\.|Not Applicable|System Product Name|Unknown'
+if (-not $cs.Model -or $cs.Manufacturer -match $generic) { $board = (([string]$bb.Manufacturer).Trim().Split(' ')[0] + ' ' + $bb.Product).Trim() } else { $board = ([string]$cs.Model).Trim(); $w = ([string]$cs.Manufacturer).Trim().Split(' ')[0]; if ($w.Length -gt 1 -and $board -like "$w *") { $board = $board.Substring($w.Length).Trim() } }
+function Link([string]$label, [string]$query) { $label; '  https://www.google.com/search?q=' + [uri]::EscapeDataString($query).Replace('%20', '+') }
+$c = @(Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue)
+if ($c.Count -eq 0) { Tr 'No processor information was reported.' 'Nie zgłoszono informacji o procesorze.'; return }
+$name = (($c[0].Name -replace '\s+', ' ').Trim())
+Tr '--- Processor ---' '--- Procesor ---'
+$c | Select-Object Name,Manufacturer,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed,SocketDesignation,L2CacheSize,L3CacheSize | Format-List
+Tr '--- Vendor chipset / system drivers installed ---' '--- Zainstalowane sterowniki chipsetu / systemu producenta ---'
+$d = Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue | Where-Object { $_.DeviceClass -eq 'SYSTEM' -and $_.DeviceName -and $_.Manufacturer -match 'Intel|AMD|Advanced Micro' } | Sort-Object DeviceName | Select-Object -First 12
+if ($d) { $d | Select-Object DeviceName,DriverVersion,@{N='Date';E={ if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } }} | Format-Table -AutoSize } else { Tr 'None reported (Windows built-in drivers are in use).' 'Brak (używane są wbudowane sterowniki Windows).' }
+""
+Tr '--- Search links (check that the result is the vendor site before downloading) ---' '--- Linki wyszukiwania (przed pobraniem sprawdź, czy wynik to strona producenta) ---'
+Link (Tr "$name - drivers and software" "$name - sterowniki i oprogramowanie") "$name drivers"
+Link (Tr "$name - chipset driver (for the motherboard: $board)" "$name - sterownik chipsetu (dla płyty: $board)") "$board chipset driver"
+Link (Tr "$board - BIOS / microcode updates" "$board - aktualizacje BIOS / mikrokodu") "$board BIOS update"</code>
+    </command>
     <command title="Full CPU information" titlePl="Pełne informacje o procesorze" risk="safe" shell="PowerShell" admin="false" quick="ps" keywords="cpu processor temperature load overheating hot fan loud thermal throttling what hardware specs what pc parts list" keywordsPl="procesor temperatura obciążenie przegrzewa się gorący głośny wentylator jaki sprzęt specyfikacja jaki komputer lista części">
       <description>Name, manufacturer, cores, logical processors, clocks and cache sizes.</description>
       <descriptionPl>Nazwa, producent, rdzenie, procesory logiczne, taktowania i rozmiary pamięci podręcznej.</descriptionPl>
@@ -351,6 +372,28 @@ $rows | Sort-Object 'CPU_%' -Descending | Select-Object -First 15 | Format-Table
     </command>
   </category>
   <category id="bios" title="Motherboard &amp; BIOS" group="Diagnostics" description="Board model and revision, CPU socket, memory and expansion slots, chipset drivers, BIOS, boot mode, Secure Boot, TPM and virtualization." titlePl="Płyta główna i BIOS" descriptionPl="Model i rewizja płyty, gniazdo procesora, sloty pamięci i rozszerzeń, sterowniki chipsetu, BIOS, tryb rozruchu, Secure Boot, TPM i wirtualizacja.">
+    <command title="Motherboard: info and driver search links" titlePl="Płyta główna: informacje i linki wyszukiwania sterowników" risk="safe" shell="PowerShell" admin="false" keywords="motherboard bios uefi firmware driver chipset lan wifi audio download update" keywordsPl="płyta główna bios uefi firmware sterownik chipset lan wifi audio pobierz aktualizacja">
+      <description>Shows the motherboard and BIOS, then search links "board name + drivers", chipset driver, LAN / Wi-Fi / audio drivers and BIOS download. Nothing is downloaded or opened automatically.</description>
+      <descriptionPl>Pokazuje płytę główną i BIOS, potem linki wyszukiwania: nazwa płyty + sterowniki, sterownik chipsetu, sterowniki LAN / Wi-Fi / audio i pobranie BIOS. Nic nie jest pobierane ani otwierane automatycznie.</descriptionPl>
+      <code>$cs = Get-CimInstance Win32_ComputerSystem; $bb = Get-CimInstance Win32_BaseBoard
+$generic = 'System manufacturer|To Be Filled|Default string|O\.E\.M\.|Not Applicable|System Product Name|Unknown'
+if (-not $cs.Model -or $cs.Manufacturer -match $generic) { $board = (([string]$bb.Manufacturer).Trim().Split(' ')[0] + ' ' + $bb.Product).Trim() } else { $board = ([string]$cs.Model).Trim(); $w = ([string]$cs.Manufacturer).Trim().Split(' ')[0]; if ($w.Length -gt 1 -and $board -like "$w *") { $board = $board.Substring($w.Length).Trim() } }
+function Link([string]$label, [string]$query) { $label; '  https://www.google.com/search?q=' + [uri]::EscapeDataString($query).Replace('%20', '+') }
+$bios = Get-CimInstance Win32_BIOS
+Tr '--- Motherboard ---' '--- Płyta główna ---'
+$bb | Select-Object Manufacturer,Product,Version | Format-List
+Tr '--- BIOS ---' '--- BIOS ---'
+$d = 'unknown'; if ($bios.ReleaseDate) { $d = $bios.ReleaseDate.ToString('yyyy-MM-dd') }
+Tr ("Installed BIOS: " + $bios.SMBIOSBIOSVersion + " (" + $d + ", " + $bios.Manufacturer + ")") ("Zainstalowany BIOS: " + $bios.SMBIOSBIOSVersion + " (" + $d + ", " + $bios.Manufacturer + ")")
+""
+Tr "--- Search links for: $board ---" "--- Linki wyszukiwania dla: $board ---"
+Link (Tr 'Drivers and downloads' 'Sterowniki i pliki do pobrania') "$board drivers"
+Link (Tr 'Chipset driver' 'Sterownik chipsetu') "$board chipset driver"
+Link (Tr 'LAN / Wi-Fi / audio drivers' 'Sterowniki LAN / Wi-Fi / audio') "$board lan wifi audio driver"
+Link (Tr 'BIOS update' 'Aktualizacja BIOS') "$board BIOS download"
+""
+Tr 'Always check that the result is the manufacturer''s own site before downloading. Update the BIOS only when you need a fix: a failed update can make the PC unbootable.' 'Zawsze sprawdź, czy wynik to strona producenta, zanim coś pobierzesz. BIOS aktualizuj tylko wtedy, gdy potrzebujesz poprawki: nieudana aktualizacja może uniemożliwić uruchomienie komputera.'</code>
+    </command>
     <command title="Motherboard details" titlePl="Szczegóły płyty głównej" risk="safe" shell="PowerShell" admin="false" keywords="bios uefi firmware secure boot tpm motherboard what hardware specs what pc parts list" keywordsPl="bios uefi firmware secure boot tpm płyta główna jaki sprzęt specyfikacja jaki komputer lista części">
       <description>Manufacturer, model, version, serial number and chassis type (desktop, laptop, ...) as reported by the firmware.</description>
       <descriptionPl>Producent, model, wersja, numer seryjny i typ obudowy (desktop, laptop itd.) według firmware.</descriptionPl>
@@ -551,14 +594,14 @@ Tr 'Registry hive files of the profiles (NTUSER.DAT, UsrClass.dat) are skipped: 
   </category>
   <category id="gpu" title="GPU &amp; Display" group="Diagnostics" description="Check graphics hardware, display mode and driver symptoms before reinstalling drivers." titlePl="Karta graficzna i ekran" descriptionPl="Sprawdź sprzęt graficzny, tryb wyświetlania i objawy błędów sterownika przed jego reinstalacją.">
     <command title="GPU and driver details" risk="info" shell="PowerShell" admin="false" titlePl="Karta graficzna i sterownik" quick="ps" keywords="graphics gpu display monitor video card screen display resolution monitor flicker black screen" keywordsPl="grafika karta graficzna ekran monitor ekran obraz rozdzielczość monitor migotanie czarny ekran">
-      <description>Lists graphics adapters and the reported driver version, then a clickable web-search link "GPU name + driver download" for each real adapter. AdapterRAM can be inaccurate on modern GPUs; do not rely on it for exact VRAM capacity.</description>
-      <descriptionPl>Wypisuje karty graficzne i zgłaszaną wersję sterownika, a potem klikalny odnośnik wyszukiwania „nazwa GPU + driver download” dla każdej prawdziwej karty. AdapterRAM bywa niedokładny w nowoczesnych GPU; nie polegaj na nim przy dokładnej pojemności VRAM.</descriptionPl>
+      <description>Lists graphics adapters and the reported driver version, then a clickable web-search link "GPU name + driver" for each real adapter. Nothing is downloaded or opened automatically. AdapterRAM can be inaccurate on modern GPUs; do not rely on it for exact VRAM capacity.</description>
+      <descriptionPl>Wypisuje karty graficzne i zgłaszaną wersję sterownika, a potem klikalny odnośnik wyszukiwania „nazwa GPU + driver” dla każdej prawdziwej karty. Nic nie jest pobierane ani otwierane automatycznie. AdapterRAM bywa niedokładny w nowoczesnych GPU; nie polegaj na nim przy dokładnej pojemności VRAM.</descriptionPl>
       <code>$g = Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue
 if (-not $g) { "No graphics adapter was reported." } else {
   $g | Select-Object Name,VideoProcessor,DriverVersion,DriverDate,Status,CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate | Format-List
   foreach ($a in $g) {
     if ($a.Name -match 'Basic Display|Remote Display|Hyper-V|Virtual|Mirror|Indirect') { continue }
-    $q = [uri]::EscapeDataString("$($a.Name) driver download").Replace('%20','+')
+    $q = [uri]::EscapeDataString("$($a.Name) driver").Replace('%20','+')
     "$($a.Name) - find a newer driver here:"
     "https://www.google.com/search?q=$q"
   }
@@ -654,7 +697,12 @@ if ($f.Count -eq 0 -or $s.Count -eq 0) { "No battery data available (desktop PC,
       <code>powercfg /lastwake</code>
     </command>
   </category>
-  <category id="events" title="Event Logs" group="Diagnostics" description="Quick queries for errors, warnings and crashes. For browsing and filtering open Event Viewer (last entry)." titlePl="Dzienniki zdarzeń" descriptionPl="Szybkie zapytania o błędy, ostrzeżenia i awarie. Do przeglądania i filtrowania otwórz Podgląd zdarzeń (ostatni wpis).">
+  <category id="events" title="Event Logs" group="Diagnostics" description="Quick queries for errors, warnings and crashes. For browsing and filtering open Event Viewer (first entry)." titlePl="Dzienniki zdarzeń" descriptionPl="Szybkie zapytania o błędy, ostrzeżenia i awarie. Do przeglądania i filtrowania otwórz Podgląd zdarzeń (pierwszy wpis).">
+    <command title="Open Event Viewer" titlePl="Otwórz Podgląd zdarzeń" risk="safe" shell="PowerShell / Win+R" admin="false" launch="true" keywords="event log events errors warnings" keywordsPl="dziennik zdarzeń zdarzenia błędy ostrzeżenia">
+      <description>Opens the classic Event Viewer console.</description>
+      <descriptionPl>Otwiera klasyczną konsolę Podglądu zdarzeń.</descriptionPl>
+      <code>eventvwr.msc</code>
+    </command>
     <command title="Last 20 system errors" titlePl="Ostatnie 20 błędów systemu" risk="safe" shell="PowerShell" admin="false" quick="ps" keywords="event log events errors warnings blue screen bsod crash restarts by itself" keywordsPl="dziennik zdarzeń zdarzenia błędy ostrzeżenia niebieski ekran bsod awaria sam się restartuje">
       <description>Level 2 events from the System log.</description>
       <descriptionPl>Zdarzenia poziomu 2 z dziennika System.</descriptionPl>
@@ -712,11 +760,6 @@ if ($h -notmatch '^\d+$') { "Enter the number of hours, for example 24." } else 
       <description>Level 1 events from the System log.</description>
       <descriptionPl>Zdarzenia poziomu 1 z dziennika System.</descriptionPl>
       <code>$e = Get-WinEvent -FilterHashtable @{LogName="System";Level=1} -MaxEvents 10 -ErrorAction SilentlyContinue; if ($e) { $e | Format-List TimeCreated,Id,ProviderName,Message } else { "No matching events found." }</code>
-    </command>
-    <command title="Open Event Viewer" titlePl="Otwórz Podgląd zdarzeń" risk="safe" shell="PowerShell / Win+R" admin="false" launch="true" keywords="event log events errors warnings" keywordsPl="dziennik zdarzeń zdarzenia błędy ostrzeżenia">
-      <description>Opens the classic Event Viewer console.</description>
-      <descriptionPl>Otwiera klasyczną konsolę Podglądu zdarzeń.</descriptionPl>
-      <code>eventvwr.msc</code>
     </command>
   </category>
   <category id="quickfix" title="Quick Fixes" titlePl="Szybkie naprawy" group="Repair" description="One-click fixes for common annoyances: Explorer, icons, audio, search, Store apps and Outlook." descriptionPl="Szybkie naprawy częstych problemów: Eksplorator, ikony, dźwięk, wyszukiwanie, aplikacje ze Sklepu i Outlook.">
@@ -814,6 +857,71 @@ if ($done -eq 0) { Tr 'No Teams cache folder was found.' 'Nie znaleziono folderu
       <description>Shows adapter configuration, address, gateway and DNS settings.</description>
       <descriptionPl>Pokazuje konfigurację kart, adres, bramę i ustawienia DNS.</descriptionPl>
       <code>ipconfig /all</code>
+    </command>
+    <command title="Latency and packet loss test (gateway and internet)" titlePl="Test opóźnienia i utraty pakietów (brama i internet)" risk="safe" shell="PowerShell" admin="false" keywords="network internet wifi slow connection unstable ping latency packet loss lag jitter" keywordsPl="sieć internet wifi wolny połączenie niestabilne ping opóźnienie utrata pakietów lag jitter">
+      <description>Sends four pings to the active gateway and two public internet targets, using IPv4 or IPv6 as available. Reports packet loss, minimum / average / maximum latency and jitter. Runs only on request; usually a few seconds, longer on timeouts.</description>
+      <descriptionPl>Wysyła cztery pingi do aktywnej bramy i dwóch publicznych celów internetowych, używając IPv4 lub IPv6 w zależności od dostępności. Podaje utratę pakietów, minimalne / średnie / maksymalne opóźnienie i jitter. Uruchamia się tylko na żądanie; zwykle trwa kilka sekund, dłużej przy braku odpowiedzi.</descriptionPl>
+      <code>$active = @(Get-NetIPConfiguration -All -ErrorAction SilentlyContinue | Where-Object { $_.NetAdapter.Status -eq 'Up' })
+$cfg = $null; $gw = ''; $v6 = $false
+foreach ($prefix in @('0.0.0.0/0','::/0')) {
+  if ($gw) { break }
+  $routes = @(Get-NetRoute -DestinationPrefix $prefix -ErrorAction SilentlyContinue | Sort-Object { $_.RouteMetric + $_.InterfaceMetric })
+  foreach ($route in $routes) {
+    $cfg = $active | Where-Object { $_.InterfaceIndex -eq $route.InterfaceIndex } | Select-Object -First 1
+    if ($cfg -and $route.NextHop -notin '0.0.0.0','::') {
+      $gw = [string]$route.NextHop; $v6 = $prefix -eq '::/0'; break
+    }
+  }
+}
+if (-not $gw) {
+  $cfg = $active | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1
+  if ($cfg) { $gw = [string]($cfg.IPv4DefaultGateway | Select-Object -First 1).NextHop }
+  else {
+    $cfg = $active | Where-Object { $_.IPv6DefaultGateway } | Select-Object -First 1
+    if ($cfg) { $gw = [string]($cfg.IPv6DefaultGateway | Select-Object -First 1).NextHop; $v6 = $true }
+  }
+}
+if ($v6 -and $gw -like 'fe80*' -and $gw -notlike '*%*') { $gw += '%' + $cfg.InterfaceIndex }
+$targets = New-Object System.Collections.Generic.List[object]
+if ($gw) { $targets.Add(@((Tr 'Gateway' 'Brama'), $gw)) }
+else { Tr 'No active default gateway was reported. Skipping the gateway test.' 'Nie zgłoszono aktywnej bramy domyślnej. Pomijam test bramy.' }
+if ($v6) { $targets.Add(@('Cloudflare DNS', '2606:4700:4700::1111')); $targets.Add(@('Google DNS', '2001:4860:4860::8888')) }
+else { $targets.Add(@('Cloudflare DNS', '1.1.1.1')); $targets.Add(@('Google DNS', '8.8.8.8')) }
+$count = 4
+Tr "Sending $count pings to each target..." "Wysyłanie $count pingów do każdego celu..."
+$rows = @()
+foreach ($t in $targets) {
+  $ping = New-Object System.Net.NetworkInformation.Ping; $times = @(); $sent = 0
+  try {
+    for ($i = 0; $i -lt $count; $i++) {
+      $sent++
+      try { $r = $ping.Send($t[1], 1200); if ($r.Status -eq 'Success') { $times += [double]$r.RoundtripTime } } catch { }
+      Start-Sleep -Milliseconds 100
+    }
+  } finally { $ping.Dispose() }
+  $lost = $sent - $times.Count
+  $avg = $null; $min = $null; $max = $null; $jit = $null
+  if ($times.Count -gt 0) {
+    $m = $times | Measure-Object -Minimum -Maximum -Average; $avg = [math]::Round($m.Average, 1); $min = $m.Minimum; $max = $m.Maximum
+    if ($times.Count -gt 1) { $s = 0; for ($i = 1; $i -lt $times.Count; $i++) { $s += [math]::Abs($times[$i] - $times[$i - 1]) }; $jit = [math]::Round($s / ($times.Count - 1), 1) }
+  }
+  $rows += [pscustomobject]@{ Target = $t[0]; Address = $t[1]; Sent = $sent; 'Lost %' = [math]::Round($lost / $sent * 100); 'Min ms' = $min; 'Avg ms' = $avg; 'Max ms' = $max; 'Jitter ms' = $jit }
+}
+$rows | Format-Table -AutoSize
+$net = @($rows | Where-Object { $_.Target -in 'Cloudflare DNS','Google DNS' })
+$received = @($net | Where-Object { $_.'Lost %' -lt 100 })
+if ($received.Count -eq 0) { Tr 'Neither internet target replied. Internet access may be unavailable, or ICMP may be blocked.' 'Żaden z celów internetowych nie odpowiedział. Dostęp do internetu może być niedostępny lub ICMP może być blokowany.' }
+else {
+  if ($received.Count -lt $net.Count) { Tr 'One target did not reply; another did. A single ICMP failure does not establish an internet fault.' 'Jeden cel nie odpowiedział, ale drugi odpowiedział. Pojedynczy brak odpowiedzi ICMP nie dowodzi awarii internetu.' }
+  $loss = ($received | Measure-Object 'Lost %' -Maximum).Maximum
+  $avg = ($received | Measure-Object 'Avg ms' -Maximum).Maximum
+  if ($loss -gt 0) { Tr "Observed packet loss up to $loss% to a responding internet target. Repeat the test to confirm." "Zaobserwowano utratę pakietów do $loss% do odpowiadającego celu internetowego. Powtórz test, aby potwierdzić." }
+  elseif ($avg -gt 100) { Tr "Average latency up to $avg ms in this short sample." "Średnie opóźnienie do $avg ms w tej krótkiej próbce." }
+  elseif ($received.Count -eq $net.Count) { Tr 'All internet probes replied; no loss detected in this short sample.' 'Wszystkie sondy internetowe odpowiedziały; brak wykrytych strat w tej krótkiej próbce.' }
+}
+$gwRow = $rows | Where-Object { $_.Target -eq (Tr 'Gateway' 'Brama') }
+if ($gwRow -and $gwRow.'Lost %' -gt 0) { Tr 'Some or all gateway probes failed. Check the local link and router; the gateway may also block ICMP.' 'Niektóre lub wszystkie sondy bramy nie powiodły się. Sprawdź połączenie lokalne i router; brama może też blokować ICMP.' }
+Tr 'A short ICMP sample is not a bandwidth test and cannot prove that a connection is stable.' 'Krótka próbka ICMP nie jest testem przepustowości i nie dowodzi stabilności połączenia.'</code>
     </command>
     <command title="Ping a host" risk="safe" shell="CMD / PowerShell" admin="false" titlePl="Ping do wybranego hosta" quick="cmd" param="HOST_NAME" paramLabel="Host name or IP address to ping:" paramLabelPl="Nazwa hosta lub adres IP do pingowania:" paramDefault="8.8.8.8" keywords="network internet wifi wi-fi wireless dns router ip adapter no internet cannot connect website not loading wifi problem" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa brak internetu nie można się połączyć strona się nie ładuje problem z wifi">
       <description>Sends four pings to a host you choose (default 8.8.8.8). A failed ping alone does not prove the internet is down.</description>
@@ -1294,6 +1402,16 @@ if (-not $items) { "No startup programs were found." } else {
     </command>
   </category>
   <category id="drivers" title="Drivers &amp; Devices" group="Repair" description="Identify device errors and export drivers before major changes. Do not install generic driver packs on managed computers." titlePl="Sterowniki i urządzenia" descriptionPl="Znajdź błędy urządzeń i wyeksportuj sterowniki przed większymi zmianami.">
+    <command title="Device Manager" risk="safe" shell="PowerShell / Win+R" admin="false" titlePl="Menedżer urządzeń" launch="true" keywords="driver devices device manager no sound speakers microphone not working usb not recognized flash drive mouse keyboard not working driver update driver problem unknown device" keywordsPl="sterownik urządzenia menedżer urządzeń brak dźwięku głośniki mikrofon nie działa usb nie rozpoznano pendrive mysz klawiatura nie działa aktualizacja sterownika problem ze sterownikiem nieznane urządzenie">
+      <description>Inspect device status, error codes, hardware IDs and driver details.</description>
+      <descriptionPl>Sprawdź stan urządzeń, kody błędów, identyfikatory sprzętu i szczegóły sterowników.</descriptionPl>
+      <code>devmgmt.msc</code>
+    </command>
+    <command title="Devices with errors" titlePl="Urządzenia z błędami" risk="safe" shell="PowerShell" admin="false" quick="ps" keywords="driver devices device manager blue screen bsod crash restarts by itself freeze hang stuck unresponsive no sound speakers microphone not working usb not recognized flash drive mouse keyboard not working driver update driver problem unknown device" keywordsPl="sterownik urządzenia menedżer urządzeń niebieski ekran bsod awaria sam się restartuje zawiesza się zacina nie reaguje brak dźwięku głośniki mikrofon nie działa usb nie rozpoznano pendrive mysz klawiatura nie działa aktualizacja sterownika problem ze sterownikiem nieznane urządzenie">
+      <description>Devices with a non-zero Device Manager error code.</description>
+      <descriptionPl>Urządzenia z niezerowym kodem błędu Menedżera urządzeń.</descriptionPl>
+      <code>$e = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object ConfigManagerErrorCode -ne 0; if ($e) { $e | Select-Object Name,ConfigManagerErrorCode | Format-Table -AutoSize } else { "No devices with errors found - all hardware reports working." }</code>
+    </command>
     <command title="Export driver list" risk="safe" shell="PowerShell" admin="false" titlePl="Eksportuj listę sterowników" keywords="driver devices device manager" keywordsPl="sterownik urządzenia menedżer urządzeń">
       <description>Writes a detailed CSV report to the current user’s Desktop folder.</description>
       <descriptionPl>Zapisuje szczegółowy raport CSV w folderze Pulpit bieżącego użytkownika.</descriptionPl>
@@ -1303,11 +1421,6 @@ if (-not $items) { "No startup programs were found." } else {
       <description>Exports driver packages to a folder on the desktop; run in an elevated PowerShell session.</description>
       <descriptionPl>Eksportuje pakiety sterowników do folderu na pulpicie; uruchom w sesji PowerShell z uprawnieniami administratora.</descriptionPl>
       <code>$backup = Join-Path $env:USERPROFILE "Desktop\DriverBackup"; New-Item -ItemType Directory -Force -Path $backup | Out-Null; pnputil /export-driver * $backup; "Drivers exported to $backup"</code>
-    </command>
-    <command title="Device Manager" risk="safe" shell="PowerShell / Win+R" admin="false" titlePl="Menedżer urządzeń" launch="true" keywords="driver devices device manager no sound speakers microphone not working usb not recognized flash drive mouse keyboard not working driver update driver problem unknown device" keywordsPl="sterownik urządzenia menedżer urządzeń brak dźwięku głośniki mikrofon nie działa usb nie rozpoznano pendrive mysz klawiatura nie działa aktualizacja sterownika problem ze sterownikiem nieznane urządzenie">
-      <description>Inspect device status, error codes, hardware IDs and driver details.</description>
-      <descriptionPl>Sprawdź stan urządzeń, kody błędów, identyfikatory sprzętu i szczegóły sterowników.</descriptionPl>
-      <code>devmgmt.msc</code>
     </command>
     <command title="Driver signature verification" risk="info" shell="PowerShell / Win+R" admin="false" titlePl="Weryfikacja podpisów sterowników" launch="true" keywords="driver devices device manager" keywordsPl="sterownik urządzenia menedżer urządzeń">
       <description>Opens the built-in utility for locating unsigned drivers; unsigned does not automatically mean malicious.</description>
@@ -1323,11 +1436,6 @@ if (-not $items) { "No startup programs were found." } else {
       <description>Shows whether each loaded driver is signed.</description>
       <descriptionPl>Pokazuje, czy każdy załadowany sterownik jest podpisany.</descriptionPl>
       <code>driverquery /si</code>
-    </command>
-    <command title="Devices with errors" titlePl="Urządzenia z błędami" risk="safe" shell="PowerShell" admin="false" quick="ps" keywords="driver devices device manager blue screen bsod crash restarts by itself freeze hang stuck unresponsive no sound speakers microphone not working usb not recognized flash drive mouse keyboard not working driver update driver problem unknown device" keywordsPl="sterownik urządzenia menedżer urządzeń niebieski ekran bsod awaria sam się restartuje zawiesza się zacina nie reaguje brak dźwięku głośniki mikrofon nie działa usb nie rozpoznano pendrive mysz klawiatura nie działa aktualizacja sterownika problem ze sterownikiem nieznane urządzenie">
-      <description>Devices with a non-zero Device Manager error code.</description>
-      <descriptionPl>Urządzenia z niezerowym kodem błędu Menedżera urządzeń.</descriptionPl>
-      <code>$e = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object ConfigManagerErrorCode -ne 0; if ($e) { $e | Select-Object Name,ConfigManagerErrorCode | Format-Table -AutoSize } else { "No devices with errors found - all hardware reports working." }</code>
     </command>
     <command title="USB devices and their status" titlePl="Urządzenia USB i ich stan" risk="info" shell="PowerShell" admin="false" keywords="driver devices device manager usb not recognized flash drive mouse keyboard not working" keywordsPl="sterownik urządzenia menedżer urządzeń usb nie rozpoznano pendrive mysz klawiatura nie działa">
       <description>All USB devices Windows currently sees with their status. A device that is not OK is the one to look at (then run Devices with errors for its error code).</description>
@@ -2753,8 +2861,8 @@ function Step([string]$Name, [scriptblock]$Body) {
     <reference>
       <block kind="heading">Basics</block>
       <block kind="text">Tree — pick a category on the left; the list shows its commands. Hover a row for the full description and the command.</block>
-      <block kind="text">Run — double-click, press Enter, or use the Run button. Output appears in the Operations console tab (Ctrl+3).</block>
-      <block kind="text">Dashboard — opens first (Ctrl+1): Windows, processor, memory, storage, pending restart and hardware warnings in one place. Read-only. Click a warning to open the command that helps to investigate it; Refresh collects the data again. The Tool catalog is Ctrl+2.</block>
+      <block kind="text">Run — double-click, press Enter, or use the Run button. Hover a command row for the description and code. Output appears in the Operations console tab (Ctrl+3).</block>
+      <block kind="text">Dashboard — first item above START (Ctrl+1). Windows, hardware health, storage, network and actionable Needs attention in one read-only view. Missing readings show n/a. Refresh collects data again; the latency test is manual. Click a warning to locate its diagnostic command. Two tabs: Tool catalog (Ctrl+2 returns to the last category) and Operations console (Ctrl+3).</block>
       <block kind="text">Search — Ctrl+F searches every command by name, code or symptom (try: slow, no internet, blue screen, will not boot, printer). The first group lists all matches; Esc clears the search.</block>
       <block kind="text">Quick — the most used checks and repairs in one menu.</block>
       <block kind="text">Recent — the last 10 commands run in this session.</block>
@@ -2784,8 +2892,8 @@ Tools.exe --list --out commands.txt</block>
     <reference lang="pl">
       <block kind="heading">Podstawy</block>
       <block kind="text">Drzewo — wybierz kategorię po lewej; lista pokazuje jej polecenia. Najedź na wiersz, aby zobaczyć pełny opis i polecenie.</block>
-      <block kind="text">Uruchom — dwukrotne kliknięcie, Enter lub przycisk Uruchom. Wynik pojawia się w zakładce Konsola operacji (Ctrl+3).</block>
-      <block kind="text">Pulpit — otwiera się jako pierwszy (Ctrl+1): Windows, procesor, pamięć, dyski, oczekujący restart i ostrzeżenia sprzętowe w jednym miejscu. Tylko odczyt. Kliknij ostrzeżenie, aby otworzyć polecenie, które pomaga je zbadać; Odśwież zbiera dane ponownie. Katalog narzędzi to Ctrl+2.</block>
+      <block kind="text">Uruchom — dwukrotne kliknięcie, Enter lub przycisk Uruchom. Najedź na polecenie, aby zobaczyć opis i kod. Wynik pojawia się w zakładce Konsola operacji (Ctrl+3).</block>
+      <block kind="text">Pulpit — pierwsza pozycja nad START (Ctrl+1). Windows, kondycja sprzętu, dyski, sieć i problemy wymagające uwagi w jednym widoku tylko do odczytu. Brak odczytów oznacza brak danych. Odśwież zbiera dane ponownie; test opóźnienia uruchamia się ręcznie. Kliknij ostrzeżenie, aby przejść do polecenia diagnostycznego. Dwie zakładki: Katalog narzędzi (Ctrl+2 powrót do ostatniej kategorii) i Konsola operacji (Ctrl+3).</block>
       <block kind="text">Szukaj — Ctrl+F przeszukuje wszystkie polecenia po nazwie, kodzie lub objawie (spróbuj: wolny, brak internetu, niebieski ekran, nie uruchamia się, drukarka). Pierwsza grupa zawiera wszystkie wyniki; Esc czyści wyszukiwanie.</block>
       <block kind="text">Szybkie — najczęściej używane kontrole i naprawy w jednym menu.</block>
       <block kind="text">Ostatnie — 10 ostatnich poleceń uruchomionych w tej sesji.</block>
@@ -4061,6 +4169,10 @@ Win+.                     Wybór emoji</block>
   </category>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
+      <block kind="heading">7.1</block>
+      <block kind="text">Dashboard — moved above START in the navigation tree; only Tool catalog and Operations console tabs remain. Ctrl+1 opens the Dashboard, Ctrl+2 returns to the last catalog category, Ctrl+3 opens the console.</block>
+      <block kind="text">Read-only hardware and network readings, explicit unavailable values, actionable Needs attention, manual latency/loss test. ACPI zone readings are not CPU core temperatures. Driver details/search links first in the CPU, motherboard and GPU categories; Event Viewer and Device Manager prioritized.</block>
+      <block kind="text">Compact command rows with hover descriptions, risk pills, category icons and buffered navigation drawing.</block>
       <block kind="heading">7.0</block>
       <block kind="text">New look — a calmer dark technical design: one neutral base with the accent color of the chosen theme, two-line command rows with descriptions, accent bar and hover on rows, risk dots, pills for risk, shell and administrator rights, a filled main button, quieter secondary buttons, a tree with muted counts, grouped top bar, dark scrollbars (Windows 10 and later)</block>
       <block kind="text">Dashboard — new first tab: Windows, processor with load, memory, storage with free-space bars and disk health, pending restart and hardware warnings (disk health, low free space, devices with errors, battery wear, unexpected shutdowns, WHEA errors); each warning opens the command that helps. Read-only; the data is collected in the background. Tabs are now Ctrl+1 Dashboard, Ctrl+2 Tool catalog, Ctrl+3 Operations console</block>
@@ -4141,6 +4253,10 @@ Win+.                     Wybór emoji</block>
       <block kind="text">Base — tabbed catalog, console with UAC helper, English and Polish</block>
     </reference>
     <reference lang="pl">
+      <block kind="heading">7.1</block>
+      <block kind="text">Pulpit — przeniesiony nad START w drzewie nawigacji; pozostały zakładki Katalog narzędzi i Konsola operacji. Ctrl+1 otwiera Pulpit, Ctrl+2 wraca do ostatniej kategorii, Ctrl+3 otwiera konsolę.</block>
+      <block kind="text">Odczyty sprzętu i sieci, oznaczenie brakujących danych, problemy wymagające uwagi, ręczny test opóźnienia i utraty pakietów. Strefa ACPI nie oznacza temperatury rdzeni CPU. Szczegóły i linki wyszukiwania sterowników na początku kategorii CPU, płyty głównej i GPU; priorytet Podglądu zdarzeń i Menedżera urządzeń.</block>
+      <block kind="text">Kompaktowa lista poleceń z opisami po najechaniu, plakietki ryzyka, ikony kategorii i buforowane rysowanie drzewa.</block>
       <block kind="heading">7.0</block>
       <block kind="text">Nowy wygląd — spokojniejszy, ciemny, techniczny styl: jedna neutralna baza z kolorem akcentu wybranego motywu, dwuwierszowe pozycje poleceń z opisami, pasek akcentu i podświetlenie najechanego wiersza, kropki ryzyka, plakietki ryzyka, powłoki i uprawnień administratora, wypełniony główny przycisk, spokojniejsze przyciski drugorzędne, drzewo z przygaszonymi licznikami, pogrupowany górny pasek, ciemne paski przewijania (Windows 10 i nowsze)</block>
       <block kind="text">Pulpit — nowa pierwsza zakładka: Windows, procesor z obciążeniem, pamięć, dyski z paskami wolnego miejsca i stanem dysków, oczekujący restart i ostrzeżenia sprzętowe (stan dysków, mało miejsca, urządzenia z błędami, zużycie baterii, nieoczekiwane wyłączenia, błędy WHEA); każde ostrzeżenie otwiera pomocne polecenie. Tylko odczyt; dane są zbierane w tle. Zakładki to teraz Ctrl+1 Pulpit, Ctrl+2 Katalog narzędzi, Ctrl+3 Konsola operacji</block>
@@ -4246,15 +4362,29 @@ Show-Section 'DEFENDER' { Get-MpComputerStatus | Select-Object AntivirusEnabled,
   </category>
   <category id="_dashboard" hidden="true" title="Dashboard" titlePl="Pulpit" group="Hidden" description="" descriptionPl="">
     <command title="Dashboard data" titlePl="Dane pulpitu" risk="safe" shell="PowerShell" admin="false" special="dashboard">
-      <description>Read-only collection of the values shown on the Dashboard: Windows, CPU, RAM, disks, pending restart and hardware warnings.</description>
-      <descriptionPl>Tylko odczyt wartości pokazywanych na Pulpicie: Windows, procesor, RAM, dyski, oczekujący restart i ostrzeżenia sprzętowe.</descriptionPl>
+      <description>Read-only collection of the values shown on the Dashboard: Windows, CPU, GPU and disk readings, RAM, volumes, network, pending restart and the list of issues that need attention.</description>
+      <descriptionPl>Tylko odczyt wartości pokazywanych na Pulpicie: Windows, odczyty procesora, karty graficznej i dysków, RAM, woluminy, sieć, oczekujący restart i lista problemów wymagających uwagi.</descriptionPl>
       <code>$ci = [System.Globalization.CultureInfo]::InvariantCulture
 function N($x, [int]$d = 1) { ([math]::Round([double]$x, $d)).ToString($ci) }
-function Kv([string]$k, $v) { $k + "`t" + $v }
+function Kv([string]$k, $v) { $k + "`t" + ([string]$v -replace '[\r\n\t]', ' ') }
 $warn = New-Object System.Collections.Generic.List[string]
-function W([string]$sev, [string]$text, [string]$cmd) { $warn.Add($sev + '|' + $text + '|' + $cmd) }
+function W([string]$sev, [string]$text, [string]$cmd) { $warn.Add($sev + '|' + ($text -replace '[|\r\n\t]', ' ') + '|' + $cmd) }
+$complete = $true
+# Health is reported device status, not proof of component condition.
+function DeviceHealth($items) {
+  $statuses = @($items | ForEach-Object { if ($null -ne $_.ConfigManagerErrorCode -and $_.ConfigManagerErrorCode -ne 0) { 'Error' } else { [string]$_.Status } })
+  if ($statuses -contains 'Error' -or $statuses -contains 'Pred Fail') { 'Error' }
+  elseif ($statuses -contains 'Degraded') { 'Degraded' }
+  elseif ($statuses.Count -gt 0 -and @($statuses | Where-Object { $_ -ne 'OK' }).Count -eq 0) { 'OK' }
+  else { 'Unknown' }
+}
+function EventCount($filter) {
+  try { @(Get-WinEvent -FilterHashtable $filter -ErrorAction Stop).Count }
+  catch { if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { 0 } else { throw } }
+}
+Kv 'admin' ([int]([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
 $os = $null
-try { $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop } catch { }
+try { $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop } catch { $complete = $false }
 if ($os) {
   $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
   $ver = $cv.DisplayVersion; if (-not $ver) { $ver = $cv.ReleaseId }
@@ -4269,7 +4399,7 @@ if ($os) {
   $freeGb = $os.FreePhysicalMemory / 1MB
   Kv 'ram.total' (N $totalGb 1)
   Kv 'ram.used' (N ($totalGb - $freeGb) 1)
-  if ($up.TotalDays -gt 30) { W 'info' (Tr ("The PC has not been restarted for " + [int]$up.TotalDays + " days.") ("Komputer nie był restartowany od " + [int]$up.TotalDays + " dni.")) '' }
+  if ($up.TotalDays -gt 30) { W 'info' (Tr ("The PC has not been restarted for " + [int]$up.TotalDays + " days.") ("Komputer nie był restartowany od " + [int]$up.TotalDays + " dni.")) 'PC overview (one screen)' }
 }
 try {
   $cpu = @(Get-CimInstance Win32_Processor -ErrorAction Stop)
@@ -4278,10 +4408,15 @@ try {
     Kv 'cpu.cores' (($cpu | Measure-Object NumberOfCores -Sum).Sum)
     Kv 'cpu.threads' (($cpu | Measure-Object NumberOfLogicalProcessors -Sum).Sum)
     Kv 'cpu.mhz' $cpu[0].MaxClockSpeed
-    $l = ($cpu | Measure-Object LoadPercentage -Average).Average
-    if ($null -ne $l) { Kv 'cpu.load' (N $l 0) }
+    Kv 'cpu.health' (DeviceHealth $cpu)
+    $loadSamples = @($cpu | Where-Object { $null -ne $_.LoadPercentage })
+    if ($loadSamples.Count -gt 0) { Kv 'cpu.load' (N (($loadSamples | Measure-Object LoadPercentage -Average).Average) 0) }
   }
 } catch { }
+$temp = $null
+try { $tz = @(Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation -ErrorAction Stop); if ($tz.Count -gt 0) { $t = ($tz | Measure-Object Temperature -Maximum).Maximum; if ($t -gt 200) { $temp = $t - 273.15 } } } catch { }
+if ($null -eq $temp) { try { $z = @(Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction Stop); if ($z.Count -gt 0) { $temp = ($z | Measure-Object CurrentTemperature -Maximum).Maximum / 10 - 273.15 } } catch { } }
+if ($null -ne $temp -and $temp -gt 0 -and $temp -lt 120) { Kv 'acpi.temp' (N $temp 0); if ($temp -ge 90) { W 'red' (Tr ("High ACPI thermal-zone reading: " + (N $temp 0) + " C.") ("Wysoki odczyt strefy termicznej ACPI: " + (N $temp 0) + " C.")) 'ACPI thermal zone (not CPU core temperature)' } }
 try {
   $mods = @(Get-CimInstance Win32_PhysicalMemory -ErrorAction Stop)
   $arr = Get-CimInstance Win32_PhysicalMemoryArray -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -4290,36 +4425,125 @@ try {
     $sp = $mods[0].ConfiguredClockSpeed; if (-not $sp) { $sp = $mods[0].Speed }
     Kv 'ram.modules' $mods.Count
     if ($arr) { Kv 'ram.slots' $arr.MemoryDevices }
-    Kv 'ram.type' (([string]$types[[int]$mods[0].SMBIOSMemoryType] + ' ' + $sp + ' MT/s').Trim())
+    $memoryType = [int]$mods[0].SMBIOSMemoryType
+    Kv 'ram.type' (([string]$types[$memoryType] + ' ' + $sp + ' MT/s').Trim())
+  }
+} catch { }
+# GPU utilization uses locale-independent Windows performance classes.
+# The busiest engine across all GPUs is representative (not a sum across engines).
+$gpu = @()
+try {
+  $gpu = @(Get-CimInstance Win32_VideoController -ErrorAction Stop | Where-Object { $_.PNPDeviceID -match '^(PCI|ACPI|USB)' })
+  if ($gpu.Count -gt 0) {
+    Kv 'gpu.name' (($gpu | ForEach-Object { $_.Name }) -join ', ')
+    Kv 'gpu.health' (DeviceHealth $gpu)
   }
 } catch { }
 try {
-  foreach ($v in @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction Stop)) {
-    if ($v.Size) {
+  $samples = @(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop | Where-Object { $null -ne $_.UtilizationPercentage -and $_.Name -match '^pid_\d+_(.+)$' })
+  if ($samples.Count -gt 0) {
+    $engines = @($samples | Group-Object { $_.Name -replace '^pid_\d+_', '' } | ForEach-Object { ($_.Group | Measure-Object UtilizationPercentage -Sum).Sum })
+    if ($engines.Count -gt 0) { Kv 'gpu.util' (N ([math]::Min(100, [math]::Max(0, ($engines | Measure-Object -Maximum).Maximum))) 0) }
+  }
+} catch { }
+# NVIDIA sensor readings are separate from Windows utilization and never assigned to AMD/Intel.
+if (@($gpu | Where-Object { $_.PNPDeviceID -match 'VEN_10DE' }).Count -gt 0) {
+  $smi = Join-Path $env:SystemRoot 'System32\nvidia-smi.exe'
+  if (-not (Test-Path -LiteralPath $smi)) { $smi = Join-Path $env:ProgramFiles 'NVIDIA Corporation\NVSMI\nvidia-smi.exe' }
+  if (Test-Path -LiteralPath $smi) {
+    try {
+      $o = @(&amp; $smi '--query-gpu=temperature.gpu' '--format=csv,noheader,nounits' 2&gt;$null)
+      $smiExit = $LASTEXITCODE
+      $temps = @(foreach ($t in $o) { if ([string]$t -match '^\s*(\d{1,3})\s*$' -and [int]$Matches[1] -le 120) { [int]$Matches[1] } })
+      if ($smiExit -eq 0 -and $temps.Count -gt 0) {
+        $gt = ($temps | Measure-Object -Maximum).Maximum
+        Kv 'gpu.temp' (N $gt 0)
+        if ($gt -ge 90) { W 'amber' (Tr ("High NVIDIA GPU temperature: " + $gt + " C.") ("Wysoka temperatura GPU NVIDIA: " + $gt + " C.")) 'GPU and driver details' }
+      }
+    } catch { }
+    finally { $global:LASTEXITCODE = 0 }
+  }
+}
+# Busiest physical disk activity; PercentIdleTime avoids summing multiple drives/requests.
+try {
+  $idle = @(Get-CimInstance Win32_PerfFormattedData_PerfDisk_PhysicalDisk -ErrorAction Stop | Where-Object { $_.Name -ne '_Total' -and $null -ne $_.PercentIdleTime })
+  if ($idle.Count -gt 0) { Kv 'disk.util' (N ([math]::Min(100, [math]::Max(0, 100 - ($idle | Measure-Object PercentIdleTime -Minimum).Minimum))) 0) }
+} catch { }
+try {
+  $volumes = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction Stop)
+  if ($volumes.Count -eq 0) { $complete = $false }
+  foreach ($v in $volumes) {
+    if ($v.Size -and $null -ne $v.FreeSpace) {
       Kv 'vol' ($v.DeviceID + '|' + ([string]$v.VolumeName -replace '\|', ' ') + '|' + (N ($v.Size / 1GB) 1) + '|' + (N ($v.FreeSpace / 1GB) 1))
       $pct = $v.FreeSpace / $v.Size * 100
       if ($pct -lt 5) { W 'red' (Tr ("Drive " + $v.DeviceID + " has only " + (N $pct 0) + "% free space.") ("Dysk " + $v.DeviceID + " ma tylko " + (N $pct 0) + "% wolnego miejsca.")) 'Volumes and free space' }
       elseif ($pct -lt 10) { W 'amber' (Tr ("Drive " + $v.DeviceID + " is nearly full (" + (N $pct 0) + "% free).") ("Dysk " + $v.DeviceID + " jest prawie pełny (wolne: " + (N $pct 0) + "%).")) 'Volumes and free space' }
+    } else { $complete = $false }
+  }
+} catch { $complete = $false }
+$physical = @()
+try { $physical = @(Get-PhysicalDisk -ErrorAction Stop) } catch { $complete = $false }
+if ($physical.Count -eq 0) {
+  $complete = $false
+  # The device inventory remains useful even when the storage provider is unavailable.
+  try { foreach ($d in @(Get-CimInstance Win32_DiskDrive -ErrorAction Stop)) {
+    $size = ''; if ($d.Size -gt 0) { $size = N ($d.Size / 1e9) 0 }; Kv 'disk' (([string]$d.Model -replace '\|', ' ') + '|' + $size + '|' + ([string]$d.InterfaceType -replace '\|', ' ') + '|Unknown||')
+  } } catch { }
+} else {
+  foreach ($d in $physical) {
+    $kind = ([string]$d.MediaType + ' ' + [string]$d.BusType).Trim()
+    $dt = ''; $dw = ''
+    try {
+      $rc = $d | Get-StorageReliabilityCounter -ErrorAction Stop | Select-Object -First 1
+      if (-not $rc) { $complete = $false }
+      else {
+        if ($null -ne $rc.Temperature -and $rc.Temperature -gt 0 -and $rc.Temperature -le 120) { $dt = [string]$rc.Temperature }
+        if (([string]$d.MediaType -eq 'SSD' -or [string]$d.BusType -eq 'NVMe') -and $null -ne $rc.Wear -and $rc.Wear -ge 0) { $dw = [string]$rc.Wear }
+        if ($dt -ne '' -and [int]$dt -ge 70) { W 'amber' (Tr ("Disk " + $d.FriendlyName + " reports a high temperature: " + $dt + " C.") ("Dysk " + $d.FriendlyName + " zgłasza wysoką temperaturę: " + $dt + " C.")) 'SMART counters (temperature, wear, power-on hours, errors)' }
+        if ($dw -ne '' -and [int]$dw -ge 80) { W 'amber' (Tr ("Disk " + $d.FriendlyName + " reports wear of " + $dw + "%.") ("Dysk " + $d.FriendlyName + " zgłasza zużycie " + $dw + "%.")) 'SMART counters (temperature, wear, power-on hours, errors)' }
+        if ($rc.ReadErrorsUncorrected -gt 0 -or $rc.WriteErrorsUncorrected -gt 0) { W 'amber' (Tr ("Disk " + $d.FriendlyName + " reports uncorrected read/write errors.") ("Dysk " + $d.FriendlyName + " zgłasza niepoprawione błędy odczytu/zapisu.")) 'SMART counters (temperature, wear, power-on hours, errors)' }
+        if ($null -eq $rc.ReadErrorsUncorrected -or $null -eq $rc.WriteErrorsUncorrected) { $complete = $false }
+      }
+    } catch { $complete = $false }
+    $health = [string]$d.HealthStatus
+    if ($health -notin 'Healthy','Warning','Unhealthy') { $health = 'Unknown'; $complete = $false }
+    $size = ''; if ($d.Size -gt 0) { $size = N ($d.Size / 1e9) 0 }
+    Kv 'disk' (([string]$d.FriendlyName -replace '\|', ' ') + '|' + $size + '|' + ($kind -replace '\|', ' ') + '|' + $health + '|' + $dt + '|' + $dw)
+    if ($health -in 'Warning','Unhealthy') {
+      $severity = if ($health -eq 'Unhealthy') { 'red' } else { 'amber' }
+      W $severity (Tr ("Disk " + $d.FriendlyName + " reports health status: " + $health + ".") ("Dysk " + $d.FriendlyName + " zgłasza stan: " + $health + ".")) 'Physical disks and health'
     }
   }
-} catch { }
+}
 try {
-  foreach ($d in @(Get-PhysicalDisk -ErrorAction Stop)) {
-    $kind = ([string]$d.MediaType + ' ' + [string]$d.BusType).Trim()
-    Kv 'disk' (([string]$d.FriendlyName -replace '\|', ' ') + '|' + (N ($d.Size / 1e9) 0) + '|' + $kind + '|' + $d.HealthStatus)
-    if ("$($d.HealthStatus)" -ne 'Healthy') { W 'red' (Tr ("Disk " + $d.FriendlyName + " reports: " + $d.HealthStatus + ".") ("Dysk " + $d.FriendlyName + " zgłasza stan: " + $d.HealthStatus + ".")) 'Physical disks and health' }
+  $pred = @(Get-CimInstance -Namespace root/wmi -ClassName MSStorageDriver_FailurePredictStatus -ErrorAction Stop)
+  if ($pred.Count -eq 0) { $complete = $false }
+  foreach ($f in $pred) {
+    if ($null -eq $f.PredictFailure) { $complete = $false }
+    elseif ($f.PredictFailure) { W 'red' (Tr 'SMART predicts a disk failure - back up the data now.' 'SMART przewiduje awarię dysku - zrób teraz kopię danych.') 'SMART counters (temperature, wear, power-on hours, errors)' }
   }
-} catch { }
+} catch { $complete = $false }
 $why = @()
-if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') { $why += 'Windows Update' }
-if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') { $why += (Tr 'component servicing' 'serwisowanie składników') }
-try { if ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction Stop).PendingFileRenameOperations) { $why += (Tr 'file operations' 'operacje na plikach') } } catch { }
-Kv 'reboot' ([int]($why.Count -gt 0))
-Kv 'reboot.why' ($why -join ', ')
+$rebootOk = $true
+try { if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired' -ErrorAction Stop) { $why += 'Windows Update' } } catch { $rebootOk = $false }
+try { if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending' -ErrorAction Stop) { $why += (Tr 'component servicing' 'serwisowanie składników') } } catch { $rebootOk = $false }
+try { if ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction Stop).PendingFileRenameOperations) { $why += (Tr 'file operations' 'operacje na plikach') } } catch { $rebootOk = $false }
+if ($why.Count -gt 0) {
+  Kv 'reboot' '1'
+  Kv 'reboot.why' ($why -join ', ')
+  W 'amber' (Tr 'A restart is pending.' 'Oczekuje restart komputera.') 'Check for a pending reboot'
+} elseif ($rebootOk) { Kv 'reboot' '0' }
+if (-not $rebootOk) { $complete = $false }
 try {
-  $bad = @(Get-PnpDevice -PresentOnly -ErrorAction Stop | Where-Object { $_.Status -eq 'Error' }).Count
-  if ($bad -gt 0) { W 'amber' (Tr ("$bad device(s) report an error in Device Manager.") ("Urządzenia z błędem w Menedżerze urządzeń: $bad.")) 'Devices with errors' }
-} catch { }
+  $bad = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode &lt;&gt; 0' -ErrorAction Stop)
+  foreach ($b in ($bad | Select-Object -First 4)) {
+    $code = [int]$b.ConfigManagerErrorCode
+    if ($code -eq 28) { W 'amber' (Tr ($b.Name + ": driver not installed (code 28)") ($b.Name + ": brak zainstalowanego sterownika (kod 28)")) 'Devices with errors' }
+    elseif ($code -in 31, 37, 39, 52) { W 'amber' (Tr ($b.Name + ": driver problem (code " + $code + ")") ($b.Name + ": problem ze sterownikiem (kod " + $code + ")")) 'Devices with errors' }
+    else { W 'amber' (Tr ($b.Name + ": error code " + $code) ($b.Name + ": kod błędu " + $code)) 'Devices with errors' }
+  }
+  if ($bad.Count -gt 4) { W 'amber' (Tr ("... and " + ($bad.Count - 4) + " more device(s) with errors.") ("... i jeszcze urządzeń z błędami: " + ($bad.Count - 4) + ".")) 'Devices with errors' }
+} catch { $complete = $false }
 try {
   $bs = Get-CimInstance -Namespace root/wmi -ClassName BatteryStaticData -ErrorAction Stop | Select-Object -First 1
   $bf = Get-CimInstance -Namespace root/wmi -ClassName BatteryFullChargedCapacity -ErrorAction Stop | Select-Object -First 1
@@ -4329,14 +4553,62 @@ try {
     elseif ($wear -ge 40) { W 'amber' (Tr ("The battery has lost " + (N $wear 0) + "% of its capacity.") ("Bateria straciła " + (N $wear 0) + "% pojemności.")) 'Battery wear' }
   }
 } catch { }
+$since = (Get-Date).AddDays(-30)
 try {
-  $since = (Get-Date).AddDays(-30)
-  $k = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41; StartTime = $since } -ErrorAction SilentlyContinue).Count
-  if ($k -ge 3) { W 'red' (Tr ("$k unexpected shutdowns in the last 30 days.") ("Nieoczekiwane wyłączenia w ostatnich 30 dniach: $k.")) 'Crashes and unexpected shutdowns (IDs 41, 1001, 6008)' }
-  elseif ($k -ge 1) { W 'amber' (Tr ("$k unexpected shutdown(s) in the last 30 days.") ("Nieoczekiwane wyłączenia w ostatnich 30 dniach: $k.")) 'Crashes and unexpected shutdowns (IDs 41, 1001, 6008)' }
-  $h = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Logger'; StartTime = $since } -ErrorAction SilentlyContinue).Count
-  if ($h -ge 1) { W 'red' (Tr ("$h hardware error(s) (WHEA) in the last 30 days.") ("Błędy sprzętowe (WHEA) w ostatnich 30 dniach: $h.")) 'Hardware errors (WHEA, last 20)' }
-} catch { }
+  $k = EventCount @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41; StartTime = $since }
+  if ($k -eq 0) { $k = EventCount @{ LogName = 'System'; Id = 6008; StartTime = $since } }
+  if ($k -ge 1) {
+    $severity = if ($k -ge 3) { 'red' } else { 'amber' }
+    W $severity (Tr ("$k unexpected shutdown event(s) in the last 30 days.") ("Zdarzenia nieoczekiwanych wyłączeń w ostatnich 30 dniach: $k.")) 'Crashes and unexpected shutdowns (IDs 41, 1001, 6008)'
+  }
+} catch { $complete = $false }
+try {
+  $h = EventCount @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Logger'; StartTime = $since }
+  if ($h -ge 1) { W 'amber' (Tr ("$h hardware event record(s) (WHEA) in the last 30 days.") ("Zdarzenia sprzętowe (WHEA) w ostatnich 30 dniach: $h.")) 'Hardware errors (WHEA, last 20)' }
+} catch { $complete = $false }
+try {
+  $active = @(Get-NetIPConfiguration -All -ErrorAction Stop | Where-Object { $_.NetAdapter.Status -eq 'Up' })
+  $cfg = $null
+  # Among active default routes prefer IPv4, then IPv6, by route + interface metric.
+  foreach ($prefix in @('0.0.0.0/0','::/0')) {
+    if ($cfg) { break }
+    $routes = @(Get-NetRoute -DestinationPrefix $prefix -ErrorAction SilentlyContinue | Sort-Object { $_.RouteMetric + $_.InterfaceMetric })
+    foreach ($route in $routes) {
+      $cfg = $active | Where-Object { $_.InterfaceIndex -eq $route.InterfaceIndex } | Select-Object -First 1
+      if ($cfg) { break }
+    }
+  }
+  if (-not $cfg) { $cfg = $active | Where-Object { $_.IPv4DefaultGateway -or $_.IPv6DefaultGateway } | Select-Object -First 1 }
+  if (-not $cfg) { $cfg = $active | Select-Object -First 1 }
+  if ($cfg) {
+    Kv 'net.adapter' (([string]$cfg.InterfaceAlias -replace '\|', ' ') + '|' + ([string]$cfg.NetAdapter.InterfaceDescription -replace '\|', ' '))
+    Kv 'net.status' ([string]$cfg.NetAdapter.Status)
+    Kv 'net.speed' $cfg.NetAdapter.LinkSpeed
+    Kv 'net.ipv4' (@($cfg.IPv4Address | ForEach-Object { $_.IPAddress }) -join ', ')
+    Kv 'net.ipv6' (@($cfg.IPv6Address | ForEach-Object { $_.IPAddress }) -join ', ')
+    Kv 'net.gateway' (@(@($cfg.IPv4DefaultGateway.NextHop; $cfg.IPv6DefaultGateway.NextHop) | Where-Object { $_ } | Select-Object -Unique) -join ', ')
+    Kv 'net.dns' (@($cfg.DNSServer | ForEach-Object { $_.ServerAddresses } | Select-Object -Unique) -join ', ')
+    $prof = Get-NetConnectionProfile -InterfaceIndex $cfg.InterfaceIndex -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($prof) {
+      Kv 'net.profile' $prof.Name
+      Kv 'net.internet.ipv4' ([string]$prof.IPv4Connectivity)
+      Kv 'net.internet.ipv6' ([string]$prof.IPv6Connectivity)
+      $conn = @([string]$prof.IPv4Connectivity, [string]$prof.IPv6Connectivity)
+      if ($conn -contains 'Internet') { Kv 'net.internet' 'Internet' }
+      elseif (@($conn | Where-Object { $_ -in 'LocalNetwork','Subnet','NoTraffic','Disconnected' }).Count -eq 2) {
+        $state = if ($conn -contains 'LocalNetwork' -or $conn -contains 'Subnet') { 'LocalNetwork' } elseif ($conn -contains 'NoTraffic') { 'NoTraffic' } else { 'Disconnected' }
+        Kv 'net.internet' $state
+        W 'amber' (Tr 'Windows reports no internet access on the selected network.' 'Windows zgłasza brak dostępu do internetu w wybranej sieci.') 'IP / gateway / DNS details'
+      } else { $complete = $false }
+    } else { $complete = $false }
+  } else {
+    Kv 'net.status' 'Disconnected'
+    Kv 'net.internet' 'Disconnected'
+    W 'amber' (Tr 'No active network connection.' 'Brak aktywnego połączenia sieciowego.') 'IP / gateway / DNS details'
+  }
+} catch { $complete = $false }
+Kv 'warn.scan' ([int]$complete)
+if (-not $complete) { Kv 'warn.coverage' 'partial' }
 foreach ($w in $warn) { Kv 'warn' $w }</code>
     </command>
   </category>
