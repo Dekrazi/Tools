@@ -1,0 +1,34 @@
+name: Windows build and verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-windows:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check source structure and catalog
+        run: python tasks/verify_static.py
+
+      - name: Parse PowerShell, compile, and verify embedded catalog
+        shell: powershell
+        run: ./tasks/verify_windows.ps1 -ArtifactDirectory "$env:RUNNER_TEMP\ToolsArtifact"
+
+      - name: Upload verified portable executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: PCRepairToolkit-Windows
+          path: ${{ runner.temp }}/ToolsArtifact/PCRepairToolkit_*.exe
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,39 @@
+# Verification — Tools 7.1 source revision
+
+## Static automated checks (executed)
+See `static_validation.txt` for the actual results. All 36 category IDs and 226 command titles (including 2 hidden commands) from the WIP baseline are retained. The XML parses; EN/PL command metadata is complete; 65 distinct embedded references and all warning destinations resolve. Required command ordering and UI-source contracts pass. C# and modified PowerShell delimiters are lexically balanced. Resource inputs and 7.1.0.0 assembly metadata are present. These are structural checks, not compilation or PowerShell semantic validation.
+
+## Windows-only checks (not executed here)
+This Linux environment contains no .NET Framework compiler, compatible Mono compiler, Windows PowerShell, WinForms runtime, or Windows installation. The .exe is therefore **not built**. `tasks/verify_windows.ps1` is an optional read-only verification script (apart from temporary build files), designed to parse executable catalog entries, compile with warnings as errors, and confirm the embedded catalog via CLI listing. It does not execute diagnostic/repair commands. Run it on Windows before calling this release ready. Build the actual portable .exe with `build.bat`.
+
+| Manual Windows test | Status |
+|---|---|
+| Windows 10 and 11; standard/admin; run exe standalone | Not run |
+| Startup Dashboard, click navigation incl. same node from console, search/no results/Esc, reference jumps and hidden report shortcut | Not run |
+| Ctrl+1/2/3, group expand/collapse, fast hover/selection, flicker, list descriptions on hover, resizing/high DPI | Not run |
+| EN/PL in cyan, green, magenta, red, white; cache/rebuild; long network/device values | Not run |
+| CPU/GPU/disk telemetry on NVIDIA, AMD, Intel, unavailable sensors; SMART with and without permissions; device warnings | Not run |
+| Active/inactive/IPv4/IPv6/VPN adapters, internet status, manual ping and cancellation, blocked ICMP | Not run |
+| Existing operations console, Copy, Save, restore points, UAC, cancel and risky command confirmation | Not run |
+
+## Decisions / limits
+- Retained legacy Ctrl+1 Dashboard, Ctrl+2 last catalog category, Ctrl+3 console despite having only two tabs.
+- CPU core temperature is **unavailable** with current native collection; separate ACPI thermal zones may be readable. Windows counters and hardware/driver interfaces can be absent, even elevated.
+- GPU and physical disk activity are the busiest engine/disk snapshot; CPU/GPU device status is Windows-reported, not confirmation of hardware health. NVIDIA temperature is maximum reported by NVIDIA utility. SSD wear/temperature are only displayed if provided by the storage reliability provider.
+- Network selection prefers active IPv4 default route, then IPv6; both address families are shown. The latency test sends only four probes per destination, on demand, and blocked ICMP is not proof of no internet.
+- Dashboard data is in memory only; language switch re-collects to localize warning text, theme changes reuse fresh readings. No driver downloads, installation or new app dependencies.
+- Preview images are illustrative, rendered from source layout and example data. They are not actual WinForms screenshots.
+
+## References informing implementation
+- Native tree double buffering: https://learn.microsoft.com/en-us/windows/win32/controls/tree-view-control-window-extended-styles
+- Tree extended-style API: https://learn.microsoft.com/en-us/windows/win32/controls/tvm-setextendedstyle
+- Windows GPU engine aggregation: https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/
+- Storage reliability provider: https://learn.microsoft.com/en-us/powershell/module/storage/get-storagereliabilitycounter
+- Physical disk health: https://learn.microsoft.com/en-us/powershell/module/storage/get-physicaldisk
+- Storage property definitions: https://learn.microsoft.com/en-us/windows-hardware/drivers/storage/msft-storagereliabilitycounter
+- Network configuration/routes: https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netipconfiguration and https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netroute
+- Windows connectivity profile: https://learn.microsoft.com/en-us/powershell/module/netconnection/get-netconnectionprofile
+
+## Repository CI migration
+- Repeatable local static verification: `python3 tasks/verify_static.py` (passed; optional `--baseline-zip` also passed against original WIP).
+- `app.manifest` now matches assembly version. The GitHub Actions Windows workflow performs the safe checks and uploads an executable only after success. This is not a release or a substitute for the manual checklist above.

@@ -2,6 +2,20 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.1
+
+### Added / completed
+
+- Dashboard in the navigation tree above START; only Tool catalog and Operations console tabs remain. Existing Ctrl+1/2/3 actions are retained.
+- Read-only hardware health readings, explicit unavailable values, elevation link where appropriate, and actionable Needs attention. ACPI thermal zones are not CPU core temperatures; NVIDIA GPU temperature and storage reliability data depend on available interfaces.
+- Network adapter, link, IPv4/IPv6, gateway, DNS and Windows-reported connectivity; manual latency/packet loss check. No automatic ping on refresh.
+- Driver details and search links first in CPU, Motherboard & BIOS and GPU; Event Viewer first in Event Logs; Device Manager and Devices with errors first in Drivers & Devices. No driver downloads.
+- Compact single-line command list with hover descriptions, risk pills, category icons and buffered navigation drawing, preserving themes and existing tools.
+
+### Verification status
+
+- Source revision prepared for Windows 10/11 .NET Framework. See tasks/todo.md and the verification report. Compiler and actual Windows testing are required before release; preview images are illustrative, not live screenshots.
+
 ## 7.0
 
 ### Added
