@@ -94,7 +94,8 @@ Exact catalog order; warning links resolve; missing values explicitly unavailabl
 - Remaining hardware/OS coverage: physical NVMe and actual Windows 10 client only if available; do not claim passed without evidence.
 Local verification (Windows 11):
 - 37 static checks passed, 187 runnable PowerShell entries parsed; exact CLI list match.
-- Four mocked Workstation Setup/restore combinations, 10 backup/network fixture checks, guide graph selftest (six symptoms), diagnostic and theme tests, real extended collector in EN/PL, 14 allowlisted local commands.
+- Four mocked Workstation Setup/restore combinations, 11 backup/network fixture checks, guide graph selftest (six symptoms), diagnostic and theme tests, real extended collector in EN/PL, 14 allowlisted local commands.
 - Ten live WinForms UI scenarios: two languages, five themes; navigation, essential/all views, risk filter, favorites, guided branching, service report, fresh-scan before/after snapshots, console cancellation and UTF-8 input; actual selected-file backup of a synthetic Unicode path through the app console, explicit COPY and no write before authorization.
-- Local candidate EXE 7.4.0.0, single-file, SHA-256 1E60AF75F5198EA835BF10F7F5E69AF9E3738ABC4E7E2A8AA3817E6AD48D2214. No customer data or test artifacts committed.
+- Local candidate EXE 7.4.0.0, single-file, SHA-256 6944085C463016581B2ED33870DFC9B3BBA204A15F8200F1F1F2DAF3F1C73015. No customer data or test artifacts committed.
 - Previously tested real Polish Windows 11 Workstation step 2/restore, RTX 5080 fractional temperature and elevated SATA SMART readings; those two local fixes included. Physical NVMe and real Windows 10 client still not tested. No live repair or network sweep in this QA.
+- First GitHub Windows Server test exposed redirected-input encoding differences. Added explicit UTF-8 stream decoding and BOM regression; full local verification passed again. Retest CI on both runners.

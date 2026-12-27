@@ -52,6 +52,10 @@ try {
   $r=Run-Script $backupCode @($inputSelection,$dest,'NO')
   if($r.Exit -ne 0 -or $r.Out -notmatch 'Preview: 3 files' -or @(Get-ChildItem -LiteralPath $dest -Force).Count){throw ('Preview/cancel failed: '+$r.Exit+' '+$r.Out+' '+$r.Err)}
   'PASS preview/cancel: 3 eligible files, no destination writes, Unicode paths parsed'
+  $bom=[string][char]0xFEFF
+  $r=Run-Script $backupCode @(($bom+$inputSelection),($bom+$dest),'NO')
+  if($r.Exit -ne 0 -or $r.Out -notmatch 'Preview: 3 files' -or @(Get-ChildItem -LiteralPath $dest -Force).Count){throw ('BOM preview/cancel failed: '+$r.Exit+' '+$r.Out+' '+$r.Err)}
+  'PASS UTF-8 BOM at stream start and before subsequent reply; no destination writes'
   $r=Run-Script $backupCode @($src,(Join-Path $src 'nested'),'COPY')
   if($r.Exit -eq 0 -or $r.Out -notmatch 'Destination is inside a selected source'){throw ('Recursive destination rejection failed: '+$r.Out+' '+$r.Err)}
   'PASS recursive destination rejection'
@@ -130,6 +134,6 @@ if($r.Exit -ne 0 -or $r.Out -notmatch 'subnet 192\.0\.2\.128/26' -or $r.Out -not
 $r=Test-Scan 23 @('SCAN')
 if($r.Exit -ne 0 -or $r.Out -notmatch 'Subnet exceeds 254 hosts' -or $r.Out -notmatch 'MOCK_PROBE_COUNT=0' -or $r.Out -match '198\.51\.100\.1'){throw ('/23 bound test failed: '+$r.Out+' '+$r.Err)}
 'PASS /23 too broad; cache only even when SCAN reply supplied'
-$r=Test-Scan 30 @('SCAN')
+$r=Test-Scan 30 @(([string][char]0xFEFF)+'SCAN')
 if($r.Exit -ne 0 -or $r.Out -notmatch '192\.0\.2\.129 to 192\.0\.2\.130' -or $r.Out -notmatch 'MOCK_PROBE_COUNT=1' -or $r.Out -notmatch 'MOCK_PROBES=192\.0\.2\.129(\r?\n|$)'){throw ('/30 confirmed mock test failed: '+$r.Out+' '+$r.Err)}
 'PASS /30 confirmed sweep calls the mock for peer only, excluding local/network/broadcast'

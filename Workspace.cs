@@ -498,7 +498,7 @@ namespace RepairToolkit
             before = Skin.TextBox(true); before.ReadOnly = false; before.WordWrap = true; before.ScrollBars = ScrollBars.Vertical; before.Text = Audit.Before; layout.Controls.Add(before, 0, 4);
             layout.Controls.Add(Skin.Label(L("After service / retest", "Po naprawie / ponowny test")), 0, 5);
             after = Skin.TextBox(true); after.ReadOnly = false; after.WordWrap = true; after.ScrollBars = ScrollBars.Vertical; after.Text = Audit.After; layout.Controls.Add(after, 0, 6);
-            report = Skin.TextBox(true); report.ReadOnly = true; report.ScrollBars = ScrollBars.Vertical;
+            report = Skin.TextBox(true); report.ReadOnly = true; report.WordWrap = true; report.ScrollBars = ScrollBars.Vertical;
             layout.Controls.Add(report, 0, 7);
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 4, 0, 0) };
             var refresh = Skin.Button(L("Update preview", "Odśwież podgląd"));

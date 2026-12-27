@@ -481,8 +481,10 @@ if ($h) { "Note: while a hypervisor runs, the firmware value can read False even
     <command title="Back up selected files and folders" titlePl="Kopia zapasowa wybranych plików i folderów" risk="caution" shell="PowerShell" admin="false" norp="true" undo="The newly created backup folder contains copies only; review partial results before removing it." undoPl="Nowy folder kopii zawiera tylko kopie plików; przed jego usunięciem sprawdź wynik." keywords="backup file folder copy documents pictures desktop user migration reinstall" keywordsPl="kopia zapasowa pliki folder dokumenty zdjęcia pulpit migracja reinstalacja">
       <description>Enter specific source files/folders and an existing destination in the console. Preview file count, size and free space, then explicitly confirm COPY. Creates a unique backup folder only after confirmation, skips reparse points and does not overwrite existing files. Not a system image or installed-program backup.</description>
       <descriptionPl>Wpisz wybrane pliki/foldery źródłowe i istniejące miejsce docelowe w konsoli. Sprawdź liczbę plików, rozmiar i wolną przestrzeń, a następnie potwierdź COPY. Tworzy oddzielny folder kopii dopiero po potwierdzeniu, pomija punkty ponownej analizy i nie nadpisuje plików. To nie jest obraz systemu ani kopia zainstalowanych programów.</descriptionPl>
-      <code>function Read-LineOrCancel {
-  [Console]::ReadLine()
+      <code>$inputReader = $null
+function Read-LineOrCancel {
+  $line = $inputReader.ReadLine()
+  if ($null -ne $line) { $line.TrimStart([char]0xFEFF) }
 }
 function Confirm-LocalPath([string]$path, [bool]$mustBeFolder) {
   $path = $path.Trim()
@@ -501,7 +503,8 @@ function Confirm-LocalPath([string]$path, [bool]$mustBeFolder) {
   $item
 }
 try {
-  try { [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
+  # Read the redirected byte stream directly: Console.In may have cached an OEM-codepage reader.
+  $inputReader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.UTF8Encoding]::new($false,$true), $true, 4096, $true)
   Tr 'Enter absolute paths to files/folders, separated by | (for example C:\Users\Name\Documents|C:\Users\Name\Pictures). Then use Send reply. Empty input cancels.' 'Wpisz pełne ścieżki do plików lub folderów oddzielone | (np. C:\Users\Nazwa\Documents|C:\Users\Nazwa\Pictures). Następnie użyj Wyślij odpowiedź. Pusty wpis anuluje.'
   $sourceText = Read-LineOrCancel
   if ([string]::IsNullOrWhiteSpace($sourceText)) { Tr 'Cancelled; nothing copied.' 'Anulowano; niczego nie skopiowano.'; return }
@@ -579,6 +582,8 @@ try {
 } catch {
   Tr ('Backup stopped: ' + $_.Exception.Message) ('Przerwano kopię: ' + $_.Exception.Message)
   $global:LASTEXITCODE = 1
+} finally {
+  if ($null -ne $inputReader) { $inputReader.Dispose() }
 }</code>
     </command>
     <command title="Online NTFS scan" risk="safe" shell="PowerShell (admin)" admin="true" titlePl="Skan NTFS w trakcie pracy" quick="cmd" keywords="disk drive hdd ssd storage volume partition smart" keywordsPl="dysk hdd ssd pamięć masowa wolumin partycja smart">
@@ -1095,7 +1100,9 @@ try {
     Tr 'Subnet exceeds 254 hosts. No ping sweep; showing only the neighbor cache for this interface and subnet.' 'Podsieć przekracza 254 hosty. Bez skanowania pingiem; pokazano tylko pamięć sąsiadów tego interfejsu i podsieci.'
   } else {
     Tr ('Ping sweep: ' + (IpText ($base+1)) + ' to ' + (IpText ($last-1)) + '. Only scan an authorized network. Type SCAN and use Send reply to start; anything else shows cache only.') ('Skan pingiem: ' + (IpText ($base+1)) + ' do ' + (IpText ($last-1)) + '. Skanuj tylko sieć, do której masz uprawnienia. Wpisz SCAN i użyj Wyślij odpowiedź; inna odpowiedź pokaże tylko pamięć sąsiadów.')
-    if ([Console]::ReadLine() -ceq 'SCAN') {
+    $scanReader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.UTF8Encoding]::new($false,$true), $true, 4096, $true)
+    try { $scanReply = $scanReader.ReadLine() } finally { $scanReader.Dispose() }
+    if ($null -ne $scanReply -and $scanReply.TrimStart([char]0xFEFF) -ceq 'SCAN') {
       $jobs = @()
       try {
         for ($i=$base+1; $i -lt $last; $i++) {

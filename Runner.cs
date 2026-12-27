@@ -60,7 +60,7 @@ namespace RepairToolkit
         {
             return "$ErrorActionPreference = 'Continue'; $ProgressPreference = 'SilentlyContinue'; $global:LASTEXITCODE = 0; " +
                    "$global:ToolsLang = '" + (Loc.Pl ? "pl" : "en") + "'; " + TrDef + "; " +
-                   "try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }; " +
+                   "try { $toolsUtf8 = New-Object System.Text.UTF8Encoding($false); [Console]::OutputEncoding = $toolsUtf8; [Console]::InputEncoding = $toolsUtf8; if ([Console]::IsInputRedirected) { [Console]::SetIn([IO.StreamReader]::new([Console]::OpenStandardInput(), $toolsUtf8, $true)) } } catch { }; " +
                    "try { & {\r\n" + command + "\r\n} | Out-String -Width 250 -Stream; " +
                    "if ($global:LASTEXITCODE -ne 0) { exit $global:LASTEXITCODE } } " +
                    "catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
