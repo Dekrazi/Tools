@@ -51,3 +51,9 @@ Source structure and bilingual catalog checks: zero failures. 187 runnable Power
 Local verified EXE SHA-256: 6944085C463016581B2ED33870DFC9B3BBA204A15F8200F1F1F2DAF3F1C73015.
 Actual Win11 step 2/restore, NVIDIA and SATA readings tested earlier on this machine; included fixes retained. Real Windows 10 client, physical NVMe and all other hardware/repair scenarios remain separate. No public release authorized.
 - First GitHub Windows Server test exposed redirected-input encoding differences. Added explicit UTF-8 stream decoding and BOM regression; full local verification passed again. Retest CI on both runners.
+
+# Tools 7.4.1 - Favorites menu regression (2026-12-27)
+- Reproduced the exact ObjectDisposedException in .NET Framework WinForms: disposing ContextMenuStrip synchronously inside Closed leads to handle access during ToolStripDropDown.SetVisibleCore/ReparentToDropDownOwnerWindow.
+- Reuse the Favorites menu, replace its items only when closed, and release the menu after the main window message loop ends.
+- Actual regression tests open/close populated and empty menus repeatedly, select an item, and close the parent with the menu open. All 10 live WinForms scenarios (PL/EN and five palettes) and full local Windows QA passed. Actual standalone EXE normal startup and closure exit code 0.
+- No changes to tools, company setup, storage requirements or existing command output. Local verified EXE 7.4.1.0 SHA-256 29EC5A032C8A28445EA52DFE4C31975F502B692F1C7DEE9C7467AD238AEDEE31. CI on the patch branch to follow.

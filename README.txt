@@ -1,4 +1,4 @@
-TOOLS 7.4  -  standalone Windows technician toolbox
+TOOLS 7.4.1  -  standalone Windows technician toolbox
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 

@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("7.4.0.0")]
+[assembly: AssemblyVersion("7.4.1.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -59,7 +59,11 @@ namespace RepairToolkit
                 do
                 {
                     Restart = false;
-                    Application.Run(new MainWindow());
+                    using (var window = new MainWindow())
+                    {
+                        try { Application.Run(window); }
+                        finally { window.ReleaseFavoritesMenu(); }
+                    }
                 } while (Restart);
                 return 0;
             }
@@ -133,7 +137,7 @@ namespace RepairToolkit
         GuidedDiagnosticDialog guideDialog;
         bool initializing = true;
         TreeNode hotNode;
-        ContextMenuStrip menuQuick;
+        ContextMenuStrip menuQuick, menuFavorites;
         readonly HashSet<string> collapsedGroups = new HashSet<string> { "Reference" };   // Knowledge Base starts collapsed
         readonly ToolTip tips = new ToolTip { AutoPopDelay = 30000 };
         float zoom = 1f;
@@ -930,17 +934,36 @@ namespace RepairToolkit
         }
         void ShowFavorites()
         {
-            var menu = new ContextMenuStrip { BackColor = surface, ForeColor = text, ShowImageMargin = false };
+            // Keep the drop-down alive while WinForms finishes SetVisibleCore/Closed.
+            // Disposing a ContextMenuStrip synchronously in its Closed event causes
+            // ObjectDisposedException during the native menu close/reparent sequence.
+            if (menuFavorites == null || menuFavorites.IsDisposed)
+                menuFavorites = new ContextMenuStrip { BackColor = surface, ForeColor = text, ShowImageMargin = false };
+            if (menuFavorites.Visible) return;
+            while (menuFavorites.Items.Count > 0)
+            {
+                ToolStripItem old = menuFavorites.Items[0];
+                menuFavorites.Items.RemoveAt(0);
+                old.Dispose();
+            }
             foreach (Entry e in catalog.SelectMany(c => c.Entries).Where(e => Program.FavoriteKeys.Contains(CatalogKey(e))).OrderBy(e => e.Name))
             {
                 Entry target = e;
                 var item = new ToolStripMenuItem(target.Name) { BackColor = surface, ForeColor = text, ToolTipText = target.Desc };
                 item.Click += (s,ev) => GoToEntry(target);
-                menu.Items.Add(item);
+                menuFavorites.Items.Add(item);
             }
-            if (menu.Items.Count == 0) menu.Items.Add(new ToolStripMenuItem(Loc.T("(none yet)")) { Enabled = false });
-            menu.Closed += (s,e) => menu.Dispose();
-            menu.Show(btnFavorites, new Point(0, btnFavorites.Height));
+            if (menuFavorites.Items.Count == 0)
+                menuFavorites.Items.Add(new ToolStripMenuItem(Loc.T("(none yet)")) { Enabled = false });
+            menuFavorites.Show(btnFavorites, new Point(0, btnFavorites.Height));
+        }
+
+        // Called only after the form's message loop has returned, not from a menu event.
+        public void ReleaseFavoritesMenu()
+        {
+            if (menuFavorites != null && !menuFavorites.IsDisposed)
+                menuFavorites.Dispose();
+            menuFavorites = null;
         }
 
         static readonly HashSet<string> RestartTools = new HashSet<string>(new[] { "Restart into UEFI setup", "Windows Memory Diagnostic", "Advanced startup", "Network reset - last resort",

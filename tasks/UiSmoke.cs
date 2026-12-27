@@ -264,7 +264,26 @@ static class UiSmoke
             int favoritesBefore = favoriteKeys.Count;
             favorite.PerformClick(); Pump();
             Check(favoriteKeys.Count == favoritesBefore + 1, "Favorite was not stored in memory");
+            // Exercise the actual drop-down close lifecycle, not only the Add/Remove button.
+            var favoritesButton = Field<Button>(window, "btnFavorites");
+            ContextMenuStrip favoritesMenu = null;
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                favoritesButton.PerformClick(); Pump();
+                var menu = Field<ContextMenuStrip>(window, "menuFavorites");
+                Check(menu.Visible && menu.Items.Count > 0 && menu.Items[0].Enabled, "Favorites menu did not open");
+                if (favoritesMenu != null) Check(Object.ReferenceEquals(favoritesMenu, menu), "Favorites menu was not reused");
+                favoritesMenu = menu;
+                if (attempt == 1) menu.Items[0].PerformClick();
+                if (menu.Visible) menu.Close();
+                Pump();
+                Check(!menu.IsDisposed && !menu.Visible, "Favorite menu disposed during close");
+            }
             favoriteKeys.Clear();
+            favoritesButton.PerformClick(); Pump();
+            Check(favoritesMenu.Visible && favoritesMenu.Items.Count == 1 && !favoritesMenu.Items[0].Enabled, "Empty favorites menu incorrect");
+            favoritesMenu.Close(); Pump();
+            Check(!favoritesMenu.IsDisposed, "Empty favorites menu disposed during close");
             risk.SelectedIndex = 0; Pump(); mode.PerformClick(); Pump();
             Call(window, "GoToCategory", "drivers"); Pump();
             search.Text = "zzzzzzzzzzz-no-tool"; Pump();
@@ -274,12 +293,17 @@ static class UiSmoke
             search.Clear(); Pump();
             Call(window, "GoToCategory", "changelog"); Pump();
             var reference = Field<RichTextBox>(window, "reference");
-            Check(reference.Visible && reference.Text.Contains("7.4"), "Versioned changelog missing");
+            Check(reference.Visible && reference.Text.Contains("7.4.1"), "Versioned changelog missing");
             Call(window, "GoToCategory", "dashboard"); Pump();
             Check(dashboard.Visible && ws.SelectedTab == Field<WorkspacePage>(window,"catalogTab"), "Dashboard return failed");
             TestDialog(window);
             if (runConsole) TestConsole(window);
+            // Closing the parent while a drop-down is open must also be safe.
+            Call(window, "GoToCategory", "network"); Pump();
+            Field<Button>(window, "btnFavorites").PerformClick(); Pump();
             window.Close(); Pump();
+            window.ReleaseFavoritesMenu();
+            Check(favoritesMenu.IsDisposed, "Menu was not released after the form closed");
         }
         Console.WriteLine("PASS: actual WinForms scenario " + theme.Id + "/" + (polish ? "PL" : "EN"));
     }

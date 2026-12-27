@@ -2,6 +2,12 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.4.1
+
+- **Favorites menu crash:** avoid disposing ContextMenuStrip inside its Closed event; reuse the menu and release it after the main window message loop ends. Added repeated open/select/close and owner-close regression tests.
+
+**PL:** Naprawa awarii zamykania Ulubionych: obiekt menu nie jest zwalniany w trakcie zdarzenia Closed; jest używany ponownie i zwalniany po zakończeniu głównej pętli okna. Testy wielokrotnego otwierania, wyboru i zamykania.
+
 ## 7.4
 
 - **Guided troubleshooting:** six Dashboard symptom shortcuts, branching tests with explicit technician interpretation and output, no unattended repairs.

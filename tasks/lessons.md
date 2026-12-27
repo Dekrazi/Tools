@@ -12,3 +12,5 @@
 
 - **Redirected interactive input:** encode replies as UTF-8 explicitly for both normal and elevated PowerShell input. Use an explicit redirected UTF-8 stream reader with BOM detection rather than relying on a host-cached Console.In reader. Verify Polish and other Unicode names through the actual console and fixture copy, not only an encoded command line.
 - **Fresh scan snapshots:** cached findings are not a new scan. Enable before/after capture only after an explicitly completed scan with a timestamp.
+
+- **WinForms popup lifetime:** never dispose ContextMenuStrip inside its Closed event; native SetVisibleCore may still access its handle. Reuse an owned menu and release after the message loop; test actual menu open, selection, dismissal and parent closure, not merely adding favorites.

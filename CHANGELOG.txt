@@ -1,3 +1,8 @@
+TOOLS 7.4.1 - changelog (vs 7.4)
+================================
+EN: Fix Favorites menu closing crash; reuse menu and release it after the form message loop.
+PL: Naprawiono awarię zamykania menu Ulubione; zwalnianie po zakończeniu pętli okna.
+
 TOOLS 7.4 - changelog (vs 7.3.1)
 ================================
 EN: Six Dashboard symptom shortcuts, guided tests and technician-chosen branches, no automatic repairs.

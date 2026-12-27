@@ -4538,6 +4538,8 @@ Win+.                     Wybór emoji</block>
   </category>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
+      <block kind="heading">7.4.1</block>
+      <block kind="text">Fixed Favorites menu closing crash. The menu remains alive until WinForms finishes closing it and is released after the main window message loop ends. Regression tests open, select and close populated/empty menus repeatedly.</block>
       <block kind="heading">7.4</block>
       <block kind="text">Dashboard offers six symptom shortcuts. Guided troubleshooting runs only an explicitly chosen check, shows its output, and branches according to the technician's observation. No automatic repairs.</block>
       <block kind="text">Simplified catalog: essential/all tools, risk filter, session favorites; overlapping computer, IP and TCP/UDP listings consolidated; selective data backup previews files and space, copies only after confirmation, and never overwrites existing data. Network discovery follows the actual IPv4 prefix; active probes require consent.</block>
@@ -4636,6 +4638,8 @@ Win+.                     Wybór emoji</block>
       <block kind="text">Base — tabbed catalog, console with UAC helper, English and Polish</block>
     </reference>
     <reference lang="pl">
+      <block kind="heading">7.4.1</block>
+      <block kind="text">Naprawiono awarię przy zamykaniu menu Ulubione. Menu pozostaje aktywnym obiektem do zakończenia zamykania przez WinForms i jest zwalniane po wyjściu z pętli okna. Testy wielokrotnie otwierają, wybierają oraz zamykają pełne i puste menu.</block>
       <block kind="heading">7.4</block>
       <block kind="text">Pulpit oferuje sześć skrótów wyboru objawu. Diagnostyka krok po kroku uruchamia tylko wybrany test, pokazuje wynik i dobiera dalszą ścieżkę według obserwacji technika. Brak automatycznych napraw.</block>
       <block kind="text">Uproszczony katalog: podstawowe/pełne narzędzia, filtr ryzyka, ulubione sesji; połączono powtarzające się informacje o komputerze, IP oraz TCP/UDP. Wybiórcza kopia danych pokazuje pliki i miejsce, kopiuje dopiero po potwierdzeniu i nie nadpisuje danych. Wykrywanie sieci korzysta z rzeczywistego prefiksu IPv4; aktywne sondy wymagają zgody.</block>

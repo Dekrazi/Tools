@@ -99,3 +99,9 @@ Local verification (Windows 11):
 - Local candidate EXE 7.4.0.0, single-file, SHA-256 6944085C463016581B2ED33870DFC9B3BBA204A15F8200F1F1F2DAF3F1C73015. No customer data or test artifacts committed.
 - Previously tested real Polish Windows 11 Workstation step 2/restore, RTX 5080 fractional temperature and elevated SATA SMART readings; those two local fixes included. Physical NVMe and real Windows 10 client still not tested. No live repair or network sweep in this QA.
 - First GitHub Windows Server test exposed redirected-input encoding differences. Added explicit UTF-8 stream decoding and BOM regression; full local verification passed again. Retest CI on both runners.
+
+# Tools 7.4.1 - Favorites menu regression (2026-12-27)
+- Reproduced the exact ObjectDisposedException in .NET Framework WinForms: disposing ContextMenuStrip synchronously inside Closed leads to handle access during ToolStripDropDown.SetVisibleCore/ReparentToDropDownOwnerWindow.
+- Reuse the Favorites menu, replace its items only when closed, and release the menu after the main window message loop ends.
+- Actual regression tests open/close populated and empty menus repeatedly, select an item, and close the parent with the menu open. All 10 live WinForms scenarios (PL/EN and five palettes) and full local Windows QA passed. Actual standalone EXE normal startup and closure exit code 0.
+- No changes to tools, company setup, storage requirements or existing command output. Local verified EXE 7.4.1.0 SHA-256 29EC5A032C8A28445EA52DFE4C31975F502B692F1C7DEE9C7467AD238AEDEE31. CI on the patch branch to follow.
