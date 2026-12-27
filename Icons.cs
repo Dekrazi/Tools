@@ -33,6 +33,17 @@ namespace RepairToolkit
             g.DrawPolygon(p, pts);
         }
 
+        // Embedded vector icons rendered to a small transparent bitmap for native WinForms buttons.
+        public static Bitmap ButtonBitmap(string key, Color color)
+        {
+            var bitmap = new Bitmap(18, 18, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(bitmap))
+            {
+                g.Clear(Color.Transparent);
+                Draw(g, key, 1, 1, color);
+            }
+            return bitmap;
+        }
         public static void Draw(Graphics g, string key, int x, int y, Color color)
         {
             var oldMode = g.SmoothingMode;
@@ -131,6 +142,23 @@ namespace RepairToolkit
                             double a = i * Math.PI / 4;
                             Line(g, pen, 8f + (float)Math.Cos(a) * 4.6f, 8f + (float)Math.Sin(a) * 4.6f, 8f + (float)Math.Cos(a) * 6.6f, 8f + (float)Math.Sin(a) * 6.6f);
                         }
+                        break;
+                    case "speed":
+                        g.DrawArc(pen, 1.5f, 3f, 13f, 13f, 180f, 180f);
+                        Line(g, pen, 8f, 9.5f, 11.6f, 5.7f);
+                        g.FillEllipse(fill, 6.8f, 8.3f, 2.4f, 2.4f);
+                        Line(g, pen, 2f, 11.5f, 14f, 11.5f);
+                        break;
+                    case "update":
+                        g.DrawArc(pen, 2f, 2f, 12f, 12f, 20f, 145f);
+                        g.DrawArc(pen, 2f, 2f, 12f, 12f, 200f, 145f);
+                        Lines(g, pen, 1.5f, 6f, 1.9f, 9.4f, 5.1f, 8.9f);
+                        Lines(g, pen, 14.5f, 10f, 14.1f, 6.6f, 10.9f, 7.1f);
+                        break;
+                    case "crash":
+                        Poly(g, pen, 8f, 1.6f, 14.5f, 13.8f, 1.5f, 13.8f);
+                        Line(g, pen, 8f, 5.5f, 8f, 9.5f);
+                        g.FillEllipse(fill, 7.1f, 11f, 1.8f, 1.8f);
                         break;
                     case "search":
                         g.DrawEllipse(pen, 2.2f, 2.2f, 8f, 8f); Line(g, pen, 9.5f, 9.5f, 14f, 14f);

@@ -2,6 +2,14 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.4.2
+
+- **Dashboard:** six distinct theme-colored icons drawn inside the EXE. Graphics driver restart and VRAM are available in Essentials.
+- **Reliability:** fix linked hidden system report and popup lifetime; remove session-only Favorites; warn before a new elevated process loses in-memory session data, cancel Dashboard collector on window closure/rebuild.
+- **QA:** actual menu and language/theme rebuild regression tests, icon rendering/fit, reference-link route and cancellation; note physical Windows 10 and NVMe coverage separately.
+
+**PL:** Sześć ikon skrótów Pulpitu, także restart grafiki i VRAM w katalogu podstawowym. Naprawa linków do raportu i cyklu życia menu; usunięcie nietrwałych Ulubionych, ostrzeżenie o utracie sesji przy restarcie jako administrator i anulowanie odczytów po zamknięciu. Rozszerzone testy interfejsu i przebudowy języka/motywu.
+
 ## 7.4.1
 
 - **Favorites menu crash:** avoid disposing ContextMenuStrip inside its Closed event; reuse the menu and release it after the main window message loop ends. Added repeated open/select/close and owner-close regression tests.

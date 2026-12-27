@@ -14,3 +14,6 @@
 - **Fresh scan snapshots:** cached findings are not a new scan. Enable before/after capture only after an explicitly completed scan with a timestamp.
 
 - **WinForms popup lifetime:** never dispose ContextMenuStrip inside its Closed event; native SetVisibleCore may still access its handle. Reuse an owned menu and release after the message loop; test actual menu open, selection, dismissal and parent closure, not merely adding favorites.
+
+- **Window rebuilds and background reads:** cancel the per-window Dashboard collector on FormClosed; do not start an overlapping old collector on language/theme rebuild. Test with a synthetic slow child process and verify prompt cancellation.
+- **Hidden command links:** route links to the hidden report through explicit execution; ordinary catalog tools remain selected without automatic execution.

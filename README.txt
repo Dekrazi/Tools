@@ -1,4 +1,4 @@
-TOOLS 7.4.1  -  standalone Windows technician toolbox
+TOOLS 7.4.2  -  standalone Windows technician toolbox
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 
@@ -28,7 +28,7 @@ USE
     PL: Uruchom diagnostykę: najpierw problemy, grupowanie zdarzeń, przyczyny braków, kolejne testy i raport.
   * Guided troubleshooting: select a symptom on Dashboard, run one suggested test at a time,
     review output, choose the result, and continue. No automatic repairs. PL: Diagnostyka krok po kroku.
-  * Catalog: essential and all-tool views, risk filter and favorites held only for the current session.
+  * Catalog: essential and all-tool views, risk filter; Recent holds the last commands for this session.
   * Selective backup: choose paths, preview size and destination, then explicitly confirm.
     PL: Wybiórcza kopia danych; brak automatycznego kopiowania.
   * Service session: symptom, before/after notes and action history in memory; copy on request.

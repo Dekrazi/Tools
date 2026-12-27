@@ -14,7 +14,7 @@ The interface is available in **English and Polish** (titles, descriptions, tool
 
 ## Highlights
 
-- **222 commands**, each with a risk level, an admin flag, a description and the exact code that will run. The simplified view shows the essential tools, with all tools, risk filters and session-only favorites available. Read it, copy it, or run it.
+- **222 commands**, each with a risk level, an admin flag, a description and the exact code that will run. The simplified view shows the essential tools, with all tools and risk filters available; the current session Recent list helps repeat commands. Read it, copy it, or run it.
 - **Everything runs in one console** with live output, errors in red, *Stop*, *Send reply* (for Y/N prompts), *Run again* (F5), *Find* (Ctrl+F / F3), *Copy for ticket* and *Save result*.
 - **UAC done safely** - the app starts as a normal user; commands that need administrator rights are run by a small elevated helper over a named pipe that accepts **only the embedded catalog entries** (category + title + one validated parameter). *Restart as administrator* removes the prompts.
 - **Restore point first** switch - asks Windows for a System Restore point before commands that change the system.
@@ -45,7 +45,7 @@ The exe is not code-signed, so Windows SmartScreen or an antivirus may warn abou
 
 ## Development
 
-See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.4 development candidate continues to require device/OS-specific validation; existing 7.1 preview images are historical.
+See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.4.2 source continues to require device/OS-specific validation; existing 7.1 preview images are historical.
 
 ## Build from source
 

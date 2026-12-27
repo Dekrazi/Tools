@@ -85,8 +85,25 @@ static class UiSmoke
         Check(cards.First(c => Field<string>(c,"Title") == Loc.T("NEEDS ATTENTION")) != null, "Needs attention missing");
         var quick = Field<FlowLayoutPanel>(dashboard, "quickChoices");
         Check(quick.Controls.Cast<Button>().Count() == 6 && quick.Controls.Cast<Button>().Select(b => (string)b.Tag).SequenceEqual(GuideCatalog.Plans.Select(p => p.Id)), "Six symptom shortcuts missing");
+        var iconSignatures = new HashSet<string>();
+        foreach (Button b in quick.Controls.Cast<Button>())
+        {
+            var icon = b.Image as Bitmap;
+            Check(icon != null && b.TextImageRelation == TextImageRelation.ImageBeforeText, "Missing symptom icon or image alignment");
+            var signature = new System.Text.StringBuilder();
+            int visiblePixels = 0;
+            for (int y = 0; y < icon.Height; y++)
+                for (int x = 0; x < icon.Width; x++)
+                {
+                    Color pixel = icon.GetPixel(x, y);
+                    if (pixel.A > 0) visiblePixels++;
+                    signature.Append(pixel.ToArgb().ToString("X8"));
+                }
+            Check(visiblePixels > 20 && iconSignatures.Add(signature.ToString()), "Blank or duplicate symptom icon");
+            Check(b.Bottom <= quick.ClientSize.Height && b.Right <= quick.ClientSize.Width, "Symptom shortcut clipped in layout");
+        }
         Paint(dashboard);
-        Preview(dashboard, "Tools_7.4_Dashboard_fixture.png");
+        Preview(dashboard, "Tools_7.4.2_Dashboard_fixture.png");
     }
 
     static void TestDialog(MainWindow owner)
@@ -142,7 +159,7 @@ static class UiSmoke
             Check(session.Current.Id == "device" && session.Decisions.Count == 1, "Adaptive branch");
             Field<Button>(g, "back").PerformClick(); Pump();
             Check(session.Current.Id == "adapter" && !expected.Enabled, "Back resets evidence");
-            Paint(g); Preview(g, "Tools_7.4_Guided_fixture.png"); g.Close(); Pump();
+            Paint(g); Preview(g, "Tools_7.4.2_Guided_fixture.png"); g.Close(); Pump();
         }
     }
     static void TestServiceSession(MainWindow owner)
@@ -155,13 +172,14 @@ static class UiSmoke
         string text = Audit.Report();
         Check(text.Contains("Fixture symptom") && text.Contains("Fixture baseline") && text.Contains("Fixture retest"), "Service session notes missing");
         Check(text.Contains("Synthetic repair check") && !text.Contains("SYNTHETIC_RAW_COMMAND_NOT_IN_SESSION_REPORT"), "Session history missing or includes raw arguments");
+        Check((bool)typeof(MainWindow).GetMethod("HasVolatileSession", Stat).Invoke(null, null), "Session-loss warning would not trigger");
         Check(text.Contains(Loc.Pl ? "Zakończenie polecenia nie potwierdza naprawy" : "Completion is not proof of repair"), "Service report confuses completion and repair");
         using (var dialog = new ServiceSessionDialog())
         {
             dialog.Show(owner); Pump();
             Check(Field<TextBox>(dialog, "report").Text.Contains("Fixture retest"), "Service session dialog preview missing");
             Check(!Field<TextBox>(dialog, "symptom").ReadOnly && !Field<TextBox>(dialog, "before").ReadOnly && !Field<TextBox>(dialog, "after").ReadOnly, "Service notes must be editable");
-            Preview(dialog, "Tools_7.4_Service_fixture.png");
+            Preview(dialog, "Tools_7.4.2_Service_fixture.png");
             Paint(dialog);
             dialog.Close(); Pump();
         }
@@ -258,33 +276,34 @@ static class UiSmoke
             var risk = Field<ComboBox>(window, "riskFilter"); risk.SelectedIndex = 1; Pump();
             Check(list.Items.Count > 0 && list.Items.Cast<ListViewItem>().All(i => ((Entry)i.Tag).Risk == "safe"), "Risk filter failed");
             list.Items[0].Selected = true; Pump();
-            var favorite = Field<Button>(window, "btnFavorite");
-            Check(favorite.Enabled, "Favorite unavailable for selected command");
-            var favoriteKeys = (HashSet<string>)typeof(MainWindow).Assembly.GetType("RepairToolkit.Program").GetField("FavoriteKeys", Stat).GetValue(null);
-            int favoritesBefore = favoriteKeys.Count;
-            favorite.PerformClick(); Pump();
-            Check(favoriteKeys.Count == favoritesBefore + 1, "Favorite was not stored in memory");
-            // Exercise the actual drop-down close lifecycle, not only the Add/Remove button.
-            var favoritesButton = Field<Button>(window, "btnFavorites");
-            ContextMenuStrip favoritesMenu = null;
-            for (int attempt = 0; attempt < 3; attempt++)
+            Check(typeof(MainWindow).GetField("btnFavorites", Inst) == null, "Removed Favorites button still exists");
+            foreach (string[] spec in new[] { new[] { "ShowRecent", "menuRecent" }, new[] { "ShowThemeMenu", "menuTheme" } })
             {
-                favoritesButton.PerformClick(); Pump();
-                var menu = Field<ContextMenuStrip>(window, "menuFavorites");
-                Check(menu.Visible && menu.Items.Count > 0 && menu.Items[0].Enabled, "Favorites menu did not open");
-                if (favoritesMenu != null) Check(Object.ReferenceEquals(favoritesMenu, menu), "Favorites menu was not reused");
-                favoritesMenu = menu;
-                if (attempt == 1) menu.Items[0].PerformClick();
-                if (menu.Visible) menu.Close();
-                Pump();
-                Check(!menu.IsDisposed && !menu.Visible, "Favorite menu disposed during close");
+                ContextMenuStrip priorMenu = null;
+                for (int attempt = 0; attempt < 2; attempt++)
+                {
+                    Call(window, spec[0]); Pump();
+                    var menu = Field<ContextMenuStrip>(window, spec[1]);
+                    Check(menu.Visible && menu.Items.Count > 0, "Dynamic menu did not open: " + spec[0]);
+                    if (priorMenu != null) Check(Object.ReferenceEquals(priorMenu, menu), "Dynamic menu not reused");
+                    priorMenu = menu;
+                    menu.Close(); Pump();
+                    Check(!menu.IsDisposed && !menu.Visible, "Dynamic menu disposed during close");
+                }
             }
-            favoriteKeys.Clear();
-            favoritesButton.PerformClick(); Pump();
-            Check(favoritesMenu.Visible && favoritesMenu.Items.Count == 1 && !favoritesMenu.Items[0].Enabled, "Empty favorites menu incorrect");
-            favoritesMenu.Close(); Pump();
-            Check(!favoritesMenu.IsDisposed, "Empty favorites menu disposed during close");
             risk.SelectedIndex = 0; Pump(); mode.PerformClick(); Pump();
+            // Basic view contains common GPU actions; advanced tools remain available via search or full view.
+            Call(window, "GoToCategory", "gpu"); Pump();
+            Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == "Restart graphics driver"), "GPU restart missing from essentials");
+            const string advancedGpu = "Monitors (manufacturer, model, year)";
+            Check(!list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Advanced command visible in essentials");
+            search.Text = advancedGpu; Pump();
+            Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Search did not find advanced GPU tool");
+            search.Clear(); Pump(); Call(window, "GoToCategory", "gpu"); Pump();
+            mode.PerformClick(); Pump();
+            Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Full view missing advanced GPU tool");
+            mode.PerformClick(); Pump();
+            Check(!list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Essentials did not hide advanced GPU tool");
             Call(window, "GoToCategory", "drivers"); Pump();
             search.Text = "zzzzzzzzzzz-no-tool"; Pump();
             Check(list.Items.Count == 0 && !Field<Button>(window,"run").Enabled, "Search no-results not safe");
@@ -293,21 +312,89 @@ static class UiSmoke
             search.Clear(); Pump();
             Call(window, "GoToCategory", "changelog"); Pump();
             var reference = Field<RichTextBox>(window, "reference");
-            Check(reference.Visible && reference.Text.Contains("7.4.1"), "Versioned changelog missing");
+            Check(reference.Visible && reference.Text.Contains("7.4.2"), "Versioned changelog missing");
             Call(window, "GoToCategory", "dashboard"); Pump();
             Check(dashboard.Visible && ws.SelectedTab == Field<WorkspacePage>(window,"catalogTab"), "Dashboard return failed");
             TestDialog(window);
-            if (runConsole) TestConsole(window);
+            if (runConsole)
+            {
+                TestConsole(window);
+                // Exercise the same link handler used by Dashboard and the Knowledge Base with harmless fixture code.
+                var reportEntry = Field<Entry>(window, "reportEntry");
+                string originalReportCode = reportEntry.Code;
+                try
+                {
+                    reportEntry.Code = "Write-Output 'QA_REFERENCE_REPORT'";
+                    var reportTask = (Task)Call(window, "FollowReferenceEntry", reportEntry);
+                    Until(() => reportTask.IsCompleted, 15000, "Reference report");
+                    reportTask.GetAwaiter().GetResult();
+                    var panel = Field<ExecutionPanel>(window, "execution");
+                    Check(Field<RichTextBox>(panel, "output").Text.Contains("QA_REFERENCE_REPORT"), "Hidden report link did not execute");
+                }
+                finally { reportEntry.Code = originalReportCode; }
+            }
             // Closing the parent while a drop-down is open must also be safe.
             Call(window, "GoToCategory", "network"); Pump();
-            Field<Button>(window, "btnFavorites").PerformClick(); Pump();
+            Call(window, "ShowRecent"); Pump();
+            var activeMenu = Field<ContextMenuStrip>(window, "menuRecent");
+            System.Threading.CancellationToken dashboardToken = System.Threading.CancellationToken.None;
+            if (runConsole)
+            {
+                var slowDash = new Entry { Title = "Synthetic slow dashboard", Shell = "PowerShell", Risk = "safe", Code = "Start-Sleep -Seconds 30; Write-Output 'fixture'" };
+                window.GetType().GetField("dashEntry", Inst).SetValue(window, slowDash);
+                Call(window, "RefreshDashboard"); Pump();
+                var source = Field<System.Threading.CancellationTokenSource>(window, "dashCancellation");
+                Check(source != null && Field<bool>(window, "dashBusy"), "Synthetic dashboard did not start");
+                dashboardToken = source.Token;
+                Thread.Sleep(500); Pump();
+            }
             window.Close(); Pump();
-            window.ReleaseFavoritesMenu();
-            Check(favoritesMenu.IsDisposed, "Menu was not released after the form closed");
+            if (runConsole)
+            {
+                Check(dashboardToken.IsCancellationRequested, "Dashboard collector was not cancelled with parent close");
+                Until(() => !Field<bool>(window, "dashBusy"), 10000, "Cancelled dashboard collector");
+            }
+            window.ReleaseMenus();
+            Check(activeMenu.IsDisposed, "Menu was not released after the form closed");
         }
         Console.WriteLine("PASS: actual WinForms scenario " + theme.Id + "/" + (polish ? "PL" : "EN"));
     }
 
+    static void TestRebuild()
+    {
+        Skin.Apply(Skin.Themes[0]); Loc.Pl = false;
+        SetProgram("SavedDash", Fixture); SetProgram("SavedDashStamp", DateTime.Now);
+        SetProgram("SavedCategory", null); SetProgram("SavedCatalogCategory", null); SetProgram("SavedTab", 0);
+        SetProgram("Restart", false);
+        Audit.Symptom = "Fixture notes survive rebuild";
+        using (var first = new MainWindow())
+        {
+            first.ShowInTaskbar = false; first.Show(); Pump();
+            Call(first, "GoToCategory", "gpu"); Pump();
+            Call(first, "SetLang", true); Pump();
+            first.ReleaseMenus();
+        }
+        Check(Loc.Pl && Audit.Symptom == "Fixture notes survive rebuild", "Language rebuild lost session");
+        using (var second = new MainWindow())
+        {
+            second.ShowInTaskbar = false; second.Show(); Pump();
+            Check(Field<Category>(second, "current").Id == "gpu", "Language rebuild lost category");
+            Call(second, "ShowThemeMenu"); Pump();
+            var themeMenu = Field<ContextMenuStrip>(second, "menuTheme");
+            Check(themeMenu.Visible && themeMenu.Items.Count == Skin.Themes.Length, "Theme menu failed");
+            themeMenu.Items[1].PerformClick(); Pump();
+            second.ReleaseMenus();
+        }
+        Check(Object.ReferenceEquals(Skin.Current, Skin.Themes[1]) && Audit.Symptom == "Fixture notes survive rebuild", "Theme rebuild lost notes or palette");
+        using (var third = new MainWindow())
+        {
+            third.ShowInTaskbar = false; third.Show(); Pump();
+            Check(Field<Category>(third, "current").Id == "gpu", "Theme rebuild lost category");
+            third.Close(); Pump(); third.ReleaseMenus();
+        }
+        Audit.Symptom = ""; SetProgram("Restart", false);
+        Console.WriteLine("PASS: actual language and theme rebuild preserve session/category and close menus safely.");
+    }
     [STAThread]
     static int Main()
     {
@@ -323,6 +410,7 @@ static class UiSmoke
                     Scenario(theme, polish, first);
                     first = false;
                 }
+            TestRebuild();
             Console.WriteLine("PASS: 10 live WinForms UI scenarios and safe console execution/cancel.");
             return 0;
         }

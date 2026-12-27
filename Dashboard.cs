@@ -163,6 +163,15 @@ namespace RepairToolkit
             {
                 GuidePlan plan = p;
                 var button = Skin.Button(plan.Name, false, true);
+                string iconKey = plan.Id == "network" ? "network" : plan.Id == "printer" ? "printers" :
+                    plan.Id == "slow" ? "speed" : plan.Id == "updates" ? "update" :
+                    plan.Id == "crashes" ? "crash" : "disk";
+                Bitmap icon = Icons.ButtonBitmap(iconKey, Skin.Accent);
+                button.Image = icon;
+                button.ImageAlign = ContentAlignment.MiddleCenter;
+                button.TextImageRelation = TextImageRelation.ImageBeforeText;
+                button.TextAlign = ContentAlignment.MiddleCenter;
+                button.Disposed += (s,e) => icon.Dispose();
                 button.Margin = new Padding(0, 0, 6, 6);
                 button.Tag = plan.Id;
                 button.Click += (s,e) => Raise("@guide:" + plan.Id);

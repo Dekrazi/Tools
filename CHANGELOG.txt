@@ -1,3 +1,8 @@
+TOOLS 7.4.2 - changelog (vs 7.4.1)
+================================
+EN: Dashboard icons, graphics restart in Essentials, report/menu fixes, removed Favorites, cancellation and session warning.
+PL: Ikony Pulpitu, restart grafiki w podstawowych, poprawki raportu/menu, usunięcie Ulubionych, anulowanie i ostrzeżenie o sesji.
+
 TOOLS 7.4.1 - changelog (vs 7.4)
 ================================
 EN: Fix Favorites menu closing crash; reuse menu and release it after the form message loop.

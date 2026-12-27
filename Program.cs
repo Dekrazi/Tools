@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("7.4.1.0")]
+[assembly: AssemblyVersion("7.4.2.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -30,7 +30,6 @@ namespace RepairToolkit
         public static readonly Dictionary<string, GuideSession> GuidedSessions = new Dictionary<string, GuideSession>();
         public static bool ShowFullCatalog;
         public static int CatalogRiskFilter;
-        public static readonly HashSet<string> FavoriteKeys = new HashSet<string>();
 
         [STAThread]
         static int Main(string[] args)
@@ -62,7 +61,7 @@ namespace RepairToolkit
                     using (var window = new MainWindow())
                     {
                         try { Application.Run(window); }
-                        finally { window.ReleaseFavoritesMenu(); }
+                        finally { window.ReleaseMenus(); }
                     }
                 } while (Restart);
                 return 0;
@@ -134,10 +133,11 @@ namespace RepairToolkit
         string lastDashOutput;
         DateTime dashStamp = DateTime.MinValue;
         bool dashBusy, diagnosticOpen;
+        System.Threading.CancellationTokenSource dashCancellation;
         GuidedDiagnosticDialog guideDialog;
         bool initializing = true;
         TreeNode hotNode;
-        ContextMenuStrip menuQuick, menuFavorites;
+        ContextMenuStrip menuQuick, menuRecent, menuTheme;
         readonly HashSet<string> collapsedGroups = new HashSet<string> { "Reference" };   // Knowledge Base starts collapsed
         readonly ToolTip tips = new ToolTip { AutoPopDelay = 30000 };
         float zoom = 1f;
@@ -147,7 +147,7 @@ namespace RepairToolkit
         class LinkSpan { public int Start, Length; public Entry Target; }
         readonly bool isAdmin = CommandRunner.IsAdmin();
         Entry reportEntry;
-        Button btnRp, btnRecent, btnTheme, btnCatalogMode, btnFavorite, btnFavorites;
+        Button btnRp, btnRecent, btnTheme, btnCatalogMode;
         ComboBox riskFilter;
         bool restorePointFirst;
         Entry lastEntry;
@@ -259,6 +259,7 @@ namespace RepairToolkit
                 initializing = false;
                 if (current == dashboardCategory && workspace.SelectedTab == catalogTab) StartDashboard();
             };
+            FormClosed += (s, e) => { if (dashCancellation != null) dashCancellation.Cancel(); };
             FormClosing += (s, e) =>
             {
                 if (execution.Busy && e.CloseReason == CloseReason.UserClosing)
@@ -308,11 +309,20 @@ namespace RepairToolkit
             if (dashEntry == null || dashBusy || diagnosticOpen) return;
             dashBusy = true;
             dashboard.SetLoading();
+            var cancellation = new System.Threading.CancellationTokenSource();
+            dashCancellation = cancellation;
             string output = null;
-            try { output = await Task.Run(() => CommandRunner.RunHidden(dashEntry, 90000)); }
+            bool cancelled = false;
+            try { output = await Task.Run(() => CommandRunner.RunHidden(dashEntry, 90000, cancellation.Token, false)); }
             catch (Exception) { output = null; }
-            dashBusy = false;
-            if (IsDisposed || dashboard.IsDisposed) return;
+            finally
+            {
+                cancelled = cancellation.IsCancellationRequested;
+                if (ReferenceEquals(dashCancellation, cancellation)) dashCancellation = null;
+                cancellation.Dispose();
+                dashBusy = false;
+            }
+            if (cancelled || IsDisposed || dashboard.IsDisposed) return;
             lastDashOutput = output;
             dashStamp = DateTime.Now;
             dashboard.SetData(output == null ? null : DashData.Parse(output), dashStamp);
@@ -340,10 +350,17 @@ namespace RepairToolkit
             }
             Entry target;
             if (!entryByTitle.TryGetValue(title, out target)) return;
+            await FollowReferenceEntry(target);
+        }
+
+        // Both Dashboard and Knowledge Base links can target the hidden system report.
+        // Ordinary catalog links select the command; hidden report links must execute it.
+        async Task FollowReferenceEntry(Entry target)
+        {
+            if (target == null) return;
             if (target == reportEntry) { await ExecuteEntry(target); return; }
             GoToEntry(target);
         }
-
         void OpenGuided(string id)
         {
             GuidePlan plan = GuideCatalog.Find(id);
@@ -685,7 +702,7 @@ namespace RepairToolkit
             "Hardware inventory (what this PC has)", "Self-test: long command (changes nothing)", "Save a support bundle to a folder",
             "Reliability Monitor", "CPU and chipset: drivers info and search links", "Motherboard: info and driver search links",
             "BIOS version info", "Boot mode (UEFI or Legacy) and Secure Boot", "RAM modules and configured speed",
-            "GPU and driver details", "Battery wear", "Battery health report", "Open Event Viewer",
+            "GPU and driver details", "Restart graphics driver", "Dedicated VRAM (correct for cards over 4 GB)", "Battery wear", "Battery health report", "Open Event Viewer",
             "Last crash summary (stop code and minidumps)", "Disk Management", "SMART counters (temperature, wear, power-on hours, errors)",
             "Back up selected files and folders", "Restart Windows Explorer", "Restart audio services", "Open Windows Update",
             "DISM \u2014 repair component store", "SFC \u2014 repair system files", "Domain secure channel check", "Time sync status",
@@ -695,11 +712,10 @@ namespace RepairToolkit
             "Flush DNS cache", "Restart a network adapter", "Ping a host", "Test a TCP port on a host", "Latency and packet loss test (gateway and internet)"
         }.Concat(GuideCatalog.Plans.SelectMany(p => p.Steps.Select(s => s.Command))));
 
-        static string CatalogKey(Entry e) { return e.Category.Id + "\n" + e.Title; }
         static bool Essential(Entry e)
         {
             return e.Category.Id == "workstation" || e.Category.Entries.FirstOrDefault() == e ||
-                   EssentialTitles.Contains(e.Title) || Program.FavoriteKeys.Contains(CatalogKey(e));
+                   EssentialTitles.Contains(e.Title);
         }
         bool MatchesRisk(Entry e)
         {
@@ -793,7 +809,6 @@ namespace RepairToolkit
                 list.Items.Clear();
                 selected = null;
                 run.Enabled = copy.Enabled = false;
-                if (btnFavorite != null) btnFavorite.Enabled = false;
                 open.Visible = false;
                 list.Visible = false;
                 toolbar.Visible = false;
@@ -829,13 +844,7 @@ namespace RepairToolkit
             riskFilter.Items.AddRange(new object[] { GuideCatalog.L("All risk levels", "Wszystkie poziomy ryzyka"), Loc.T("Low"), Loc.T("Info"), Loc.T("Caution"), Loc.T("High") });
             riskFilter.SelectedIndex = Math.Max(0, Math.Min(4, Program.CatalogRiskFilter));
             riskFilter.SelectedIndexChanged += (s,e) => { Program.CatalogRiskFilter = riskFilter.SelectedIndex; BuildNav(Query); };
-            btnFavorites = Skin.Button(GuideCatalog.L("Favorites", "Ulubione") + "  \u25BE");
-            btnFavorites.Click += (s,e) => ShowFavorites();
-            tips.SetToolTip(btnFavorites, GuideCatalog.L("Favorites are kept in memory only, until Tools is closed.", "Ulubione są przechowywane tylko w pamięci, do zamknięcia Tools."));
-            btnFavorite = Skin.Button(GuideCatalog.L("Add favorite", "Dodaj do ulubionych"));
-            btnFavorite.Enabled = false;
-            btnFavorite.Click += (s,e) => ToggleFavorite();
-            filters.Controls.AddRange(new Control[] { btnCatalogMode, riskFilter, btnFavorites, btnFavorite });
+            filters.Controls.AddRange(new Control[] { btnCatalogMode, riskFilter });
             center.Controls.Add(filters, 0, 2);
 
             // slim toolbar: Run / Copy command / Open page + one line about the selected entry (full text is in the row tooltip)
@@ -896,7 +905,6 @@ namespace RepairToolkit
             var menu = new ContextMenuStrip { BackColor = surface, ForeColor = text, ShowImageMargin = false };
             menu.Items.Add(Loc.T("\u25B6 Run"), null, async (s, e) => { if (selected != null) await ExecuteEntry(selected); });
             menu.Items.Add(Loc.T("Copy command"), null, (s, e) => Copy());
-            menu.Items.Add(GuideCatalog.L("Toggle session favorite", "Przełącz ulubione w sesji"), null, (s,e) => ToggleFavorite());
             list.ContextMenuStrip = menu;
             content.Controls.Add(list);
 
@@ -904,11 +912,11 @@ namespace RepairToolkit
             Skin.DarkScroll(reference);
             reference.LinkClicked += (s, e) => LaunchUrl(e.LinkText);
             reference.MouseMove += (s, e) => { reference.Cursor = LinkAt(e.Location) != null ? Cursors.Hand : Cursors.IBeam; };
-            reference.MouseClick += (s, e) =>
+            reference.MouseClick += async (s, e) =>
             {
                 if (e.Button != MouseButtons.Left || reference.SelectionLength > 0) return;
                 var l = LinkAt(e.Location);
-                if (l != null) GoToEntry(l.Target);
+                if (l != null) await FollowReferenceEntry(l.Target);
             };
             content.Controls.Add(reference);
         }
@@ -918,52 +926,38 @@ namespace RepairToolkit
             btnCatalogMode.Text = Program.ShowFullCatalog ? GuideCatalog.L("Catalog: all", "Katalog: pełny") : GuideCatalog.L("Catalog: essentials", "Katalog: podstawowy");
             btnCatalogMode.FlatAppearance.BorderColor = Program.ShowFullCatalog ? Skin.Accent : Skin.Line;
         }
-        void UpdateFavoriteButton()
+        ContextMenuStrip PreparePopup(ref ContextMenuStrip popup, bool imageMargin)
         {
-            if (btnFavorite == null) return;
-            btnFavorite.Enabled = selected != null;
-            bool exists = selected != null && Program.FavoriteKeys.Contains(CatalogKey(selected));
-            btnFavorite.Text = exists ? GuideCatalog.L("Remove favorite", "Usuń z ulubionych") : GuideCatalog.L("Add favorite", "Dodaj do ulubionych");
-        }
-        void ToggleFavorite()
-        {
-            if (selected == null) return;
-            string key = CatalogKey(selected);
-            if (!Program.FavoriteKeys.Remove(key)) Program.FavoriteKeys.Add(key);
-            UpdateFavoriteButton();
-        }
-        void ShowFavorites()
-        {
-            // Keep the drop-down alive while WinForms finishes SetVisibleCore/Closed.
-            // Disposing a ContextMenuStrip synchronously in its Closed event causes
-            // ObjectDisposedException during the native menu close/reparent sequence.
-            if (menuFavorites == null || menuFavorites.IsDisposed)
-                menuFavorites = new ContextMenuStrip { BackColor = surface, ForeColor = text, ShowImageMargin = false };
-            if (menuFavorites.Visible) return;
-            while (menuFavorites.Items.Count > 0)
-            {
-                ToolStripItem old = menuFavorites.Items[0];
-                menuFavorites.Items.RemoveAt(0);
-                old.Dispose();
-            }
-            foreach (Entry e in catalog.SelectMany(c => c.Entries).Where(e => Program.FavoriteKeys.Contains(CatalogKey(e))).OrderBy(e => e.Name))
-            {
-                Entry target = e;
-                var item = new ToolStripMenuItem(target.Name) { BackColor = surface, ForeColor = text, ToolTipText = target.Desc };
-                item.Click += (s,ev) => GoToEntry(target);
-                menuFavorites.Items.Add(item);
-            }
-            if (menuFavorites.Items.Count == 0)
-                menuFavorites.Items.Add(new ToolStripMenuItem(Loc.T("(none yet)")) { Enabled = false });
-            menuFavorites.Show(btnFavorites, new Point(0, btnFavorites.Height));
+            if (popup == null || popup.IsDisposed)
+                popup = new ContextMenuStrip { BackColor = surface, ForeColor = text, ShowImageMargin = imageMargin };
+            if (popup.Visible) return null;
+            ClearPopupItems(popup);
+            return popup;
         }
 
-        // Called only after the form's message loop has returned, not from a menu event.
-        public void ReleaseFavoritesMenu()
+        static void ClearPopupItems(ContextMenuStrip popup)
         {
-            if (menuFavorites != null && !menuFavorites.IsDisposed)
-                menuFavorites.Dispose();
-            menuFavorites = null;
+            while (popup.Items.Count > 0)
+            {
+                ToolStripItem old = popup.Items[0];
+                popup.Items.RemoveAt(0);
+                Image icon = old.Image;
+                old.Image = null;
+                old.Dispose();
+                if (icon != null) icon.Dispose();
+            }
+        }
+
+        // Release only after the form's message loop has returned, not from any menu event.
+        public void ReleaseMenus()
+        {
+            foreach (ContextMenuStrip popup in new[] { menuRecent, menuTheme, menuQuick })
+            {
+                if (popup == null || popup.IsDisposed) continue;
+                ClearPopupItems(popup);
+                popup.Dispose();
+            }
+            menuRecent = menuTheme = menuQuick = null;
         }
 
         static readonly HashSet<string> RestartTools = new HashSet<string>(new[] { "Restart into UEFI setup", "Windows Memory Diagnostic", "Advanced startup", "Network reset - last resort",
@@ -1003,7 +997,6 @@ namespace RepairToolkit
                 dashboard.Visible = true;
                 dashboard.BringToFront();
                 selected = null;
-                UpdateFavoriteButton();
                 if (!initializing && (DateTime.Now - dashStamp).TotalSeconds > 120) StartDashboard();
                 status.Text = Loc.T("Dashboard");
                 return;
@@ -1017,7 +1010,6 @@ namespace RepairToolkit
             list.BeginUpdate();
             list.Items.Clear();
             selected = null;
-            UpdateFavoriteButton();
             copy.Enabled = false;
             run.Enabled = false;
             open.Visible = false;
@@ -1178,7 +1170,6 @@ namespace RepairToolkit
         void ShowEntry(Entry e)
         {
             selected = e;
-            UpdateFavoriteButton();
             string undo = (e.Risk == "caution" || e.Risk == "danger") ? e.UndoText : "";
             var pills = new List<InfoStrip.Pill>();
             pills.Add(new InfoStrip.Pill { Text = RiskLabel(e.Risk), Color = RiskColor(e.Risk) });
@@ -1273,7 +1264,8 @@ namespace RepairToolkit
 
         void ShowRecent()
         {
-            var m = new ContextMenuStrip { BackColor = surface, ForeColor = text, ShowImageMargin = false };
+            ContextMenuStrip m = PreparePopup(ref menuRecent, false);
+            if (m == null) return;
             var all = catalog.SelectMany(c => c.Entries).ToList();
             if (reportEntry != null) all.Add(reportEntry);
             int count = 0;
@@ -1370,6 +1362,13 @@ namespace RepairToolkit
             }
         }
 
+        static bool HasVolatileSession()
+        {
+            return Program.RecentKeys.Count > 0 ||
+                !string.IsNullOrWhiteSpace(Audit.Symptom) || !string.IsNullOrWhiteSpace(Audit.Before) ||
+                !string.IsNullOrWhiteSpace(Audit.After) ||
+                Program.GuidedSessions.Values.Any(g => g.Decisions.Count > 0 || g.Result != null);
+        }
         void RestartAsAdmin()
         {
             if (execution.Busy)
@@ -1377,6 +1376,11 @@ namespace RepairToolkit
                 MessageBox.Show(this, Loc.T("An operation is still running. Stop it or wait for it to finish before closing."), Loc.T("Busy"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+            if (HasVolatileSession() && MessageBox.Show(this,
+                GuideCatalog.L("Restarting as administrator opens a new empty session. Copy your service report or observations first. Continue?",
+                    "Ponowne uruchomienie jako administrator otworzy nową, pustą sesję. Najpierw skopiuj raport lub obserwacje. Kontynuować?"),
+                GuideCatalog.L("Session data", "Dane sesji"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                return;
             try
             {
                 Process.Start(new ProcessStartInfo(Application.ExecutablePath) { UseShellExecute = true, Verb = "runas" });
@@ -1438,7 +1442,8 @@ namespace RepairToolkit
 
         void ShowThemeMenu()
         {
-            var m = new ContextMenuStrip { BackColor = surface, ForeColor = text, ShowImageMargin = true };
+            ContextMenuStrip m = PreparePopup(ref menuTheme, true);
+            if (m == null) return;
             foreach (Theme t in Skin.Themes)
             {
                 Theme th = t;
