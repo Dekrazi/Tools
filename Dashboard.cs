@@ -119,7 +119,8 @@ namespace RepairToolkit
         static readonly Font fText = new Font("Segoe UI", 9.5f);
         static readonly Font fMuted = new Font("Segoe UI", 9);
 
-        Panel head, scroller;
+        Panel head, scroller, quickPanel;
+        FlowLayoutPanel quickChoices;
         ThinScroll thin;
         Label title, subtitle, stamp;
         Button refresh, diagnostic;
@@ -152,10 +153,47 @@ namespace RepairToolkit
             canvas.MouseWheel += (s, e) => thin.Value = thin.Value - e.Delta / 2;
             scroller.Controls.Add(canvas);
             scroller.Controls.Add(thin);
+            // The symptom picker is independent of the collector and works even when
+            // hardware readings are absent. It does not run any test by itself.
+            quickPanel = new Panel { Dock = DockStyle.Top, Height = 68, BackColor = Skin.Bg, Padding = new Padding(18, 0, 12, 4) };
+            var quickTitle = new Label { Text = GuideCatalog.L("TROUBLESHOOT BY SYMPTOM", "DIAGNOSTYKA WEDŁUG OBJAWU"), Dock = DockStyle.Top,
+                Height = 25, Font = fCard, ForeColor = Skin.Muted, TextAlign = ContentAlignment.MiddleLeft };
+            quickChoices = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Skin.Bg, WrapContents = true, Margin = Padding.Empty };
+            foreach (GuidePlan p in GuideCatalog.Plans)
+            {
+                GuidePlan plan = p;
+                var button = Skin.Button(plan.Name, false, true);
+                button.Margin = new Padding(0, 0, 6, 6);
+                button.Tag = plan.Id;
+                button.Click += (s,e) => Raise("@guide:" + plan.Id);
+                quickChoices.Controls.Add(button);
+            }
+            quickPanel.Controls.Add(quickChoices);
+            quickPanel.Controls.Add(quickTitle);
+            quickPanel.SizeChanged += (s,e) => PlaceQuickChoices();
             Controls.Add(scroller);
+            Controls.Add(quickPanel);
             Controls.Add(head);
+            PlaceQuickChoices();
             PlaceHeader();
             loading = true;
+        }
+
+        void PlaceQuickChoices()
+        {
+            if (quickPanel == null || quickChoices == null) return;
+            int width = Math.Max(1, quickPanel.ClientSize.Width - quickPanel.Padding.Horizontal);
+            int rows = 1, used = 0, rowHeight = 38;
+            foreach (Control c in quickChoices.Controls)
+            {
+                Size preferred = c.GetPreferredSize(Size.Empty);
+                int w = preferred.Width + c.Margin.Horizontal;
+                if (used > 0 && used + w > width) { rows++; used = 0; }
+                used += w;
+                rowHeight = Math.Max(rowHeight, preferred.Height + c.Margin.Vertical);
+            }
+            int height = 25 + rows * rowHeight + quickPanel.Padding.Vertical;
+            if (quickPanel.Height != height) quickPanel.Height = height;
         }
 
         void PlaceHeader()

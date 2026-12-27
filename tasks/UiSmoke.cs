@@ -57,6 +57,18 @@ static class UiSmoke
         }
     }
 
+    // Optional verified fixture previews; this harness is not part of the portable app.
+    static readonly HashSet<string> Previewed = new HashSet<string>();
+    static void Preview(Control c, string filename)
+    {
+        string directory = Environment.GetEnvironmentVariable("TOOLS_QA_PREVIEW_DIR");
+        if (string.IsNullOrEmpty(directory) || !System.IO.Directory.Exists(directory) || !Previewed.Add(filename)) return;
+        using (var bmp = new Bitmap(c.Width, c.Height))
+        {
+            c.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+            bmp.Save(System.IO.Path.Combine(directory, filename), System.Drawing.Imaging.ImageFormat.Png);
+        }
+    }
     static void TestDashboard(DashboardView dashboard)
     {
         var canvas = Field<Control>(dashboard, "canvas");
@@ -71,7 +83,10 @@ static class UiSmoke
         Check(nets.Any(l => Field<string>(l, "Right") == "192.0.2.10"), "IPv4 reading missing");
         Check(nets.Any(l => Field<string>(l, "Cmd") == "Latency and packet loss test (gateway and internet)"), "Manual latency link missing");
         Check(cards.First(c => Field<string>(c,"Title") == Loc.T("NEEDS ATTENTION")) != null, "Needs attention missing");
+        var quick = Field<FlowLayoutPanel>(dashboard, "quickChoices");
+        Check(quick.Controls.Cast<Button>().Count() == 6 && quick.Controls.Cast<Button>().Select(b => (string)b.Tag).SequenceEqual(GuideCatalog.Plans.Select(p => p.Id)), "Six symptom shortcuts missing");
         Paint(dashboard);
+        Preview(dashboard, "Tools_7.4_Dashboard_fixture.png");
     }
 
     static void TestDialog(MainWindow owner)
@@ -96,10 +111,62 @@ static class UiSmoke
             Check(list.Items.Count > 0 && list.Items.Cast<ListViewItem>().All(i => ((DiagnosticFinding)i.Tag).State == FindingState.Information), "Context filter incorrect");
             filter.SelectedIndex = 4; Pump();
             Check(list.Items.Count == DiagnosticEngine.Evaluate(DashData.Parse(Fixture), true).Count, "All results filter incomplete");
+            Check(!Field<Button>(dialog, "useBefore").Enabled && !Field<Button>(dialog, "useAfter").Enabled, "Cached scan must not be captured as a new snapshot");
+            // Simulate the timestamp assigned only by a completed fresh scan, then exercise the actual capture buttons.
+            dialog.GetType().GetField("scanStamp", Inst).SetValue(dialog, (DateTime?)DateTime.Now);
+            Call(dialog, "SetResults", DashData.Parse(Fixture)); Pump();
+            Field<Button>(dialog, "useBefore").PerformClick(); Pump();
+            Field<Button>(dialog, "useAfter").PerformClick(); Pump();
+            Check(Audit.Before.Length > 0 && Audit.After.Length > 0, "In-memory diagnostic snapshots missing");
+            Audit.Before = Audit.After = "";
             dialog.Close(); Pump();
         }
     }
 
+    static void TestGuided(MainWindow owner)
+    {
+        var all = Catalog.Load().SelectMany(c => c.Entries).ToList();
+        var session = new GuideSession(GuideCatalog.Find("network"));
+        using (var g = new GuidedDiagnosticDialog(session, t => all.FirstOrDefault(e => e.Title == t),
+            t => Task.FromResult(new GuideRunResult(@"{\rtf1\ansi QA_GUIDE}", "Synthetic test status", true)), null))
+        {
+            g.Show(owner); Pump();
+            var run = Field<Button>(g, "run");
+            var expected = Field<Button>(g, "expected");
+            var problem = Field<Button>(g, "problem");
+            var unknown = Field<Button>(g, "unknown");
+            Check(!expected.Enabled && !problem.Enabled && unknown.Enabled, "Must classify only after execution");
+            run.PerformClick(); Pump();
+            Check(expected.Enabled && problem.Enabled && Field<RichTextBox>(g, "output").Text.Contains("QA_GUIDE"), "Guide output");
+            problem.PerformClick(); Pump();
+            Check(session.Current.Id == "device" && session.Decisions.Count == 1, "Adaptive branch");
+            Field<Button>(g, "back").PerformClick(); Pump();
+            Check(session.Current.Id == "adapter" && !expected.Enabled, "Back resets evidence");
+            Paint(g); Preview(g, "Tools_7.4_Guided_fixture.png"); g.Close(); Pump();
+        }
+    }
+    static void TestServiceSession(MainWindow owner)
+    {
+        Audit.Add("START", "Synthetic repair check", "SYNTHETIC_RAW_COMMAND_NOT_IN_SESSION_REPORT");
+        Audit.Add("OK", "Synthetic repair check");
+        Audit.Symptom = "Fixture symptom";
+        Audit.Before = "Fixture baseline";
+        Audit.After = "Fixture retest";
+        string text = Audit.Report();
+        Check(text.Contains("Fixture symptom") && text.Contains("Fixture baseline") && text.Contains("Fixture retest"), "Service session notes missing");
+        Check(text.Contains("Synthetic repair check") && !text.Contains("SYNTHETIC_RAW_COMMAND_NOT_IN_SESSION_REPORT"), "Session history missing or includes raw arguments");
+        Check(text.Contains(Loc.Pl ? "Zakończenie polecenia nie potwierdza naprawy" : "Completion is not proof of repair"), "Service report confuses completion and repair");
+        using (var dialog = new ServiceSessionDialog())
+        {
+            dialog.Show(owner); Pump();
+            Check(Field<TextBox>(dialog, "report").Text.Contains("Fixture retest"), "Service session dialog preview missing");
+            Check(!Field<TextBox>(dialog, "symptom").ReadOnly && !Field<TextBox>(dialog, "before").ReadOnly && !Field<TextBox>(dialog, "after").ReadOnly, "Service notes must be editable");
+            Preview(dialog, "Tools_7.4_Service_fixture.png");
+            Paint(dialog);
+            dialog.Close(); Pump();
+        }
+        Audit.Symptom = Audit.Before = Audit.After = "";
+    }
     static void TestConsole(MainWindow window)
     {
         var panel = Field<ExecutionPanel>(window, "execution");
@@ -109,19 +176,55 @@ static class UiSmoke
         var e = new Entry { Title = "Safe UI QA command", TitlePl = "Bezpieczny test UI", Risk = "safe", Shell = "PowerShell", Code = "Write-Output ('QA_'+'TOKEN')" };
         Task task = panel.Start(e, e.Code, null, false, null);
         Until(() => task.IsCompleted, 15000, "Console command"); task.GetAwaiter().GetResult();
-        Check(!panel.Busy && output.Text.Contains("QA_TOKEN"), "Console did not receive output");
+        Check(!panel.Busy && panel.LastRunCompleted && output.Text.Contains("QA_TOKEN"), "Console did not receive output");
         Check(panel.Find("QA_TOKEN"), "Console find failed");
         var snap = panel.Snapshot();
         panel.Restore(snap);
         Check(output.Text.Contains("QA_TOKEN"), "Console snapshot lost output");
         Paint(panel);
 
+        e.Code = "$value = Read-Host 'QA input'; Write-Output ('ROUNDTRIP_' + $value)";
+        Task unicode = panel.Start(e, e.Code, null, false, null);
+        var send = Field<Button>(panel, "send");
+        var input = Field<TextBox>(panel, "input");
+        Until(() => panel.Busy && send.Enabled, 10000, "Unicode stdin ready");
+        string path = "Zażółć gęślą jaźń – 工具";
+        input.Text = path; send.PerformClick();
+        Until(() => unicode.IsCompleted, 15000, "Unicode stdin");
+        unicode.GetAwaiter().GetResult();
+        Check(panel.LastRunCompleted && output.Text.Contains("ROUNDTRIP_" + path), "Unicode stdin round trip failed");
+        string tempBase = System.IO.Path.GetFullPath(System.IO.Path.GetTempPath());
+        string fixture = System.IO.Path.Combine(tempBase, "ToolsUiBackup_" + Guid.NewGuid().ToString("N"));
+        Check(System.IO.Path.GetFullPath(fixture).StartsWith(tempBase, StringComparison.OrdinalIgnoreCase), "Unsafe test fixture location");
+        System.IO.Directory.CreateDirectory(fixture);
+        try
+        {
+            string src = System.IO.Path.Combine(fixture, "źródło");
+            string dest = System.IO.Path.Combine(fixture, "cel");
+            System.IO.Directory.CreateDirectory(src); System.IO.Directory.CreateDirectory(dest);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(src, "próba_工具.txt"), "QA_FIXTURE");
+            var backup = Catalog.Load().SelectMany(c => c.Entries).First(x => x.Title == "Back up selected files and folders");
+            Task copying = panel.Start(backup, backup.Code, null, false, null);
+            Until(() => panel.Busy && send.Enabled && output.Text.Contains("Enter absolute paths"), 15000, "Backup source prompt");
+            input.Text = src; send.PerformClick();
+            Until(() => output.Text.Contains("Enter an existing destination"), 15000, "Backup destination prompt");
+            input.Text = dest; send.PerformClick();
+            Until(() => output.Text.Contains("No files have been created"), 15000, "Backup preview");
+            Check(System.IO.Directory.GetFileSystemEntries(dest).Length == 0, "Backup wrote before confirmation");
+            input.Text = "COPY"; send.PerformClick();
+            Until(() => copying.IsCompleted, 15000, "Backup copy");
+            copying.GetAwaiter().GetResult();
+            var files = System.IO.Directory.GetFiles(dest, "*.txt", System.IO.SearchOption.AllDirectories);
+            Check(panel.LastRunCompleted && files.Length == 1 && System.IO.File.ReadAllText(files[0]) == "QA_FIXTURE" &&
+                System.IO.Path.GetFileName(files[0]) == "próba_工具.txt", "Embedded backup fixture failed");
+        }
+        finally { if (System.IO.Directory.Exists(fixture)) System.IO.Directory.Delete(fixture, true); }
         e.Code = "Write-Output ('READY_'+'STOP'); Start-Sleep -Seconds 30";
         Task cancelled = panel.Start(e, e.Code, null, false, null);
         Until(() => panel.Busy && stop.Enabled, 10000, "Console stop button");
         stop.PerformClick();
         Until(() => cancelled.IsCompleted, 15000, "Console cancel"); cancelled.GetAwaiter().GetResult();
-        Check(!panel.Busy && output.Text.Contains(Loc.T("[stopped]")), "Cancel state missing");
+        Check(!panel.Busy && !panel.LastRunCompleted && output.Text.Contains(Loc.T("[stopped]")), "Cancel state missing");
     }
 
     static void Scenario(Theme theme, bool polish, bool runConsole)
@@ -140,11 +243,30 @@ static class UiSmoke
             Check(nav.Nodes.Count > 1 && ((Category)nav.Nodes[0].Tag).Id == "dashboard", "Dashboard navigation root missing");
             Check(ws.TabPages.Count == 2 && dashboard.Visible, "Incorrect workspace");
             TestDashboard(dashboard);
+            TestServiceSession(window);
+            TestGuided(window);
 
             Call(window, "GoToCategory", "drivers"); Pump();
             Check(list.Visible && list.Items.Count > 1 && ((Entry)list.Items[0].Tag).Title == "Device Manager", "Driver catalog navigation failed");
             Check(list.Items[0].Text == ((Entry)list.Items[0].Tag).Name, "Wrong localization");
             Paint(list);
+            Call(window, "GoToCategory", "network"); Pump();
+            int basic = list.Items.Count;
+            var mode = Field<Button>(window, "btnCatalogMode");
+            mode.PerformClick(); Pump();
+            Check(list.Items.Count > basic, "Full catalog did not reveal advanced tools");
+            var risk = Field<ComboBox>(window, "riskFilter"); risk.SelectedIndex = 1; Pump();
+            Check(list.Items.Count > 0 && list.Items.Cast<ListViewItem>().All(i => ((Entry)i.Tag).Risk == "safe"), "Risk filter failed");
+            list.Items[0].Selected = true; Pump();
+            var favorite = Field<Button>(window, "btnFavorite");
+            Check(favorite.Enabled, "Favorite unavailable for selected command");
+            var favoriteKeys = (HashSet<string>)typeof(MainWindow).Assembly.GetType("RepairToolkit.Program").GetField("FavoriteKeys", Stat).GetValue(null);
+            int favoritesBefore = favoriteKeys.Count;
+            favorite.PerformClick(); Pump();
+            Check(favoriteKeys.Count == favoritesBefore + 1, "Favorite was not stored in memory");
+            favoriteKeys.Clear();
+            risk.SelectedIndex = 0; Pump(); mode.PerformClick(); Pump();
+            Call(window, "GoToCategory", "drivers"); Pump();
             search.Text = "zzzzzzzzzzz-no-tool"; Pump();
             Check(list.Items.Count == 0 && !Field<Button>(window,"run").Enabled, "Search no-results not safe");
             search.Text = "Device Manager"; Pump();
@@ -152,7 +274,7 @@ static class UiSmoke
             search.Clear(); Pump();
             Call(window, "GoToCategory", "changelog"); Pump();
             var reference = Field<RichTextBox>(window, "reference");
-            Check(reference.Visible && reference.Text.Contains("7.3.1"), "Versioned changelog missing");
+            Check(reference.Visible && reference.Text.Contains("7.4"), "Versioned changelog missing");
             Call(window, "GoToCategory", "dashboard"); Pump();
             Check(dashboard.Visible && ws.SelectedTab == Field<WorkspacePage>(window,"catalogTab"), "Dashboard return failed");
             TestDialog(window);

@@ -60,7 +60,7 @@ namespace RepairToolkit
         {
             return "$ErrorActionPreference = 'Continue'; $ProgressPreference = 'SilentlyContinue'; $global:LASTEXITCODE = 0; " +
                    "$global:ToolsLang = '" + (Loc.Pl ? "pl" : "en") + "'; " + TrDef + "; " +
-                   "try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }; " +
+                   "try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }; " +
                    "try { & {\r\n" + command + "\r\n} | Out-String -Width 250 -Stream; " +
                    "if ($global:LASTEXITCODE -ne 0) { exit $global:LASTEXITCODE } } " +
                    "catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }";
@@ -142,6 +142,15 @@ namespace RepairToolkit
         {
             if (e.Code == null || !Regex.IsMatch(e.Code, @"(?<![\w'""-])Tr\s+['""(]")) return e.Code;
             return "$global:ToolsLang = '" + (Loc.Pl ? "pl" : "en") + "'\r\n" + TrDef + "\r\n" + e.Code;
+        }
+        // PowerShell stdin uses UTF-8 too. Avoid the Windows OEM-codepage StreamWriter
+        // so paths containing Polish or other Unicode characters survive Send reply.
+        public static void WriteInput(Process process, string value)
+        {
+            byte[] data = Encoding.UTF8.GetBytes((value ?? "") + "\r\n");
+            var input = process.StandardInput.BaseStream;
+            input.Write(data, 0, data.Length);
+            input.Flush();
         }
         public static string Pack(string value) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(value)); }
         public static string Unpack(string value) { return Encoding.UTF8.GetString(Convert.FromBase64String(value)); }
@@ -302,8 +311,7 @@ namespace RepairToolkit
                                 {
                                     if (line.StartsWith("I"))
                                     {
-                                        process.StandardInput.WriteLine(Unpack(line.Substring(1)));
-                                        process.StandardInput.Flush();
+                                        WriteInput(process, Unpack(line.Substring(1)));
                                     }
                                     else if (line.StartsWith("X"))
                                     {
@@ -383,7 +391,7 @@ namespace RepairToolkit
         {
             if (!Ready || disposed) throw new InvalidOperationException(Loc.T("The command does not accept input yet."));
             if (writer != null) { lock (sync) writer.WriteLine("I" + CommandRunner.Pack(value)); }
-            else { process.StandardInput.WriteLine(value); process.StandardInput.Flush(); }
+            else { CommandRunner.WriteInput(process, value); }
         }
 
         public void Stop()

@@ -2,6 +2,15 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.4
+
+- **Guided troubleshooting:** six Dashboard symptom shortcuts, branching tests with explicit technician interpretation and output, no unattended repairs.
+- **Catalog and backup:** consolidate four overlapping entries (222 visible commands); essential/all views, risk filter and session-only favorites; selected files/folders, size and free-space preview, explicit COPY confirmation, no overwrite and reparse-point skipping. Network discovery uses actual IPv4 prefix, bounded probes only with explicit SCAN confirmation.
+- **Service session:** explicit diagnostic before/after snapshots, notes and operation history in memory; copy the report only on request. No new persistent files or settings. Preserve the fixed company Workstation Setup.
+- **Reliability:** fractional NVIDIA GPU temperature, redundant protected DWORD restore writes, and UTF-8 stdin for Unicode paths. Readable disabled buttons in dark themes. Extended safe backup, network mock, guided-path and actual Windows UI test coverage.
+
+**PL:** Sześć skrótów objawów na Pulpicie, diagnostyka krok po kroku według obserwacji technika, bez automatycznych napraw. Uproszczony katalog (222 widoczne polecenia), widok podstawowy i pełny, filtr ryzyka, ulubione tylko w sesji, wybiórcza kopia danych z podglądem i potwierdzeniem COPY, bez nadpisywania. Skan sieci według rzeczywistego prefiksu i tylko po potwierdzeniu SCAN. Zlecenie serwisowe, notatki przed/po i historia w pamięci; kopiowanie raportu na żądanie. Firmowy standard konfiguracji stanowiska bez zmian. Poprawki temperatur NVIDIA, przywracania wartości rejestru i odpowiedzi konsoli UTF-8; czytelne nieaktywne przyciski i rozszerzone bezpieczne testy.
+
 ## 7.3.1
 
 - **Workstation Setup step 2 safety:** reject unknown/wrong account or OS; stop before changing settings if the first backup cannot be validated and saved. Keep original backup intact, validate restore input and report failed writes/removals/verification rather than reporting success. Restart Explorer only for the current session.

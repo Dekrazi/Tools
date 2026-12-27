@@ -15,6 +15,25 @@ namespace RepairToolkit
     // ======================================================================================
     //  Shared look: dark terminal-green palette
     // ======================================================================================
+    // WinForms' native disabled Flat button text can be nearly black on a dark theme.
+    // Keep disabled controls recognizable without giving them the active accent color.
+    public sealed class ThemedButton : Button
+    {
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Enabled || FlatStyle != FlatStyle.Flat) { base.OnPaint(e); return; }
+            e.Graphics.Clear(BackColor);
+            if (FlatAppearance.BorderSize > 0 && Width > 1 && Height > 1)
+                using (var pen = new Pen(FlatAppearance.BorderColor))
+                    e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+            var rect = new Rectangle(Padding.Left, Padding.Top,
+                Math.Max(0, Width - Padding.Horizontal), Math.Max(0, Height - Padding.Vertical));
+            TextRenderer.DrawText(e.Graphics, Text, Font, rect,
+                Skin.ReadableText(Skin.Muted, BackColor, Skin.Text),
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        }
+        protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Invalidate(); }
+    }
     public class BufferedListView : ListView
     {
         const int WmPaint = 0x000F, LvmGetHeader = 0x101F;
@@ -187,7 +206,7 @@ namespace RepairToolkit
         // primary = filled accent (the main action); accentText = subtle border with an accent label; otherwise a quiet secondary button.
         public static Button Button(string text, bool primary = false, bool accentText = false)
         {
-            var b = new Button
+            var b = new ThemedButton
             {
                 Text = text,
                 AutoSize = true,
@@ -398,13 +417,106 @@ namespace RepairToolkit
         }
     }
 
-    // ======================================================================================
-    //  Nothing is written to disk (the tool is meant to be carried between PCs and leave no trace).
-    //  Kept as a no-op so the call sites stay simple.
-    // ======================================================================================
+    // Bounded, process-only technician session. Never store raw command arguments or outputs.
+    // Closing Tools discards all notes; copying a report is explicit and writes no files.
     public static class Audit
     {
-        public static void Add(string level, string title, string details = "") { }
+        sealed class Record { public DateTime At; public string Level, Title; }
+        static readonly List<Record> records = new List<Record>();
+        static readonly object gate = new object();
+        static readonly DateTime started = DateTime.Now;
+        public static string Symptom = "", Before = "", After = "";
+        public static void Add(string level, string title, string details = "")
+        {
+            lock (gate)
+            {
+                records.Add(new Record { At = DateTime.Now, Level = level ?? "", Title = title ?? "" });
+                if (records.Count > 500) records.RemoveAt(0);
+            }
+        }
+        static string L(string en, string pl) { return Loc.Pl ? pl : en; }
+        static string Label(string level)
+        {
+            switch (level)
+            {
+                case "START": return L("Started", "Rozpoczęto");
+                case "OK": return L("Command completed", "Polecenie zakończone");
+                case "ERROR": return L("Reported error", "Zgłoszony błąd");
+                case "CANCELLED": return L("Cancelled", "Anulowano");
+                case "EXPORT": return L("Explicit export", "Eksport na żądanie");
+                default: return L("Information", "Informacja");
+            }
+        }
+        public static string Report()
+        {
+            var b = new StringBuilder();
+            b.AppendLine(L("Tools • service session", "Tools • zlecenie serwisowe"));
+            b.AppendLine(L("Session started: ", "Początek sesji: ") + started.ToString("yyyy-MM-dd HH:mm:ss"));
+            b.AppendLine(L("Reported symptom: ", "Zgłoszony objaw: ") + (string.IsNullOrWhiteSpace(Symptom) ? L("(not entered)", "(nie wpisano)") : Symptom));
+            b.AppendLine(L("Before service: ", "Przed naprawą: ") + Before);
+            b.AppendLine(L("After service / retest: ", "Po naprawie / ponowny test: ") + After);
+            b.AppendLine();
+            b.AppendLine(L("Actions in this session (last 500):", "Działania w sesji (ostatnie 500):"));
+            var names = Catalog.Load().SelectMany(c => c.Entries).ToDictionary(e => e.Title, e => e.Name, StringComparer.OrdinalIgnoreCase);
+            lock (gate)
+                foreach (var r in records)
+                {
+                    string name; if (!names.TryGetValue(r.Title, out name)) name = r.Title;
+                    b.AppendLine(r.At.ToString("HH:mm:ss") + " • " + Label(r.Level) + " • " + name);
+                }
+            b.AppendLine();
+            b.AppendLine(L("Completion is not proof of repair; verify the original symptom. Notes and history are held only in memory.", "Zakończenie polecenia nie potwierdza naprawy; sprawdź pierwotny objaw. Notatki i historia pozostają wyłącznie w pamięci."));
+            return b.ToString();
+        }
+    }
+
+    public sealed class ServiceSessionDialog : Form
+    {
+        readonly TextBox symptom, before, after, report;
+        static string L(string en, string pl) { return Loc.Pl ? pl : en; }
+        public ServiceSessionDialog()
+        {
+            Text = L("Service session", "Zlecenie serwisowe");
+            BackColor = Skin.Bg; ForeColor = Skin.Text;
+            StartPosition = FormStartPosition.CenterParent;
+            Size = new Size(800, 720); MinimumSize = new Size(590, 530);
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 9, Padding = new Padding(17), BackColor = Skin.Bg };
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 31));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 65));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 65));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+            Controls.Add(layout);
+            layout.Controls.Add(Skin.Label(L("Session only • nothing is saved automatically", "Tylko bieżąca sesja • brak automatycznego zapisu"), 11, true), 0, 0);
+            layout.Controls.Add(Skin.Label(L("Reported symptom", "Zgłoszony objaw")), 0, 1);
+            symptom = Skin.TextBox(true); symptom.ReadOnly = false; symptom.WordWrap = true; symptom.ScrollBars = ScrollBars.Vertical; symptom.Text = Audit.Symptom; layout.Controls.Add(symptom, 0, 2);
+            layout.Controls.Add(Skin.Label(L("Before service / baseline", "Przed naprawą / stan początkowy")), 0, 3);
+            before = Skin.TextBox(true); before.ReadOnly = false; before.WordWrap = true; before.ScrollBars = ScrollBars.Vertical; before.Text = Audit.Before; layout.Controls.Add(before, 0, 4);
+            layout.Controls.Add(Skin.Label(L("After service / retest", "Po naprawie / ponowny test")), 0, 5);
+            after = Skin.TextBox(true); after.ReadOnly = false; after.WordWrap = true; after.ScrollBars = ScrollBars.Vertical; after.Text = Audit.After; layout.Controls.Add(after, 0, 6);
+            report = Skin.TextBox(true); report.ReadOnly = true; report.ScrollBars = ScrollBars.Vertical;
+            layout.Controls.Add(report, 0, 7);
+            var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 4, 0, 0) };
+            var refresh = Skin.Button(L("Update preview", "Odśwież podgląd"));
+            var copy = Skin.Button(L("Copy session report", "Kopiuj raport sesji"), true);
+            var close = Skin.Button(L("Close", "Zamknij"));
+            buttons.Controls.Add(refresh); buttons.Controls.Add(copy); buttons.Controls.Add(close);
+            layout.Controls.Add(buttons, 0, 8);
+            refresh.Click += (s,e) => UpdateReport();
+            copy.Click += (s,e) => { UpdateReport(); Skin.SetClipboard(this, report.Text); };
+            close.Click += (s,e) => Close();
+            FormClosing += (s,e) => UpdateReport();
+            UpdateReport();
+        }
+        void UpdateReport()
+        {
+            Audit.Symptom = symptom.Text; Audit.Before = before.Text; Audit.After = after.Text;
+            report.Text = Audit.Report();
+        }
     }
 
     // ======================================================================================
@@ -525,6 +637,7 @@ namespace RepairToolkit
         DateTime runStarted;
         System.Windows.Forms.Timer clock;
         public bool Busy { get; private set; }
+        public bool LastRunCompleted { get; private set; }
         public event Action BusyChanged;
         public event Action RunAgainRequested;
 
@@ -579,7 +692,7 @@ namespace RepairToolkit
             layout.Controls.Add(output, 0, 2);
 
             var bar = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 8, 0, 0), WrapContents = false };
-            var bar2 = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0), WrapContents = false };
+            var bar2 = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0), WrapContents = true };
             input = Skin.TextBox();
             input.Dock = DockStyle.None;
             input.Width = 260;
@@ -603,6 +716,10 @@ namespace RepairToolkit
             bar2.Controls.Add(copyTicket);
             bar2.Controls.Add(save);
             bar2.Controls.Add(clear);
+            var service = Skin.Button(Loc.Pl ? "Zlecenie serwisowe" : "Service session");
+            service.Click += (s, e) => { using (var dialog = new ServiceSessionDialog()) dialog.ShowDialog(this); };
+            bar2.Controls.Add(service);
+            bar2.Resize += (s, e) => { int total = bar2.Controls.Cast<Control>().Sum(c => c.Width + c.Margin.Horizontal); float h = total > bar2.ClientSize.Width ? 73 : 40; if (layout.RowStyles[4].Height != h) layout.RowStyles[4].Height = h; };
             layout.Controls.Add(bar, 0, 3);
             layout.Controls.Add(bar2, 0, 4);
             var hint = Skin.Label(Loc.T("Replies go to the running command. Choose new commands in the catalog."), 9);
@@ -770,6 +887,7 @@ namespace RepairToolkit
             if (Busy) throw new InvalidOperationException(Loc.T("Wait for the current operation to finish."));
             sawOutput = false;
             stateBase = null;
+            LastRunCompleted = false;
             Busy = true;
             Changed();
             title.Text = e.Name;
@@ -807,6 +925,7 @@ namespace RepairToolkit
                 }
                 else
                 {
+                    LastRunCompleted = true;
                     clock.Stop();
                     state.Text = Loc.F("Finished \u2022 exit code: {0}", exit);
                     state.ForeColor = exit == 0 ? Skin.Ok : Skin.Red;

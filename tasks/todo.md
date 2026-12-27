@@ -78,3 +78,23 @@ Exact catalog order; warning links resolve; missing values explicitly unavailabl
 - [ ] Verify patched source/EXE/version naming, bilingual changelog, clean branch and new verified artifacts.
 - [ ] Update Hub only for acceptance criteria actually completed. No master merge/tag/release.
 - Physical Win10/11 hardware, actual UAC prompts and workstation operation on a disposable client VM remain separate manual gates.
+
+# Tools 7.4 - approved development build (2026-12-27)
+- Baseline: codex-7.3.1 at 24c3d15 plus verified on-device fixes for NVIDIA fractional temperatures and redundant protected registry restore writes.
+- User-approved: remove overlapping catalog tools, selective file backup, Dashboard symptom shortcuts, adaptive interactive diagnostics and clearer results, session-only service record, complete EN/PL text, simplify catalog.
+- Keep fixed company Workstation Setup settings and restore; no profile redesign. Single self-contained exe; no application settings, logs, notes, or automatic reports on disk. Explicit technician-initiated backups, reports and Windows command effects remain documented exceptions. No credential masking change requested; never publish customer records.
+- Implementations: Catalog.xml (de-duplicate, backup), Dashboard/Program/GuidedDiagnostics/Loc (guided UI, interactive tests), Workspace.cs (service session in memory), metadata and bilingual documentation, tests and build wiring.
+- [x] Verify all new catalog/navigation references, translations and command metadata.
+- [x] Restore and retain previously verified local fixes.
+- [x] Test guided paths (all symptoms, choices, cancellation, PL/EN and five palettes), service session, selective backup preview/copy with synthetic data.
+- [x] Run safe local Windows QA; distinguish real client/physical checks from mock/CI.
+- [ ] Verify GitHub CI.
+- [x] Update embedded changelog + CHANGELOG.md/txt, readme, version/manifest, verified standalone executable.
+- [ ] Push development branch; verify remote commit, CI and exact artifact; update Development Hub only with supported outcomes. No master merge or published release/tag.
+- Remaining hardware/OS coverage: physical NVMe and actual Windows 10 client only if available; do not claim passed without evidence.
+Local verification (Windows 11):
+- 37 static checks passed, 187 runnable PowerShell entries parsed; exact CLI list match.
+- Four mocked Workstation Setup/restore combinations, 10 backup/network fixture checks, guide graph selftest (six symptoms), diagnostic and theme tests, real extended collector in EN/PL, 14 allowlisted local commands.
+- Ten live WinForms UI scenarios: two languages, five themes; navigation, essential/all views, risk filter, favorites, guided branching, service report, fresh-scan before/after snapshots, console cancellation and UTF-8 input; actual selected-file backup of a synthetic Unicode path through the app console, explicit COPY and no write before authorization.
+- Local candidate EXE 7.4.0.0, single-file, SHA-256 1E60AF75F5198EA835BF10F7F5E69AF9E3738ABC4E7E2A8AA3817E6AD48D2214. No customer data or test artifacts committed.
+- Previously tested real Polish Windows 11 Workstation step 2/restore, RTX 5080 fractional temperature and elevated SATA SMART readings; those two local fixes included. Physical NVMe and real Windows 10 client still not tested. No live repair or network sweep in this QA.

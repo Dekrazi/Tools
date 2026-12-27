@@ -232,11 +232,6 @@ Tr "Special characters arrived intact: $sample" "Znaki specjalne dotarły bez zm
       <descriptionPl>Wersja systemu, typ systemu, domena/grupa robocza i podstawowa konfiguracja.</descriptionPl>
       <code>systeminfo</code>
     </command>
-    <command title="OS and computer details" risk="info" shell="PowerShell" admin="false" titlePl="System i dane komputera" quick="ps" keywords="system information windows version build what hardware specs what pc parts list" keywordsPl="informacje o systemie wersja windows kompilacja jaki sprzęt specyfikacja jaki komputer lista części">
-      <description>Modern WMIC replacement using built-in CIM.</description>
-      <descriptionPl>Nowoczesny zamiennik WMIC oparty na wbudowanym CIM.</descriptionPl>
-      <code>Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber,OSArchitecture,LastBootUpTime | Format-List</code>
-    </command>
     <command title="Save a support bundle to a folder" titlePl="Zapisz pakiet diagnostyczny do folderu" risk="safe" shell="PowerShell" admin="false" param="FOLDER_PATH" paramLabel="Folder to create the support bundle in:" paramLabelPl="Folder, w którym ma powstać pakiet diagnostyczny:" paramDefault="%DESKTOP%" keywords="system information windows version build" keywordsPl="informacje o systemie wersja windows kompilacja">
       <description>Collects the system report, systeminfo, ipconfig, recent errors, installed updates, dxdiag and msinfo32 into a new folder (default: Desktop). Takes about a minute. Writes files only when you run it.</description>
       <descriptionPl>Zbiera raport systemu, systeminfo, ipconfig, ostatnie błędy, zainstalowane aktualizacje, dxdiag i msinfo32 do nowego folderu (domyślnie Pulpit). Trwa około minuty. Pliki powstają tylko po uruchomieniu.</descriptionPl>
@@ -483,31 +478,108 @@ if ($h) { "Note: while a hypervisor runs, the firmware value can read False even
       <descriptionPl>Pokazuje litery dysków, system plików, rozmiar całkowity i wolne miejsce.</descriptionPl>
       <code>Get-Volume | Select-Object DriveLetter,FileSystemLabel,FileSystem,HealthStatus,@{Name="SizeGB";Expression={[math]::Round($_.Size/1GB,1)}},@{Name="FreeGB";Expression={[math]::Round($_.SizeRemaining/1GB,1)}} | Format-Table -AutoSize</code>
     </command>
-    <command title="Back up Users, Program Files and Program Files (x86)" titlePl="Kopia zapasowa: Użytkownicy, Program Files i Pliki programów (x86)" risk="caution" shell="PowerShell (admin)" admin="true" norp="true" param="FOLDER_PATH" paramLabel="Destination folder or drive (for example D:\Backup):" paramLabelPl="Folder lub dysk docelowy (na przykład D:\Backup):" paramDefault="" undo="It only copies files; delete the backup folder to undo." undoPl="Tylko kopiuje pliki; usuń folder kopii, aby cofnąć." keywords="disk drive hdd ssd storage volume partition smart backup copy before reinstall users programs" keywordsPl="dysk hdd ssd pamięć masowa wolumin partycja smart kopia zapasowa przed reinstalacją użytkownicy programy">
-      <description>Copies C:\Users (all profiles), Program Files and Program Files (x86) into a dated folder on the drive or path you choose (use before a reinstall). Needs a lot of free space and can take a long time; run as administrator so that every profile can be read. Profile registry hives are skipped; junctions are not followed; locked files are retried once.</description>
-      <descriptionPl>Kopiuje C:\Users (wszystkie profile), Program Files i Pliki programów (x86) do folderu z datą na wskazanym dysku lub ścieżce (użyj przed reinstalacją). Wymaga dużo wolnego miejsca i może długo trwać; uruchom jako administrator, aby odczytać każdy profil. Pliki rejestru profili są pomijane, punkty połączeń nie są śledzone, zajęte pliki są ponawiane raz.</descriptionPl>
-      <code>$dest = "FOLDER_PATH"
-$sources = @(@('Users', (Join-Path $env:SystemDrive 'Users')), @('Program Files', $env:ProgramFiles))
-if (${env:ProgramFiles(x86)}) { $sources += , @('Program Files (x86)', ${env:ProgramFiles(x86)}) }
-$destFull = [System.IO.Path]::GetFullPath($dest).TrimEnd('\') + '\'
-foreach ($s in $sources) {
-  if ($destFull.StartsWith($s[1].TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
-    Tr ("The destination is inside " + $s[1] + " - choose a folder on another drive or outside the folders being copied.") ("Miejsce docelowe znajduje się w " + $s[1] + " - wybierz folder na innym dysku lub poza kopiowanymi folderami.")
-    $global:LASTEXITCODE = 1
-    return
+    <command title="Back up selected files and folders" titlePl="Kopia zapasowa wybranych plików i folderów" risk="caution" shell="PowerShell" admin="false" norp="true" undo="The newly created backup folder contains copies only; review partial results before removing it." undoPl="Nowy folder kopii zawiera tylko kopie plików; przed jego usunięciem sprawdź wynik." keywords="backup file folder copy documents pictures desktop user migration reinstall" keywordsPl="kopia zapasowa pliki folder dokumenty zdjęcia pulpit migracja reinstalacja">
+      <description>Enter specific source files/folders and an existing destination in the console. Preview file count, size and free space, then explicitly confirm COPY. Creates a unique backup folder only after confirmation, skips reparse points and does not overwrite existing files. Not a system image or installed-program backup.</description>
+      <descriptionPl>Wpisz wybrane pliki/foldery źródłowe i istniejące miejsce docelowe w konsoli. Sprawdź liczbę plików, rozmiar i wolną przestrzeń, a następnie potwierdź COPY. Tworzy oddzielny folder kopii dopiero po potwierdzeniu, pomija punkty ponownej analizy i nie nadpisuje plików. To nie jest obraz systemu ani kopia zainstalowanych programów.</descriptionPl>
+      <code>function Read-LineOrCancel {
+  [Console]::ReadLine()
+}
+function Confirm-LocalPath([string]$path, [bool]$mustBeFolder) {
+  $path = $path.Trim()
+  if ($path -notmatch '^[A-Za-z]:[\\/]') { throw (Tr 'Use an absolute local drive path (for example C:\Users\Name\Documents).' 'Użyj pełnej ścieżki na lokalnym dysku (np. C:\Users\Nazwa\Documents).') }
+  $full = [IO.Path]::GetFullPath($path)
+  $localDrive = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($full))
+  if (-not $localDrive.IsReady -or $localDrive.DriveType -eq [IO.DriveType]::Network) { throw (Tr 'Use a ready local drive.' 'Użyj gotowego dysku lokalnego.') }
+  $item = Get-Item -LiteralPath $full -Force -ErrorAction Stop
+  if ($item.PSProvider.Name -ne 'FileSystem' -or ($mustBeFolder -and -not $item.PSIsContainer)) { throw (Tr 'A local folder is required.' 'Wymagany jest folder lokalny.') }
+  $check = $item.FullName
+  while ($check) {
+    if (([IO.File]::GetAttributes($check) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw (Tr ('Reparse point not followed: ' + $check) ('Punkt ponownej analizy jest pomijany: ' + $check)) }
+    $parent = [IO.Directory]::GetParent($check)
+    $check = if ($parent) { $parent.FullName } else { $null }
   }
+  $item
 }
-$root = Join-Path $dest ('SystemBackup_' + $env:COMPUTERNAME + '_' + (Get-Date -Format 'yyyyMMdd'))
-New-Item -ItemType Directory -Path $root -Force | Out-Null
-$failed = $false
-foreach ($s in $sources) {
-  Tr ("Copying " + $s[0] + " ... (this can take a long time)") ("Kopiowanie: " + $s[0] + " ... (to może długo potrwać)")
-  robocopy $s[1] (Join-Path $root $s[0]) /E /R:1 /W:1 /XJ /MT:8 /NP /NFL /NDL /NJH /XF NTUSER.DAT* UsrClass.dat* | Out-Null
-  if ($LASTEXITCODE -ge 8) { $failed = $true; Tr "  FAILED (robocopy exit code $LASTEXITCODE; some files may be locked or unreadable)" "  BŁĄD (kod robocopy $LASTEXITCODE; część plików może być zablokowana lub nieczytelna)" } else { Tr '  OK' '  OK' }
-}
-if ($failed) { $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = 0 }
-Tr "Backup folder: $root" "Folder kopii: $root"
-Tr 'Registry hive files of the profiles (NTUSER.DAT, UsrClass.dat) are skipped: they are locked while a user is signed in and are not useful as plain copies.' 'Pliki rejestru profili (NTUSER.DAT, UsrClass.dat) są pomijane: są zablokowane, gdy użytkownik jest zalogowany, i nie nadają się jako zwykłe kopie.'</code>
+try {
+  try { [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
+  Tr 'Enter absolute paths to files/folders, separated by | (for example C:\Users\Name\Documents|C:\Users\Name\Pictures). Then use Send reply. Empty input cancels.' 'Wpisz pełne ścieżki do plików lub folderów oddzielone | (np. C:\Users\Nazwa\Documents|C:\Users\Nazwa\Pictures). Następnie użyj Wyślij odpowiedź. Pusty wpis anuluje.'
+  $sourceText = Read-LineOrCancel
+  if ([string]::IsNullOrWhiteSpace($sourceText)) { Tr 'Cancelled; nothing copied.' 'Anulowano; niczego nie skopiowano.'; return }
+  Tr 'Enter an existing destination folder or drive on a local disk, then use Send reply.' 'Wpisz istniejący folder lub dysk docelowy na lokalnym dysku, a następnie użyj Wyślij odpowiedź.'
+  $destText = Read-LineOrCancel
+  if ([string]::IsNullOrWhiteSpace($destText)) { Tr 'Cancelled; nothing copied.' 'Anulowano; niczego nie skopiowano.'; return }
+  $dest = Confirm-LocalPath $destText $true
+  $destFull = $dest.FullName.TrimEnd('\') + '\'
+  $drive = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($dest.FullName))
+  if (-not $drive.IsReady -or $drive.DriveType -eq [IO.DriveType]::Network) { throw (Tr 'Destination must be a ready local drive.' 'Miejsce docelowe musi być gotowym dyskiem lokalnym.') }
+  $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+  $sources = New-Object 'System.Collections.Generic.List[object]'
+  [long]$bytes = 0; [int]$count = 0; [int]$directories = 0; [int]$skipped = 0
+  foreach ($value in $sourceText.Split('|')) {
+    if ([string]::IsNullOrWhiteSpace($value)) { throw (Tr 'Remove empty source paths.' 'Usuń puste ścieżki źródłowe.') }
+    $source = Confirm-LocalPath $value $false
+    if ($source.FullName.TrimEnd('\') -eq ([IO.Path]::GetPathRoot($source.FullName)).TrimEnd('\')) { throw (Tr 'Select specific files or folders, not an entire drive.' 'Wybierz konkretne pliki lub foldery, nie cały dysk.') }
+    if ($source.PSIsContainer -and $destFull.StartsWith(($source.FullName.TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase)) { throw (Tr 'Destination is inside a selected source; choose a different location.' 'Miejsce docelowe znajduje się wewnątrz wybranego źródła; wybierz inną lokalizację.') }
+    if (-not $seen.Add($source.FullName)) { continue }
+    foreach ($previous in $sources) {
+      if (($previous.Source.PSIsContainer -and $source.FullName.StartsWith(($previous.Source.FullName.TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase)) -or ($source.PSIsContainer -and $previous.Source.FullName.StartsWith(($source.FullName.TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase))) { throw (Tr 'Overlapping source paths are not permitted. Select the parent or individual files, not both.' 'Ścieżki źródłowe nie mogą się nakładać. Wybierz folder nadrzędny albo pojedyncze pliki, nie oba.') }
+    }
+    $files = New-Object 'System.Collections.Generic.List[object]'
+    $folders = New-Object 'System.Collections.Generic.List[string]'
+    $pending = New-Object 'System.Collections.Generic.Stack[object]'
+    if ($source.PSIsContainer) { $pending.Push($source) } else { $files.Add([pscustomobject]@{ Path=$source.FullName; Relative=$source.Name; Bytes=[long]$source.Length; WriteTime=$source.LastWriteTimeUtc.Ticks }); $bytes += [long]$source.Length; $count++ }
+    while ($pending.Count -gt 0) {
+      $folder = Confirm-LocalPath ($pending.Pop().FullName) $true
+      $relative = $folder.FullName.Substring($source.FullName.Length).TrimStart('\')
+      if ($relative.Length -gt 0) { $folders.Add($relative); $directories++ }
+      foreach ($item in (Get-ChildItem -LiteralPath $folder.FullName -Force -ErrorAction Stop)) {
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { $skipped++; continue }
+        if ($item.PSIsContainer) { $pending.Push($item) }
+        else { $files.Add([pscustomobject]@{ Path=$item.FullName; Relative=$item.FullName.Substring($source.FullName.Length).TrimStart('\'); Bytes=[long]$item.Length; WriteTime=$item.LastWriteTimeUtc.Ticks }); $bytes += [long]$item.Length; $count++ }
+        if ($count + $directories + $pending.Count -gt 200000) { throw (Tr 'Selection is too large for this tool. Choose fewer files/folders.' 'Wybór jest zbyt duży dla tego narzędzia. Wybierz mniej plików lub folderów.') }
+      }
+    }
+    if ($count + $directories + $sources.Count -gt 200000) { throw (Tr 'Selection is too large for this tool. Choose fewer files/folders.' 'Wybór jest zbyt duży dla tego narzędzia. Wybierz mniej plików lub folderów.') }
+    $label = ('{0:00}_{1}' -f ($sources.Count + 1), $source.Name)
+    $sources.Add([pscustomobject]@{ Source=$source; Label=$label; Files=$files; Folders=$folders })
+    Tr ('Source: ' + $source.FullName + ' -&gt; ' + $label + ' (' + $files.Count + ' files)') ('Źródło: ' + $source.FullName + ' -&gt; ' + $label + ' (' + $files.Count + ' plików)')
+  }
+  $required = $bytes
+  Tr ('Preview: ' + $count + ' files, ' + $directories + ' subfolders, ' + $bytes + ' bytes (' + [math]::Round($bytes / 1GB,2) + ' GB).') ('Podgląd: ' + $count + ' plików, ' + $directories + ' podfolderów, ' + $bytes + ' bajtów (' + [math]::Round($bytes / 1GB,2) + ' GB).')
+  Tr ('Available destination bytes: ' + $drive.AvailableFreeSpace + '. File system overhead may need additional space.') ('Dostępne bajty w miejscu docelowym: ' + $drive.AvailableFreeSpace + '. Narzut systemu plików może wymagać dodatkowego miejsca.')
+  if ($skipped -gt 0) { Tr ('Reparse points/cloud placeholders skipped: ' + $skipped + '. This is not a full profile or system image.') ('Pominięte punkty ponownej analizy/pliki zastępcze chmury: ' + $skipped + '. To nie jest pełna kopia profilu ani obraz systemu.') }
+  if ($drive.AvailableFreeSpace -lt $required) { throw (Tr 'Insufficient space; nothing copied.' 'Za mało miejsca; niczego nie skopiowano.') }
+  Tr 'No files have been created. Type COPY and use Send reply to create the selected backup, or send an empty reply to cancel.' 'Nie utworzono żadnych plików. Wpisz COPY i użyj Wyślij odpowiedź, aby wykonać wybraną kopię, albo prześlij pustą odpowiedź, aby anulować.'
+  if ((Read-LineOrCancel) -cne 'COPY') { Tr 'Cancelled; nothing copied.' 'Anulowano; niczego nie skopiowano.'; return }
+  $dest = Confirm-LocalPath $dest.FullName $true
+  $drive = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($dest.FullName))
+  if ($drive.AvailableFreeSpace -lt $required) { throw (Tr 'Destination space changed; nothing copied.' 'Zmieniła się dostępna przestrzeń docelowa; niczego nie skopiowano.') }
+  $root = Join-Path $dest.FullName ('ToolsBackup_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '_' + [guid]::NewGuid().ToString('N').Substring(0,8))
+  if (Test-Path -LiteralPath $root) { throw (Tr 'Backup folder already exists; nothing overwritten.' 'Folder kopii już istnieje; niczego nie nadpisano.') }
+  [void][IO.Directory]::CreateDirectory($root)
+  [int]$copied = 0; [int]$failed = 0
+  foreach ($group in $sources) {
+    $target = Join-Path $root $group.Label
+    [void][IO.Directory]::CreateDirectory($target)
+    foreach ($folder in $group.Folders) { try { [void][IO.Directory]::CreateDirectory((Join-Path $target $folder)) } catch { $failed++; Tr ('Folder error: ' + $folder + ' - ' + $_.Exception.Message) ('Błąd folderu: ' + $folder + ' - ' + $_.Exception.Message) } }
+    foreach ($file in $group.Files) {
+      try {
+        $current = Confirm-LocalPath $file.Path $false
+        if ($current.PSIsContainer -or $current.Length -ne $file.Bytes -or $current.LastWriteTimeUtc.Ticks -ne $file.WriteTime) { throw (Tr 'Source changed after preview.' 'Źródło zmieniło się po podglądzie.') }
+        $outPath = Join-Path $target $file.Relative
+        $outFolder = [IO.Path]::GetDirectoryName($outPath)
+        [void](Confirm-LocalPath $outFolder $true)
+        [IO.File]::Copy($file.Path,$outPath,$false)
+        $copied++
+      } catch { $failed++; Tr ('File not copied: ' + $file.Path + ' - ' + $_.Exception.Message) ('Nie skopiowano pliku: ' + $file.Path + ' - ' + $_.Exception.Message) }
+    }
+  }
+  Tr ('Backup folder: ' + $root + '; copied ' + $copied + '/' + $count + ' files; failed operations: ' + $failed + '; skipped reparse points: ' + $skipped + '.') ('Folder kopii: ' + $root + '; skopiowano ' + $copied + '/' + $count + ' plików; błędy: ' + $failed + '; pominięte punkty ponownej analizy: ' + $skipped + '.')
+  if ($failed -gt 0 -or $skipped -gt 0 -or $copied -ne $count) { $global:LASTEXITCODE = 1 }
+} catch {
+  Tr ('Backup stopped: ' + $_.Exception.Message) ('Przerwano kopię: ' + $_.Exception.Message)
+  $global:LASTEXITCODE = 1
+}</code>
     </command>
     <command title="Online NTFS scan" risk="safe" shell="PowerShell (admin)" admin="true" titlePl="Skan NTFS w trakcie pracy" quick="cmd" keywords="disk drive hdd ssd storage volume partition smart" keywordsPl="dysk hdd ssd pamięć masowa wolumin partycja smart">
       <description>Checks the Windows system drive (usually C:) online without scheduling a full offline repair.</description>
@@ -996,23 +1068,56 @@ if ($c) { ""; "Open SMB connections:"; $c | Select-Object ServerName,ShareName,U
       <code>$p = "UNC_PATH"
 if (Test-Path -LiteralPath $p) { "Reachable: $p"; Get-ChildItem -LiteralPath $p -ErrorAction SilentlyContinue | Select-Object -First 10 Name,Length,LastWriteTime | Format-Table -AutoSize } else { "Cannot reach: $p" }</code>
     </command>
-    <command title="Find devices on the local network" titlePl="Znajdź urządzenia w sieci lokalnej" risk="safe" shell="PowerShell" admin="false" keywords="network internet wifi wi-fi wireless dns router ip adapter" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa">
-      <description>Ping sweep of the /24 subnet of the active connection plus the ARP table: IP, MAC and whether it answered. Network monitoring on company networks may notice the sweep.</description>
-      <descriptionPl>Skanowanie pingiem podsieci /24 aktywnego połączenia oraz tablica ARP: IP, MAC i informacja, czy urządzenie odpowiedziało. Monitoring sieci firmowej może zauważyć skanowanie.</descriptionPl>
-      <code>$cfg = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } | Select-Object -First 1
-if (-not $cfg) { "No active network with a default gateway was found." } else {
-  $ip = $cfg.IPv4Address.IPAddress
-  $base = ($ip -split '\.')[0..2] -join '.'
-  "Scanning $base.1 - $base.254 from $ip (about 8 seconds)..."
-  $jobs = 1..254 | ForEach-Object { $p = New-Object System.Net.NetworkInformation.Ping; [pscustomobject]@{ Ip = "$base.$_"; Task = $p.SendPingAsync("$base.$_", 800) } }
-  try { [void][System.Threading.Tasks.Task]::WaitAll([System.Threading.Tasks.Task[]]@($jobs | ForEach-Object { $_.Task }), 8000) } catch { }
-  $alive = @($jobs | Where-Object { $_.Task.Status -eq 'RanToCompletion' -and $_.Task.Result.Status -eq 'Success' } | ForEach-Object { $_.Ip })
-  $nb = @(Get-NetNeighbor -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -like "$base.*" -and $_.LinkLayerAddress -and $_.LinkLayerAddress -ne 'FF-FF-FF-FF-FF-FF' -and "$($_.State)" -ne 'Unreachable' -and "$($_.State)" -ne 'Incomplete' })
-  $all = (@($alive) + @($nb | ForEach-Object { $_.IPAddress })) | Sort-Object -Unique { [version]$_ }
-  $rows = foreach ($a in $all) { $m = $nb | Where-Object { $_.IPAddress -eq $a } | Select-Object -First 1; [pscustomobject]@{ IP = $a; MAC = $m.LinkLayerAddress; AnsweredPing = ($alive -contains $a) } }
+    <command title="Find devices on the local network" titlePl="Znajdź urządzenia w sieci lokalnej" risk="caution" shell="PowerShell" admin="false" norp="true" undo="No network settings are changed. Only use active probes on an authorized network." undoPl="Ustawienia sieci nie są zmieniane. Aktywne sondy stosuj tylko w sieci, do której masz uprawnienia." keywords="network internet wifi wi-fi wireless dns router ip adapter scan neighbor arp" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa skan sąsiedzi arp">
+      <description>Uses the actual IPv4 prefix of the active interface. Shows cached neighbors and, only with explicit confirmation, pings a subnet of at most 254 hosts. Larger subnets are cache-only; network monitoring may notice probes.</description>
+      <descriptionPl>Używa rzeczywistego prefiksu IPv4 aktywnego interfejsu. Pokazuje pamięć sąsiadów i tylko po wyraźnym potwierdzeniu wysyła ping do maksymalnie 254 hostów. Dla większych podsieci tylko pamięć podręczna; monitoring sieci może zauważyć sondy.</descriptionPl>
+      <code>function IpNumber([string]$ip) {
+  $b = ([Net.IPAddress]::Parse($ip)).GetAddressBytes()
+  if ($b.Count -ne 4) { throw 'Not IPv4.' }
+  [uint64]$b[0] * 16777216 + [uint64]$b[1] * 65536 + [uint64]$b[2] * 256 + [uint64]$b[3]
+}
+function IpText([uint64]$n) {
+  '{0}.{1}.{2}.{3}' -f (($n -shr 24) -band 255),(($n -shr 16) -band 255),(($n -shr 8) -band 255),($n -band 255)
+}
+try {
+  $cfg = Get-NetIPConfiguration -ErrorAction Stop | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } | Select-Object -First 1
+  if (-not $cfg) { Tr 'No active connection with an IPv4 default gateway was found.' 'Nie znaleziono aktywnego połączenia z domyślną bramą IPv4.'; return }
+  $address = @($cfg.IPv4Address | Where-Object { $_.PrefixLength -ge 1 -and $_.PrefixLength -le 30 } | Select-Object -First 1)
+  if ($address.Count -ne 1) { Tr 'No suitable IPv4 address and prefix were reported.' 'Nie zgłoszono odpowiedniego adresu IPv4 i prefiksu.'; return }
+  $ip = [string]$address[0].IPAddress; $prefix = [int]$address[0].PrefixLength
+  $num = IpNumber $ip
+  [uint64]$size = [math]::Pow(2,32-$prefix)
+  [uint64]$base = [math]::Floor($num / $size) * $size
+  [uint64]$last = $base + $size - 1
+  $alive = @()
+  Tr ('Interface: ' + $cfg.InterfaceAlias + '; address ' + $ip + '/' + $prefix + '; subnet ' + (IpText $base) + '/' + $prefix) ('Interfejs: ' + $cfg.InterfaceAlias + '; adres ' + $ip + '/' + $prefix + '; podsieć ' + (IpText $base) + '/' + $prefix)
+  if ($size -gt 256) {
+    Tr 'Subnet exceeds 254 hosts. No ping sweep; showing only the neighbor cache for this interface and subnet.' 'Podsieć przekracza 254 hosty. Bez skanowania pingiem; pokazano tylko pamięć sąsiadów tego interfejsu i podsieci.'
+  } else {
+    Tr ('Ping sweep: ' + (IpText ($base+1)) + ' to ' + (IpText ($last-1)) + '. Only scan an authorized network. Type SCAN and use Send reply to start; anything else shows cache only.') ('Skan pingiem: ' + (IpText ($base+1)) + ' do ' + (IpText ($last-1)) + '. Skanuj tylko sieć, do której masz uprawnienia. Wpisz SCAN i użyj Wyślij odpowiedź; inna odpowiedź pokaże tylko pamięć sąsiadów.')
+    if ([Console]::ReadLine() -ceq 'SCAN') {
+      $jobs = @()
+      try {
+        for ($i=$base+1; $i -lt $last; $i++) {
+          if ($i -eq $num) { continue }
+          $addressText=IpText $i
+          $ping=New-Object Net.NetworkInformation.Ping
+          try { $jobs += [pscustomobject]@{ Ip=$addressText; Ping=$ping; Task=$ping.SendPingAsync($addressText,800) } }
+          catch { $ping.Dispose() }
+        }
+        try { [void][Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($jobs | ForEach-Object { $_.Task }),8000) } catch { }
+        $alive=@($jobs | Where-Object { $_.Task.Status -eq 'RanToCompletion' -and $_.Task.Result.Status -eq 'Success' } | ForEach-Object { $_.Ip })
+      } finally { foreach ($job in $jobs) { try { $job.Ping.Dispose() } catch { } } }
+    } else { Tr 'No ping probes sent.' 'Nie wysłano sond ping.' }
+  }
+  $nb=@(Get-NetNeighbor -AddressFamily IPv4 -InterfaceIndex $cfg.InterfaceIndex -ErrorAction Stop | Where-Object {
+    try { $n=IpNumber $_.IPAddress; $n -gt $base -and $n -lt $last -and $_.LinkLayerAddress -and $_.LinkLayerAddress -ne 'FF-FF-FF-FF-FF-FF' -and "$($_.State)" -notin 'Unreachable','Incomplete' } catch { $false }
+  })
+  $all=(@($alive)+@($nb | ForEach-Object { $_.IPAddress })) | Sort-Object -Unique { [version]$_ }
+  $rows=@(foreach($a in $all) { $m=$nb | Where-Object { $_.IPAddress -eq $a } | Select-Object -First 1; [pscustomobject]@{ IP=$a; MAC=$m.LinkLayerAddress; AnsweredPing=($alive -contains $a); NeighborState=$m.State } })
   $rows | Format-Table -AutoSize
-  "Found " + @($rows).Count + " devices. Look up the MAC vendor prefix to identify unknown devices."
-}</code>
+  Tr ('Reported addresses: ' + $rows.Count + '. Missing addresses are not proof that devices are offline.') ('Zgłoszone adresy: ' + $rows.Count + '. Brak adresu nie dowodzi, że urządzenie jest offline.')
+} catch { Tr ('Network discovery unavailable: ' + $_.Exception.Message) ('Wykrywanie urządzeń niedostępne: ' + $_.Exception.Message); $global:LASTEXITCODE=1 }</code>
     </command>
     <command title="Release and renew DHCP lease" risk="caution" shell="PowerShell (admin)" admin="true" titlePl="Zwolnij i odnów dzierżawę DHCP" norp="true" undo="Renews again by itself; run it again if the address is wrong." undoPl="Odnawia się ponownie samo; uruchom ponownie, jeśli adres jest błędny." keywords="network internet wifi wi-fi wireless dns router ip adapter no internet cannot connect website not loading wifi problem" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa brak internetu nie można się połączyć strona się nie ładuje problem z wifi">
       <description>Temporarily disconnects the adapter. Do not use over a remote session that depends on that connection; not suitable for a manually configured static IP.</description>
@@ -1034,10 +1139,24 @@ if (-not $cfg) { "No active network with a default gateway was found." } else {
       <descriptionPl>Wypisuje nazwy zapisanych profili bez ujawniania zapisanych haseł Wi-Fi.</descriptionPl>
       <code>$w = Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.PhysicalMediaType -like "*802.11*" }; if ($w) { netsh wlan show profiles } else { "This PC has no Wi-Fi adapter (normal for most desktops)." }</code>
     </command>
-    <command title="Connections and listening ports" risk="info" shell="CMD / PowerShell" admin="false" titlePl="Połączenia i porty nasłuchujące" quick="cmd" keywords="network internet wifi wi-fi wireless dns router ip adapter" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa">
-      <description>Show listening ports and network connections.</description>
-      <descriptionPl>Pokazuje nasłuchujące porty i połączenia sieciowe.</descriptionPl>
-      <code>netstat -ano</code>
+    <command title="Connections and listening ports" titlePl="Połączenia i porty nasłuchujące" risk="safe" shell="PowerShell" admin="false" keywords="network internet wifi wi-fi wireless dns router ip adapter tcp udp listening ports process names netstat security malware" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa tcp udp porty nasłuchujące procesy bezpieczeństwo złośliwe oprogramowanie">
+      <description>TCP connections and listeners (all states), UDP endpoints, owning process names and IDs. Falls back to netstat if a PowerShell provider is unavailable.</description>
+      <descriptionPl>Połączenia i porty nasłuchujące TCP (wszystkie stany), punkty końcowe UDP, nazwy i identyfikatory procesów. W razie braku dostawcy PowerShell używa netstat.</descriptionPl>
+      <code>$processes = @{}
+Get-Process -ErrorAction SilentlyContinue | ForEach-Object { $processes[$_.Id] = $_.ProcessName }
+$incomplete = $false
+Tr 'TCP connections and listeners (all states)' 'Połączenia i porty nasłuchujące TCP (wszystkie stany)'
+try {
+  Get-NetTCPConnection -ErrorAction Stop | Select-Object LocalAddress,LocalPort,RemoteAddress,RemotePort,State,OwningProcess,@{N='Process';E={$processes[[int]$_.OwningProcess]}} | Sort-Object LocalPort,State | Format-Table -AutoSize
+} catch { $incomplete = $true; Tr ('TCP data unavailable: ' + $_.Exception.Message) ('Dane TCP niedostępne: ' + $_.Exception.Message) }
+Tr 'UDP endpoints' 'Punkty końcowe UDP'
+try {
+  Get-NetUDPEndpoint -ErrorAction Stop | Select-Object LocalAddress,LocalPort,OwningProcess,@{N='Process';E={$processes[[int]$_.OwningProcess]}} | Sort-Object LocalPort | Format-Table -AutoSize
+} catch { $incomplete = $true; Tr ('UDP data unavailable: ' + $_.Exception.Message) ('Dane UDP niedostępne: ' + $_.Exception.Message) }
+if ($incomplete) {
+  Tr 'Fallback: netstat (process IDs only; names may be unavailable)' 'Tryb zastępczy: netstat (tylko PID; nazwy mogą być niedostępne)'
+  netstat -ano
+}</code>
     </command>
     <command title="Network reset — last resort" risk="danger" shell="Settings" admin="false" titlePl="Reset sieci — ostateczność" launch="true" keywords="network internet wifi wi-fi wireless dns router ip adapter" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa">
       <description>Prefer the built-in Settings reset after documenting VPNs, static IPs and special adapters. It can remove/reinstall adapters and disrupt remote access.</description>
@@ -1048,16 +1167,6 @@ if (-not $cfg) { "No active network with a default gateway was found." } else {
       <description>Adapters that are currently up, with MAC address and link speed.</description>
       <descriptionPl>Karty, które są aktualnie włączone, z adresem MAC i szybkością łącza.</descriptionPl>
       <code>$a = Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object Status -eq "Up"; if ($a) { $a | Select-Object ifIndex,Name,InterfaceDescription,MacAddress,LinkSpeed | Format-Table -AutoSize } else { "No active network adapter - this PC is not connected to any network." }</code>
-    </command>
-    <command title="IP configuration" titlePl="Konfiguracja IP" risk="safe" shell="PowerShell" admin="false" quick="ps" keywords="network internet wifi wi-fi wireless dns router ip adapter" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa">
-      <description>Compact PowerShell view of addresses, gateways and DNS servers.</description>
-      <descriptionPl>Zwięzły widok PowerShell adresów, bram i serwerów DNS.</descriptionPl>
-      <code>Get-NetIPConfiguration</code>
-    </command>
-    <command title="Listening TCP ports with process names" titlePl="Nasłuchujące porty TCP z nazwami procesów" risk="safe" shell="PowerShell" admin="false" keywords="network internet wifi wi-fi wireless dns router ip adapter virus malware hacked suspicious ransomware infected" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa wirus złośliwe oprogramowanie zhakowany podejrzane ransomware zainfekowany">
-      <description>Shows which program owns each listening port.</description>
-      <descriptionPl>Pokazuje, który program jest właścicielem każdego nasłuchującego portu.</descriptionPl>
-      <code>Get-NetTCPConnection -State Listen | Select-Object LocalAddress,LocalPort,OwningProcess,@{N="Process";E={(Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName}} | Sort-Object LocalPort | Format-Table -AutoSize</code>
     </command>
     <command title="Routing table" titlePl="Tablica routingu" risk="safe" shell="CMD / PowerShell" admin="false" keywords="network internet wifi wi-fi wireless dns router ip adapter" keywordsPl="sieć internet wifi bezprzewodowa dns router ip karta sieciowa">
       <description>Active IPv4 and IPv6 routes.</description>
@@ -1726,11 +1835,6 @@ if ($e) {
       <description>Reads EnableLUA from the registry.</description>
       <descriptionPl>Odczytuje EnableLUA z rejestru.</descriptionPl>
       <code>reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v EnableLUA</code>
-    </command>
-    <command title="Listening UDP endpoints" titlePl="Nasłuchujące punkty końcowe UDP" risk="safe" shell="PowerShell" admin="false" keywords="security defender firewall antivirus bitlocker accounts" keywordsPl="bezpieczeństwo defender zapora antywirus bitlocker konta">
-      <description>UDP endpoints with owning process id.</description>
-      <descriptionPl>Punkty końcowe UDP z identyfikatorem procesu właściciela.</descriptionPl>
-      <code>Get-NetUDPEndpoint | Select-Object LocalAddress,LocalPort,OwningProcess | Sort-Object LocalPort | Format-Table -AutoSize</code>
     </command>
     <command title="Shared folders" titlePl="Udostępnione foldery" risk="safe" shell="CMD / PowerShell" admin="false" keywords="security defender firewall antivirus bitlocker accounts" keywordsPl="bezpieczeństwo defender zapora antywirus bitlocker konta">
       <description>Network shares offered by this PC, including administrative shares.</description>
@@ -3004,6 +3108,12 @@ function Restore-RegSnap($Item) {
   if ($Item.Exists) {
     if (-not (Test-Path -LiteralPath $Item.Path -ErrorAction Stop)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
     $value = $Item.Value
+    # Windows can reject redundant writes to protected taskbar settings.
+    if ($Item.Kind -eq 'DWord') {
+      $key = Get-Item -LiteralPath $Item.Path -ErrorAction Stop
+      if ($key.GetValueNames() -contains $Item.Name -and $key.GetValueKind($Item.Name) -eq 'DWord' -and
+          $key.GetValue($Item.Name) -eq [int]$value) { return }
+    }
     switch ($Item.Kind) {
       'DWord' { $value = [int]$value }
       'QWord' { $value = [long]$value }
@@ -3121,6 +3231,8 @@ function Step([string]$Name, [scriptblock]$Body) {
       <block kind="text">Run again — F5 repeats the last command with the same input.</block>
       <block kind="text">Find — Ctrl+F on the console tab searches the output, F3 finds the next match.</block>
       <block kind="text">Stop and Send reply — Stop ends a running command; Send reply answers prompts such as Y / N.</block>
+      <block kind="text">Selective backup - run [[Back up selected files and folders]], enter one or more absolute source paths separated by |, then an existing local destination. Review the size and type COPY only if you want to proceed. No backup folder is created before COPY; reparse points are skipped.</block>
+      <block kind="text">Network discovery - [[Find devices on the local network]] shows the real IPv4 subnet and cached neighbors. Active probes need authorization and the SCAN reply; larger than /24 is cache-only.</block>
       <block kind="text">Copy for ticket — copies the output with the PC name, user and date.</block>
       <block kind="text">Finished alert — when a command ends while the window is in the background, its taskbar button flashes; the Operations console tab shows a dot while a command runs.</block>
       <block kind="text">Red text — the error output of the command.</block>
@@ -3152,6 +3264,8 @@ Tools.exe --list --out commands.txt</block>
       <block kind="text">Uruchom ponownie — F5 powtarza ostatnie polecenie z tymi samymi danymi.</block>
       <block kind="text">Szukaj w wyniku — Ctrl+F w zakładce konsoli przeszukuje wynik, F3 znajduje następne trafienie.</block>
       <block kind="text">Zatrzymaj i Wyślij odpowiedź — Zatrzymaj kończy działające polecenie; Wyślij odpowiedź odpowiada na pytania, np. Y / T.</block>
+      <block kind="text">Wybiórcza kopia - uruchom [[Back up selected files and folders]], wpisz jedną lub więcej pełnych ścieżek źródłowych oddzielonych |, a następnie istniejące lokalne miejsce docelowe. Sprawdź rozmiar i wpisz COPY tylko wtedy, gdy chcesz kontynuować. Folder kopii powstaje dopiero po COPY; punkty ponownej analizy są pomijane.</block>
+      <block kind="text">Wykrywanie sieci - [[Find devices on the local network]] pokazuje rzeczywistą podsieć IPv4 i pamięć sąsiadów. Aktywne sondy wymagają uprawnień i odpowiedzi SCAN; dla podsieci większej niż /24 używana jest tylko pamięć podręczna.</block>
       <block kind="text">Kopiuj do zgłoszenia — kopiuje wynik z nazwą komputera, użytkownikiem i datą.</block>
       <block kind="text">Sygnał końca — gdy polecenie kończy się, a okno jest w tle, miga jego przycisk na pasku zadań; zakładka Konsola operacji pokazuje kropkę podczas pracy polecenia.</block>
       <block kind="text">Czerwony tekst — komunikaty błędów polecenia.</block>
@@ -4417,6 +4531,11 @@ Win+.                     Wybór emoji</block>
   </category>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
+      <block kind="heading">7.4</block>
+      <block kind="text">Dashboard offers six symptom shortcuts. Guided troubleshooting runs only an explicitly chosen check, shows its output, and branches according to the technician's observation. No automatic repairs.</block>
+      <block kind="text">Simplified catalog: essential/all tools, risk filter, session favorites; overlapping computer, IP and TCP/UDP listings consolidated; selective data backup previews files and space, copies only after confirmation, and never overwrites existing data. Network discovery follows the actual IPv4 prefix; active probes require consent.</block>
+      <block kind="text">Service session: record the symptom, explicitly capture before/after diagnostic results, and keep notes and action history in memory; copy the report on demand. No new persistent files. Company Workstation Setup remains fixed.</block>
+      <block kind="text">Fixed fractional NVIDIA GPU temperature and redundant restore writes to protected registry values. UTF-8 console replies preserve Unicode paths. Readable disabled buttons. Extended safe Windows and fixture tests.</block>
       <block kind="heading">7.3.1</block>
       <block kind="text">Workstation Setup step 2 safety — fail before changes if backup or user validation fails; retain original backup, validate restore values, report errors, restart Explorer only in the current session.</block>
       <block kind="text">Diagnostics — distinguish disabled/non-present devices from actual errors, reject impossible disk readings and report query failures. Expanded safe automated checks, no actual repairs in CI.</block>
@@ -4510,6 +4629,11 @@ Win+.                     Wybór emoji</block>
       <block kind="text">Base — tabbed catalog, console with UAC helper, English and Polish</block>
     </reference>
     <reference lang="pl">
+      <block kind="heading">7.4</block>
+      <block kind="text">Pulpit oferuje sześć skrótów wyboru objawu. Diagnostyka krok po kroku uruchamia tylko wybrany test, pokazuje wynik i dobiera dalszą ścieżkę według obserwacji technika. Brak automatycznych napraw.</block>
+      <block kind="text">Uproszczony katalog: podstawowe/pełne narzędzia, filtr ryzyka, ulubione sesji; połączono powtarzające się informacje o komputerze, IP oraz TCP/UDP. Wybiórcza kopia danych pokazuje pliki i miejsce, kopiuje dopiero po potwierdzeniu i nie nadpisuje danych. Wykrywanie sieci korzysta z rzeczywistego prefiksu IPv4; aktywne sondy wymagają zgody.</block>
+      <block kind="text">Zlecenie serwisowe: objaw, jawnie wybrane wyniki diagnostyczne przed/po, notatki i historia działań w pamięci; raport kopiowany na żądanie. Brak nowych plików trwałych. Firmowy standard konfiguracji stanowiska pozostaje niezmienny.</block>
+      <block kind="text">Poprawiono ułamkowe temperatury GPU NVIDIA i zbędny zapis chronionych wartości rejestru podczas przywracania. Odpowiedzi UTF-8 zachowują ścieżki Unicode. Czytelne nieaktywne przyciski. Rozszerzone bezpieczne testy Windows i dane testowe.</block>
       <block kind="heading">7.3.1</block>
       <block kind="text">Bezpieczeństwo konfiguracji stanowiska — krok 2 przerywa przed zmianami przy błędzie kopii lub użytkownika; zachowanie pierwszej kopii, kontrola danych przywracania, raportowanie błędów i restart Eksploratora tylko w bieżącej sesji.</block>
       <block kind="text">Diagnostyka — rozróżnienie urządzeń wyłączonych/niepodłączonych od błędów, odrzucanie niemożliwych odczytów dysków i jawne błędy zapytań. Rozszerzone bezpieczne automatyczne testy; bez napraw w CI.</block>
@@ -4796,10 +4920,16 @@ if (@($gpu | Where-Object { $_.PNPDeviceID -match 'VEN_10DE' }).Count -gt 0) {
     try {
       $o = @(&amp; $smi '--query-gpu=temperature.gpu' '--format=csv,noheader,nounits' 2&gt;$null)
       $smiExit = $LASTEXITCODE
-      $temps = @(foreach ($t in $o) { if ([string]$t -match '^\s*(\d{1,3})\s*$' -and [int]$Matches[1] -le 120) { [int]$Matches[1] } })
+      # Recent NVIDIA drivers can return fractional Celsius values.
+      $temps = @(foreach ($t in $o) {
+        if ([string]$t -match '^\s*([0-9]{1,3}(?:\.[0-9]+)?)\s*$') {
+          $reading = [double]::Parse($Matches[1], $ci)
+          if ($reading -gt 0 -and $reading -le 120) { $reading }
+        }
+      })
       if ($smiExit -eq 0 -and $temps.Count -gt 0) {
         $gt = ($temps | Measure-Object -Maximum).Maximum
-        Kv 'gpu.temp' (N $gt 0)
+        Kv 'gpu.temp' (N $gt)
         if ($gt -ge 90) { W 'amber' (Tr ("High NVIDIA GPU temperature: " + $gt + " C.") ("Wysoka temperatura GPU NVIDIA: " + $gt + " C.")) 'GPU and driver details' }
       } else { Reason 'gpu.temp' $null 'failed' }
     } catch { Reason 'gpu.temp' $_ }

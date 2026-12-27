@@ -32,6 +32,7 @@ try {
     if ($parseFailures.Count) { $parseFailures | Write-Host; throw 'PowerShell syntax validation failed.' }
     Write-Host ("PASS: parsed {0} executable command scripts in PowerShell {1}." -f $runnable.Count, $PSVersionTable.PSVersion)
     & (Join-Path $PSScriptRoot 'test_workstation.ps1')
+    & (Join-Path $PSScriptRoot 'test_backup.ps1')
 
     $source = Get-Content -LiteralPath 'Program.cs' -Raw -Encoding UTF8
     $match = [regex]::Match($source, 'AssemblyVersion\s*\(\s*"(\d+\.\d+\.\d+\.\d+)"\s*\)')
@@ -46,7 +47,7 @@ try {
     $compilerArgs = @('/nologo','/target:winexe','/platform:anycpu','/optimize+','/warn:3','/warnaserror+','/codepage:65001',
         "/out:$exe",'/win32manifest:app.manifest','/win32icon:app.ico','/resource:Catalog.xml,Catalog.xml',
         '/r:System.dll','/r:System.Core.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.Xml.dll','/r:System.Xml.Linq.dll',
-        'Program.cs','Model.cs','Loc.cs','Runner.cs','Workspace.cs','Navigation.cs','Dashboard.cs','Icons.cs','Diagnostics.cs')
+        'Program.cs','Model.cs','Loc.cs','Runner.cs','Workspace.cs','Navigation.cs','Dashboard.cs','Icons.cs','Diagnostics.cs','GuidedDiagnostics.cs')
     & $csc @compilerArgs
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'C# compile failed.' }
     $version = [Reflection.AssemblyName]::GetAssemblyName($exe).Version
@@ -81,6 +82,12 @@ try {
         if ($diag.ExitCode -ne 0) { throw "Diagnostic self-test failed: $($diag.ExitCode)" }
     } finally { $diag.Dispose() }
     Write-Host 'PASS: synthetic diagnostic rules, follow-up links and Workstation step 2 command length in EN/PL.'
+    $guides = Start-Process -FilePath $exe -ArgumentList '--selftest-guides' -PassThru
+    try {
+        if (-not $guides.WaitForExit(30000)) { $guides.Kill(); throw 'Guided diagnostics self-test timed out.' }
+        if ($guides.ExitCode -ne 0) { throw "Guided diagnostics self-test failed: $($guides.ExitCode)" }
+    } finally { $guides.Dispose() }
+    Write-Host 'PASS: guided symptom paths, read-only catalog targets, branch termination and outcomes.'
     $colors = Start-Process -FilePath $exe -ArgumentList '--selftest-colors' -PassThru
     try {
         if (-not $colors.WaitForExit(30000)) { $colors.Kill(); throw 'Theme contrast self-test timed out.' }
@@ -92,7 +99,7 @@ try {
         if (-not $collector.WaitForExit(260000)) { $collector.Kill(); throw 'Read-only collector integration test timed out.' }
         if ($collector.ExitCode -ne 0) { throw "Read-only collector integration test failed: $($collector.ExitCode)" }
     } finally { $collector.Dispose() }
-    Write-Host 'PASS: actual read-only extended collector on the Windows CI VM (EN/PL), coverage with explicit reasons (no sensitive output).'
+    Write-Host 'PASS: actual read-only extended collector on the Windows test host (EN/PL), coverage with explicit reasons (no sensitive output).'
     & (Join-Path $PSScriptRoot 'test_readonly.ps1') -Exe $exe -Work $work
 
     # Compile a test-only harness against the actual portable assembly, not against copies
@@ -116,7 +123,7 @@ try {
         -not ($uiLog -contains 'PASS: 10 live WinForms UI scenarios and safe console execution/cancel.')) {
         throw 'WinForms smoke test did not report all ten scenarios.'
     }
-    Write-Host 'PASS: actual WinForms controls on the CI VM with fixture data, two languages, five themes, safe console and cancellation.'
+    Write-Host 'PASS: actual WinForms controls on the Windows test host with fixture data, two languages, five themes, safe console and cancellation.'
 
 
     if ($ArtifactDirectory) {

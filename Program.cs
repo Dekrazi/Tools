@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("7.3.1.0")]
+[assembly: AssemblyVersion("7.4.0.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -27,6 +27,10 @@ namespace RepairToolkit
         public static string SavedDash;          // last Dashboard data, so a language or color change does not collect it again
         public static DateTime SavedDashStamp;
         public static List<string> RecentKeys = new List<string>();   // commands run in this session (survives the EN/PL rebuild)
+        public static readonly Dictionary<string, GuideSession> GuidedSessions = new Dictionary<string, GuideSession>();
+        public static bool ShowFullCatalog;
+        public static int CatalogRiskFilter;
+        public static readonly HashSet<string> FavoriteKeys = new HashSet<string>();
 
         [STAThread]
         static int Main(string[] args)
@@ -36,6 +40,7 @@ namespace RepairToolkit
                 if (args.Length == 1 && args[0] == "--selftest-colors") return Skin.ContrastSelfTest();
                 if (args.Length == 1 && args[0] == "--selftest-collector") return VerifyCollector();
                 if (args.Length == 1 && args[0] == "--selftest-diagnostics") return DiagnosticEngine.SelfTest();
+                if (args.Length == 1 && args[0] == "--selftest-guides") return GuideCatalog.SelfTest();
                 if (args.Length == 2 && args[0] == "--elevated-run") return CommandRunner.ElevatedHelper(args[1]);
                 if (args.Length >= 1 && (args[0] == "--run" || args[0] == "--list")) return Cli.Run(args);   // command-line mode, no window
                 Loc.Load();
@@ -125,6 +130,7 @@ namespace RepairToolkit
         string lastDashOutput;
         DateTime dashStamp = DateTime.MinValue;
         bool dashBusy, diagnosticOpen;
+        GuidedDiagnosticDialog guideDialog;
         bool initializing = true;
         TreeNode hotNode;
         ContextMenuStrip menuQuick;
@@ -137,7 +143,8 @@ namespace RepairToolkit
         class LinkSpan { public int Start, Length; public Entry Target; }
         readonly bool isAdmin = CommandRunner.IsAdmin();
         Entry reportEntry;
-        Button btnRp, btnRecent, btnTheme;
+        Button btnRp, btnRecent, btnTheme, btnCatalogMode, btnFavorite, btnFavorites;
+        ComboBox riskFilter;
         bool restorePointFirst;
         Entry lastEntry;
         string lastParam, lastFind = "";
@@ -310,6 +317,7 @@ namespace RepairToolkit
         async void OpenCommandFromDashboard(string title)
         {
             if (title == "@admin") { RestartAsAdmin(); return; }
+            if (title.StartsWith("@guide:", StringComparison.Ordinal)) { OpenGuided(title.Substring(7)); return; }
             if (title == "@diagnostics")
             {
                 if (diagnosticOpen || dashBusy) return;
@@ -330,6 +338,58 @@ namespace RepairToolkit
             if (!entryByTitle.TryGetValue(title, out target)) return;
             if (target == reportEntry) { await ExecuteEntry(target); return; }
             GoToEntry(target);
+        }
+
+        void OpenGuided(string id)
+        {
+            GuidePlan plan = GuideCatalog.Find(id);
+            if (plan == null) return;
+            if (execution.Busy || diagnosticOpen)
+            {
+                MessageBox.Show(this, GuideCatalog.L("Wait for the current operation before opening guided troubleshooting.", "Przed otwarciem diagnostyki krok po kroku poczekaj na zakończenie bieżącej operacji."), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (guideDialog != null && !guideDialog.IsDisposed)
+            {
+                if (guideDialog.Session.Plan.Id == id)
+                {
+                    if (!guideDialog.Visible) guideDialog.Show();
+                    guideDialog.Activate();
+                    return;
+                }
+                guideDialog.Close();
+            }
+            GuideSession session;
+            if (!Program.GuidedSessions.TryGetValue(id, out session))
+            {
+                session = new GuideSession(plan);
+                Program.GuidedSessions[id] = session;
+            }
+            guideDialog = new GuidedDiagnosticDialog(session, FindGuidedEntry, RunGuidedCheck,
+                delegate { workspace.SelectedTab = consoleTab; Activate(); });
+            guideDialog.FormClosed += (s,e) => { if (guideDialog == s) guideDialog = null; };
+            guideDialog.Show(this);
+        }
+
+        Entry FindGuidedEntry(string title)
+        {
+            Entry result;
+            return entryByTitle.TryGetValue(title, out result) ? result : null;
+        }
+
+        async Task<GuideRunResult> RunGuidedCheck(string title)
+        {
+            Entry target = FindGuidedEntry(title);
+            if (!GuideCatalog.Runnable(target) || execution.Busy || diagnosticOpen) return null;
+            // Keep the existing command runner/parameter dialog/UAC and console cancellation behavior.
+            bool started = false;
+            Action observer = () => { if (execution.Busy) started = true; };
+            execution.BusyChanged += observer;
+            try { await ExecuteEntry(target); }
+            finally { execution.BusyChanged -= observer; }
+            if (!started || IsDisposed) return null;
+            var snapshot = execution.Snapshot();
+            return new GuideRunResult(snapshot.Rtf, snapshot.State, execution.LastRunCompleted);
         }
 
         WorkspacePage Page(string title)
@@ -616,9 +676,42 @@ namespace RepairToolkit
         string Query { get { return search.Text.Trim(); } }
         static bool Match(string s, string q) { return s != null && s.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0; }
 
+        // Curate the first view without removing valid tools from search or advanced mode.
+        static readonly HashSet<string> EssentialTitles = new HashSet<string>(new[] {
+            "Hardware inventory (what this PC has)", "Self-test: long command (changes nothing)", "Save a support bundle to a folder",
+            "Reliability Monitor", "CPU and chipset: drivers info and search links", "Motherboard: info and driver search links",
+            "BIOS version info", "Boot mode (UEFI or Legacy) and Secure Boot", "RAM modules and configured speed",
+            "GPU and driver details", "Battery wear", "Battery health report", "Open Event Viewer",
+            "Last crash summary (stop code and minidumps)", "Disk Management", "SMART counters (temperature, wear, power-on hours, errors)",
+            "Back up selected files and folders", "Restart Windows Explorer", "Restart audio services", "Open Windows Update",
+            "DISM \u2014 repair component store", "SFC \u2014 repair system files", "Domain secure channel check", "Time sync status",
+            "Windows Memory Diagnostic", "Device Manager", "Devices with errors", "USB devices and their status",
+            "Restart print spooler", "Clear the print queue and restart the spooler", "Print a test page on the default printer",
+            "Microsoft Defender status", "Firewall status", "BitLocker status", "Disk Cleanup", "Find large folders",
+            "Flush DNS cache", "Restart a network adapter", "Ping a host", "Test a TCP port on a host", "Latency and packet loss test (gateway and internet)"
+        }.Concat(GuideCatalog.Plans.SelectMany(p => p.Steps.Select(s => s.Command))));
+
+        static string CatalogKey(Entry e) { return e.Category.Id + "\n" + e.Title; }
+        static bool Essential(Entry e)
+        {
+            return e.Category.Id == "workstation" || e.Category.Entries.FirstOrDefault() == e ||
+                   EssentialTitles.Contains(e.Title) || Program.FavoriteKeys.Contains(CatalogKey(e));
+        }
+        bool MatchesRisk(Entry e)
+        {
+            int filter = Program.CatalogRiskFilter;
+            if (filter <= 0 || filter > 4) return true;
+            return e.Risk == new[] { "", "safe", "info", "caution", "danger" }[filter];
+        }
+        bool EntryVisible(Entry e, string q)
+        {
+            // Search always reaches the entire catalog (within the chosen risk filter).
+            return MatchesRisk(e) && (q.Length > 0 || Program.ShowFullCatalog || Essential(e));
+        }
+
         bool CategoryMatches(Category c, string q)
         {
-            return q.Length == 0 || c.Entries.Any(e => Match(e.SearchText, q)) ||
+            return q.Length == 0 || c.Entries.Any(e => EntryVisible(e, q) && Match(e.SearchText, q)) ||
                    Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl + (c.Entries.Count == 0 ? " " + c.BlockText : ""), q);
         }
 
@@ -652,7 +745,7 @@ namespace RepairToolkit
                     Id = "results", Title = "Search results", TitlePl = "Wyniki wyszukiwania", Group = "Search",
                     Description = "Every command that matches the search, from all categories.", DescriptionPl = "Każde polecenie pasujące do wyszukiwania, ze wszystkich kategorii."
                 };
-                foreach (var c in catalog) foreach (var en in c.Entries) if (Match(en.SearchText, q)) results.Entries.Add(en);
+                foreach (var c in catalog) foreach (var en in c.Entries) if (EntryVisible(en, q) && Match(en.SearchText, q)) results.Entries.Add(en);
                 if (results.Entries.Count > 0)
                 {
                     var rg = nav.Nodes.Add(GroupLabel("Search"));
@@ -670,7 +763,7 @@ namespace RepairToolkit
                 foreach (var c in members)
                 {
                     bool catMatch = Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl, q);
-                    int count = c.Entries.Count(e => q.Length == 0 || catMatch || Match(e.SearchText, q));
+                    int count = c.Entries.Count(e => EntryVisible(e, q) && (q.Length == 0 || catMatch || Match(e.SearchText, q)));
                     var n = groupNode.Nodes.Add(c.Name + (c.Entries.Count > 0 ? "  (" + count + ")" : ""));
                     n.Tag = c;
                     if (first == null) first = n;
@@ -696,6 +789,7 @@ namespace RepairToolkit
                 list.Items.Clear();
                 selected = null;
                 run.Enabled = copy.Enabled = false;
+                if (btnFavorite != null) btnFavorite.Enabled = false;
                 open.Visible = false;
                 list.Visible = false;
                 toolbar.Visible = false;
@@ -707,9 +801,10 @@ namespace RepairToolkit
         // ============================================================ catalog tab
         void BuildCatalogTab()
         {
-            var center = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1, Padding = new Padding(18, 12, 18, 8), BackColor = bg };
+            var center = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 5, ColumnCount = 1, Padding = new Padding(18, 12, 18, 8), BackColor = bg };
             center.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
             center.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+            center.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             center.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             center.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             catalogPane = center;
@@ -719,6 +814,25 @@ namespace RepairToolkit
             subtitle = new Label { Dock = DockStyle.Fill, ForeColor = muted, Font = new Font("Segoe UI", 9) };
             center.Controls.Add(heading, 0, 0);
             center.Controls.Add(subtitle, 0, 1);
+
+            var filters = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, AutoScroll = true, Padding = new Padding(0, 3, 0, 0), Margin = Padding.Empty, BackColor = bg };
+            btnCatalogMode = Skin.Button("");
+            btnCatalogMode.Click += (s,e) => { Program.ShowFullCatalog = !Program.ShowFullCatalog; UpdateCatalogMode(); BuildNav(Query); };
+            tips.SetToolTip(btnCatalogMode, GuideCatalog.L("Essentials hides less common commands. Search still finds every command.", "Widok podstawowy ukrywa rzadziej używane polecenia. Wyszukiwanie nadal obejmuje wszystkie polecenia."));
+            UpdateCatalogMode();
+            riskFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Skin.Panel, ForeColor = Skin.Text, Width = 165,
+                Font = new Font("Segoe UI", 9.5f), Margin = new Padding(4, 5, 8, 0) };
+            riskFilter.Items.AddRange(new object[] { GuideCatalog.L("All risk levels", "Wszystkie poziomy ryzyka"), Loc.T("Low"), Loc.T("Info"), Loc.T("Caution"), Loc.T("High") });
+            riskFilter.SelectedIndex = Math.Max(0, Math.Min(4, Program.CatalogRiskFilter));
+            riskFilter.SelectedIndexChanged += (s,e) => { Program.CatalogRiskFilter = riskFilter.SelectedIndex; BuildNav(Query); };
+            btnFavorites = Skin.Button(GuideCatalog.L("Favorites", "Ulubione") + "  \u25BE");
+            btnFavorites.Click += (s,e) => ShowFavorites();
+            tips.SetToolTip(btnFavorites, GuideCatalog.L("Favorites are kept in memory only, until Tools is closed.", "Ulubione są przechowywane tylko w pamięci, do zamknięcia Tools."));
+            btnFavorite = Skin.Button(GuideCatalog.L("Add favorite", "Dodaj do ulubionych"));
+            btnFavorite.Enabled = false;
+            btnFavorite.Click += (s,e) => ToggleFavorite();
+            filters.Controls.AddRange(new Control[] { btnCatalogMode, riskFilter, btnFavorites, btnFavorite });
+            center.Controls.Add(filters, 0, 2);
 
             // slim toolbar: Run / Copy command / Open page + one line about the selected entry (full text is in the row tooltip)
             toolbar = new Panel { Dock = DockStyle.Fill, BackColor = bg, Margin = Padding.Empty };
@@ -751,12 +865,12 @@ namespace RepairToolkit
             toolbar.Controls.Add(info);      // fill first
             toolbar.Controls.Add(buttons);
             toolbar.Controls.Add(rightBar);
-            center.Controls.Add(toolbar, 0, 2);
+            center.Controls.Add(toolbar, 0, 3);
 
             content = new Panel { Dock = DockStyle.Fill, BackColor = bg };
-            center.Controls.Add(content, 0, 3);
+            center.Controls.Add(content, 0, 4);
 
-            list = Skin.Grid(Loc.T("Command / tool"), Loc.T("Risk"), Loc.T("Shell"));
+            list = Skin.Grid(Loc.T("Command / tool"), Loc.T("Risk"), GuideCatalog.L("Action / requirements", "Działanie / wymagania"));
             list.ShowItemToolTips = true;
             list.Columns[0].Width = 450;
             list.Columns[1].Width = 110;
@@ -778,6 +892,7 @@ namespace RepairToolkit
             var menu = new ContextMenuStrip { BackColor = surface, ForeColor = text, ShowImageMargin = false };
             menu.Items.Add(Loc.T("\u25B6 Run"), null, async (s, e) => { if (selected != null) await ExecuteEntry(selected); });
             menu.Items.Add(Loc.T("Copy command"), null, (s, e) => Copy());
+            menu.Items.Add(GuideCatalog.L("Toggle session favorite", "Przełącz ulubione w sesji"), null, (s,e) => ToggleFavorite());
             list.ContextMenuStrip = menu;
             content.Controls.Add(list);
 
@@ -792,6 +907,57 @@ namespace RepairToolkit
                 if (l != null) GoToEntry(l.Target);
             };
             content.Controls.Add(reference);
+        }
+
+        void UpdateCatalogMode()
+        {
+            btnCatalogMode.Text = Program.ShowFullCatalog ? GuideCatalog.L("Catalog: all", "Katalog: pełny") : GuideCatalog.L("Catalog: essentials", "Katalog: podstawowy");
+            btnCatalogMode.FlatAppearance.BorderColor = Program.ShowFullCatalog ? Skin.Accent : Skin.Line;
+        }
+        void UpdateFavoriteButton()
+        {
+            if (btnFavorite == null) return;
+            btnFavorite.Enabled = selected != null;
+            bool exists = selected != null && Program.FavoriteKeys.Contains(CatalogKey(selected));
+            btnFavorite.Text = exists ? GuideCatalog.L("Remove favorite", "Usuń z ulubionych") : GuideCatalog.L("Add favorite", "Dodaj do ulubionych");
+        }
+        void ToggleFavorite()
+        {
+            if (selected == null) return;
+            string key = CatalogKey(selected);
+            if (!Program.FavoriteKeys.Remove(key)) Program.FavoriteKeys.Add(key);
+            UpdateFavoriteButton();
+        }
+        void ShowFavorites()
+        {
+            var menu = new ContextMenuStrip { BackColor = surface, ForeColor = text, ShowImageMargin = false };
+            foreach (Entry e in catalog.SelectMany(c => c.Entries).Where(e => Program.FavoriteKeys.Contains(CatalogKey(e))).OrderBy(e => e.Name))
+            {
+                Entry target = e;
+                var item = new ToolStripMenuItem(target.Name) { BackColor = surface, ForeColor = text, ToolTipText = target.Desc };
+                item.Click += (s,ev) => GoToEntry(target);
+                menu.Items.Add(item);
+            }
+            if (menu.Items.Count == 0) menu.Items.Add(new ToolStripMenuItem(Loc.T("(none yet)")) { Enabled = false });
+            menu.Closed += (s,e) => menu.Dispose();
+            menu.Show(btnFavorites, new Point(0, btnFavorites.Height));
+        }
+
+        static readonly HashSet<string> RestartTools = new HashSet<string>(new[] { "Restart into UEFI setup", "Windows Memory Diagnostic", "Advanced startup", "Network reset - last resort",
+            "Reset TCP/IP stack", "Reset Winsock catalogue", "Reset network stack (TCP/IP + Winsock + DNS cache)", "Schedule a disk check of the system drive at next restart" });
+        static readonly HashSet<string> LowRiskActions = new HashSet<string>(new[] { "Flush DNS cache", "Reset Microsoft Store cache", "Restart graphics driver", "Defender quick scan",
+            "Create restore point", "Print a test page on the default printer" });
+        string ActionLabel(Entry e)
+        {
+            if (e.CopyOnly) return GuideCatalog.L("Recovery instructions", "Instrukcja odzyskiwania");
+            string label;
+            if (RestartTools.Contains(e.Title)) label = GuideCatalog.L("Restart required / possible", "Restart wymagany / możliwy");
+            else if (e.Shell == "Reference") label = GuideCatalog.L("Reference", "Instrukcja");
+            else if (e.Risk == "caution" || e.Risk == "danger" || LowRiskActions.Contains(e.Title) || e.Shell == "Shortcut")
+                label = GuideCatalog.L("Action / changes", "Działanie / zmiany");
+            else if (e.Launch) label = GuideCatalog.L("Open tool", "Otwórz narzędzie");
+            else label = GuideCatalog.L("Check / information", "Test / informacje");
+            return label + (e.Admin ? "  \u2022  " + GuideCatalog.L("Admin", "Admin") : "");
         }
 
         string RiskLabel(string risk)
@@ -814,6 +980,7 @@ namespace RepairToolkit
                 dashboard.Visible = true;
                 dashboard.BringToFront();
                 selected = null;
+                UpdateFavoriteButton();
                 if (!initializing && (DateTime.Now - dashStamp).TotalSeconds > 120) StartDashboard();
                 status.Text = Loc.T("Dashboard");
                 return;
@@ -827,17 +994,18 @@ namespace RepairToolkit
             list.BeginUpdate();
             list.Items.Clear();
             selected = null;
+            UpdateFavoriteButton();
             copy.Enabled = false;
             run.Enabled = false;
             open.Visible = false;
             info.Text = "";
             tips.SetToolTip(info, "");
             bool titleMatch = Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl, Query);
-            foreach (var e in c.Entries.Where(x => Query.Length == 0 || titleMatch || Match(x.SearchText, Query)))
+            foreach (var e in c.Entries.Where(x => EntryVisible(x, Query) && (Query.Length == 0 || titleMatch || Match(x.SearchText, Query))))
             {
                 var item = new ListViewItem(e.Name) { Tag = e };
                 item.SubItems.Add(RiskLabel(e.Risk));
-                item.SubItems.Add((c.Id == "results" ? e.Category.Name + "  \u2022  " : "") + e.Shell.Replace(" (admin)", ""));
+                item.SubItems.Add((c.Id == "results" ? e.Category.Name + "  \u2022  " : "") + ActionLabel(e));
                 item.UseItemStyleForSubItems = false;
                 item.SubItems[1].ForeColor = RiskColor(e.Risk);
                 if (e.CopyOnly) item.SubItems[0].ForeColor = muted;
@@ -861,7 +1029,8 @@ namespace RepairToolkit
                 else info.Text = Loc.T("No commands match the filter");
             }
             status.Text = Loc.F("{0} categories \u2022 {1} commands and links \u2022 {2}", catalog.Count, catalog.Sum(x => x.Entries.Count),
-                Query.Length > 0 ? Loc.T("Filter: ") + Query : Loc.T("Ready - pick a command and click Run"));
+                Query.Length > 0 ? Loc.T("Filter: ") + Query : (showReference ? Loc.T("Ready - pick a command and click Run")
+                    : GuideCatalog.L("Showing ", "Widoczne: ") + list.Items.Count + "/" + c.Entries.Count + GuideCatalog.L(" commands", " poleceń")));
         }
 
         void RenderBlocks(RichTextBox box, Category c)
@@ -911,6 +1080,19 @@ namespace RepairToolkit
         // Jumps to a command: clears the search, selects its category and its row.
         void GoToEntry(Entry target)
         {
+            // Deep links/diagnostic follow-ups must work even when a filter hides the command.
+            if (!Program.ShowFullCatalog && !Essential(target))
+            {
+                Program.ShowFullCatalog = true;
+                UpdateCatalogMode();
+            }
+            if (!MatchesRisk(target))
+            {
+                Program.CatalogRiskFilter = 0;
+                riskFilter.SelectedIndex = 0;
+            }
+            search.Clear();
+            BuildNav("");
             GoToCategory(target.Category.Id);
             foreach (ListViewItem it in list.Items)
                 if (it.Tag == target) { it.Selected = true; it.EnsureVisible(); list.Focus(); break; }
@@ -973,10 +1155,11 @@ namespace RepairToolkit
         void ShowEntry(Entry e)
         {
             selected = e;
+            UpdateFavoriteButton();
             string undo = (e.Risk == "caution" || e.Risk == "danger") ? e.UndoText : "";
             var pills = new List<InfoStrip.Pill>();
             pills.Add(new InfoStrip.Pill { Text = RiskLabel(e.Risk), Color = RiskColor(e.Risk) });
-            pills.Add(new InfoStrip.Pill { Text = e.Shell.Replace(" (admin)", ""), Color = muted });
+            pills.Add(new InfoStrip.Pill { Text = ActionLabel(e), Color = muted });
             if (e.Admin) pills.Add(new InfoStrip.Pill { Text = Loc.T("Administrator"), Color = Skin.Amber });
             string head = RiskLabel(e.Risk) + "  \u2022  " + e.Shell + (e.Admin ? "  \u2022  " + Loc.T("Administrator required") : "");
             info.Set(pills, undo.Length > 0 ? Loc.T("Undo: ") + undo : "");

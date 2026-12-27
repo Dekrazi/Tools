@@ -5,3 +5,6 @@
 bin/
 obj/
 Thumbs.db
+
+# Local QA artifacts and test output (never publish customer or machine data)
+QA-local/

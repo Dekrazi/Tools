@@ -1,4 +1,4 @@
-TOOLS 7.3.1  -  standalone Windows technician toolbox
+TOOLS 7.4  -  standalone Windows technician toolbox
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 
@@ -14,7 +14,7 @@ BUILD (one time, nothing to install)
 NOTHING IS LEFT ON THE PC
   No settings, no log. It always starts in English with the cyan color; the EN / PL buttons and the Color menu
   (green, magenta, cyan, red, white) change language and color for the current run only. The only files it ever creates
-  are the ones you ask for (reports, support bundle, profile backup) and the two Workstation Setup backups.
+  are the ones you explicitly request (reports, support bundle, selected-data backup) and the two Workstation Setup backups made when you run setup.
 
 USE
   * Two tabs: Tool catalog and Operations console. Dashboard is first in the tree above START.
@@ -26,6 +26,13 @@ USE
   * Run diagnostics: actionable findings first; grouped events and provider reasons; passed, unsupported,
     not verified, not tested and context separately. Read-only; cancellation, follow-up tools and optional report.
     PL: Uruchom diagnostykę: najpierw problemy, grupowanie zdarzeń, przyczyny braków, kolejne testy i raport.
+  * Guided troubleshooting: select a symptom on Dashboard, run one suggested test at a time,
+    review output, choose the result, and continue. No automatic repairs. PL: Diagnostyka krok po kroku.
+  * Catalog: essential and all-tool views, risk filter and favorites held only for the current session.
+  * Selective backup: choose paths, preview size and destination, then explicitly confirm.
+    PL: Wybiórcza kopia danych; brak automatycznego kopiowania.
+  * Service session: symptom, before/after notes and action history in memory; copy on request.
+    PL: Zlecenie serwisowe tylko w pamięci, raport kopiowany na żądanie.
   * Left tree: START, DIAGNOSTICS, REPAIR, MAINTENANCE and KNOWLEDGE BASE groups (34 entries: 19 with commands, 15 pages; the Knowledge Base group starts collapsed, click a header to open it).
   * Ctrl+F searches every command by name, code or symptom (slow, no internet, blue screen, will not boot, printer...);
     a "Search results" group gathers all matches in one list. Esc clears. F1 opens "Using Tools".

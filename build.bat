@@ -22,8 +22,7 @@ for /f "usebackq delims=" %%v in (`powershell -NoProfile -Command "$v=[version](
 set "EXE=PCRepairToolkit.exe"
 if defined VER set "EXE=PCRepairToolkit_%VER%.exe"
 
-rem A running copy locks the exe and makes the build fail.
-taskkill /f /im PCRepairToolkit*.exe >nul 2>&1
+rem Close a running copy of the exact target manually before rebuilding.
 
 echo Compiling with: %CSC%
 echo.
@@ -31,7 +30,7 @@ echo.
     /out:%EXE% /win32manifest:app.manifest /win32icon:app.ico ^
     /resource:Catalog.xml,Catalog.xml ^
     /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll ^
-    Program.cs Model.cs Loc.cs Runner.cs Workspace.cs Navigation.cs Dashboard.cs Icons.cs Diagnostics.cs
+    Program.cs Model.cs Loc.cs Runner.cs Workspace.cs Navigation.cs Dashboard.cs Icons.cs Diagnostics.cs GuidedDiagnostics.cs
 
 if errorlevel 1 (
     echo.

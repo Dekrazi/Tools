@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 namespace RepairToolkit
 {
-    // English is the default language; Polish is selected with the PL button and remembered between runs.
+    // English is the default language; Polish is selected with the PL button and remembered only within the current session.
     public static class Loc
     {
         public static bool Pl;

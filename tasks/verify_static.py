@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CS = {"Program.cs", "Model.cs", "Loc.cs", "Runner.cs", "Workspace.cs",
-      "Navigation.cs", "Dashboard.cs", "Icons.cs", "Diagnostics.cs"}
+      "Navigation.cs", "Dashboard.cs", "Icons.cs", "Diagnostics.cs", "GuidedDiagnostics.cs"}
 ORDER = {
     "cpu": ["CPU and chipset: drivers info and search links"],
     "bios": ["Motherboard: info and driver search links"],
@@ -189,8 +189,8 @@ def verify(baseline=None):
         check(changelog.split("## ")[1].splitlines()[0] == display_ver and changelog_txt.startswith("TOOLS " + display_ver)
               and all(h.find("block[@kind='heading']").text == display_ver for h in app_heads),
               "Patch version agrees across both changelogs and embedded EN/PL headings")
-    check(all((ROOT / "tasks" / n).is_file() and n in verifier for n in ("test_workstation.ps1", "test_readonly.ps1", "UiSmoke.cs")),
-          "CI includes in-memory workstation, allowlisted read-only and actual WinForms test harnesses")
+    check(all((ROOT / "tasks" / n).is_file() and n in verifier for n in ("test_workstation.ps1", "test_readonly.ps1", "test_backup.ps1", "UiSmoke.cs")),
+          "CI includes in-memory workstation, backup/network fixtures, allowlisted read-only and actual WinForms test harnesses")
     print(f"Static checks: {len(errors)} failure(s). C# compilation, PowerShell parsing and runtime verification are separate Windows checks.")
     return int(bool(errors))
 

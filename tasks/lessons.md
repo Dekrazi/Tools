@@ -9,3 +9,6 @@
 
 - **Backup before modification:** any failed registry snapshot, failed write or invalid previous backup must stop workstation changes before they start. Test failure paths and restore exact values/types in mocks; never run actual setup automatically in CI.
 - **Test controls on Windows:** palette checks catch contrast errors but live controls with synthetic fixture data exercise layout, rendering, navigation, filtering and safe console cancellation. Windows Server test runners are not the same as Windows 10/11 clients.
+
+- **Redirected interactive input:** encode replies as UTF-8 explicitly for both normal and elevated PowerShell input. Verify Polish and other Unicode names through the actual console and fixture copy, not only an encoded command line.
+- **Fresh scan snapshots:** cached findings are not a new scan. Enable before/after capture only after an explicitly completed scan with a timestamp.

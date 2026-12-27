@@ -45,3 +45,8 @@ This Linux environment contains no .NET Framework compiler, compatible Mono comp
 - Synthetic rules include a healthy disk, missing SMART, denied telemetry, recurring events, app crash, historical memory failures and separate not-tested states. Headless palette test checks five themes and inherited black text fallback (4.5:1 minimum).
 - Additional opt-in catalog actions: one selected adapter restart (caution, explicit validated index, elevation), SFC verify-only (no repair; Windows logs may change when requested). Neither is executed in CI.
 - Manual Windows 10/11, languages, themes, high DPI, UI interaction, UAC, actual hardware and workstation operations remain outstanding. No release without explicit approval.
+
+# Tools 7.4 local candidate QA (2026-12-27)
+Source structure and bilingual catalog checks: zero failures. 187 runnable PowerShell scripts parsed; compiled with warnings as errors; assembly/manifest 7.4.0.0. Local Windows 11 extended collector EN/PL and 14 allowlisted read-only CLI tests passed. Four mocked Workstation Setup combinations, 10 data-backup/network fixture tests, six guided paths, 10 actual WinForms scenarios across five themes and EN/PL passed. The UI exercised actual Unicode stdin and a selected-file copy of disposable fixture data, not customer data; no writes before explicit COPY. Diagnostic snapshots cannot use a stale cached scan as a fresh result.
+Local verified EXE SHA-256: 1E60AF75F5198EA835BF10F7F5E69AF9E3738ABC4E7E2A8AA3817E6AD48D2214.
+Actual Win11 step 2/restore, NVIDIA and SATA readings tested earlier on this machine; included fixes retained. Real Windows 10 client, physical NVMe and all other hardware/repair scenarios remain separate. No public release authorized.

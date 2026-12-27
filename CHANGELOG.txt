@@ -1,3 +1,14 @@
+TOOLS 7.4 - changelog (vs 7.3.1)
+================================
+EN: Six Dashboard symptom shortcuts, guided tests and technician-chosen branches, no automatic repairs.
+    222 visible commands; essential/all tools, risk filter, session favorites; selective backup with preview and COPY, no overwrite; bounded subnet scan with SCAN.
+    Service session before/after notes and history are memory-only; copy report on request.
+    Company Workstation Setup fixed unchanged. NVIDIA fractional temperature, restore DWORD and UTF-8 stdin fixes; readable disabled buttons.
+PL: Sześć skrótów objawów, diagnostyka krok po kroku bez automatycznych napraw.
+    222 widoczne polecenia; podstawowe/pełne, filtr ryzyka, ulubione sesji; wybiórcza kopia z podglądem i COPY bez nadpisywania; skan podsieci po SCAN.
+    Zlecenie, notatki przed/po i historia w pamięci; raport kopiowany na żądanie.
+    Firmowy standard stanowiska bez zmian. Poprawki temperatur NVIDIA, przywracania DWORD, odpowiedzi UTF-8 i czytelności nieaktywnych przycisków.
+
 TOOLS 7.3.1 - changelog (vs 7.3)
 ================================
 EN: Workstation Setup step 2 aborts before changes if backup/identity validation fails;
