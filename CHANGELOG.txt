@@ -1,3 +1,8 @@
+TOOLS 7.4.3 - changelog (vs 7.4.2)
+================================
+EN: The catalog shows all tools by default. Removed the Essentials switch and risk filter. Search, risk labels and confirmation prompts remain available.
+PL: Katalog od razu pokazuje wszystkie narzędzia. Usunięto przełącznik widoku podstawowego i filtr ryzyka. Zachowano wyszukiwanie, oznaczenia ryzyka i potwierdzenia.
+
 TOOLS 7.4.2 - changelog (vs 7.4.1)
 ================================
 EN: Dashboard icons, graphics restart in Essentials, report/menu fixes, removed Favorites, cancellation and session warning.

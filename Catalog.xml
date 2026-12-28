@@ -4538,6 +4538,8 @@ Win+.                     Wybór emoji</block>
   </category>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
+      <block kind="heading">7.4.3</block>
+      <block kind="text">The catalog shows all tools by default. Removed the Essentials switch and risk filter. Search, risk labels and confirmation prompts remain available.</block>
       <block kind="heading">7.4.2</block>
       <block kind="text">Six theme-colored icons on Dashboard symptom shortcuts, no external graphics. Graphics driver restart and VRAM are visible in Essentials.</block>
       <block kind="text">Fixed hidden system-report links and removed session-only Favorites. Reuses all dynamic popup menus and releases them safely. Warns before administrator restart discards session data; cancels old Dashboard scans on window close/rebuild. Extended regression tests.</block>
@@ -4641,6 +4643,8 @@ Win+.                     Wybór emoji</block>
       <block kind="text">Base — tabbed catalog, console with UAC helper, English and Polish</block>
     </reference>
     <reference lang="pl">
+      <block kind="heading">7.4.3</block>
+      <block kind="text">Katalog od razu pokazuje wszystkie narzędzia. Usunięto przełącznik widoku podstawowego i filtr ryzyka. Zachowano wyszukiwanie, oznaczenia ryzyka i potwierdzenia.</block>
       <block kind="heading">7.4.2</block>
       <block kind="text">Sześć ikon skrótów objawowych Pulpitu w kolorze motywu, bez zewnętrznych grafik. Restart sterownika grafiki i VRAM widoczne w katalogu podstawowym.</block>
       <block kind="text">Naprawiono linki do ukrytego raportu i usunięto nietrwałe Ulubione. Ponowne użycie i bezpieczne zwalnianie menu. Ostrzeżenie o utracie sesji przed restartem jako administrator oraz anulowanie starych odczytów Pulpitu po zamknięciu/przebudowie. Rozszerzone testy regresji.</block>

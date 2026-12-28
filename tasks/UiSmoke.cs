@@ -103,7 +103,7 @@ static class UiSmoke
             Check(b.Bottom <= quick.ClientSize.Height && b.Right <= quick.ClientSize.Width, "Symptom shortcut clipped in layout");
         }
         Paint(dashboard);
-        Preview(dashboard, "Tools_7.4.2_Dashboard_fixture.png");
+        Preview(dashboard, "Tools_7.4.3_Dashboard_fixture.png");
     }
 
     static void TestDialog(MainWindow owner)
@@ -159,7 +159,7 @@ static class UiSmoke
             Check(session.Current.Id == "device" && session.Decisions.Count == 1, "Adaptive branch");
             Field<Button>(g, "back").PerformClick(); Pump();
             Check(session.Current.Id == "adapter" && !expected.Enabled, "Back resets evidence");
-            Paint(g); Preview(g, "Tools_7.4.2_Guided_fixture.png"); g.Close(); Pump();
+            Paint(g); Preview(g, "Tools_7.4.3_Guided_fixture.png"); g.Close(); Pump();
         }
     }
     static void TestServiceSession(MainWindow owner)
@@ -179,7 +179,7 @@ static class UiSmoke
             dialog.Show(owner); Pump();
             Check(Field<TextBox>(dialog, "report").Text.Contains("Fixture retest"), "Service session dialog preview missing");
             Check(!Field<TextBox>(dialog, "symptom").ReadOnly && !Field<TextBox>(dialog, "before").ReadOnly && !Field<TextBox>(dialog, "after").ReadOnly, "Service notes must be editable");
-            Preview(dialog, "Tools_7.4.2_Service_fixture.png");
+            Preview(dialog, "Tools_7.4.3_Service_fixture.png");
             Paint(dialog);
             dialog.Close(); Pump();
         }
@@ -268,13 +268,13 @@ static class UiSmoke
             Check(list.Visible && list.Items.Count > 1 && ((Entry)list.Items[0].Tag).Title == "Device Manager", "Driver catalog navigation failed");
             Check(list.Items[0].Text == ((Entry)list.Items[0].Tag).Name, "Wrong localization");
             Paint(list);
+            foreach (var category in Field<List<Category>>(window, "catalog").Where(c => c.Entries.Count > 0))
+            {
+                Call(window, "GoToCategory", category.Id); Pump();
+                Check(list.Items.Cast<ListViewItem>().Select(item => (Entry)item.Tag).SequenceEqual(category.Entries),
+                      "Incomplete catalog category: " + category.Id);
+            }
             Call(window, "GoToCategory", "network"); Pump();
-            int basic = list.Items.Count;
-            var mode = Field<Button>(window, "btnCatalogMode");
-            mode.PerformClick(); Pump();
-            Check(list.Items.Count > basic, "Full catalog did not reveal advanced tools");
-            var risk = Field<ComboBox>(window, "riskFilter"); risk.SelectedIndex = 1; Pump();
-            Check(list.Items.Count > 0 && list.Items.Cast<ListViewItem>().All(i => ((Entry)i.Tag).Risk == "safe"), "Risk filter failed");
             list.Items[0].Selected = true; Pump();
             Check(typeof(MainWindow).GetField("btnFavorites", Inst) == null, "Removed Favorites button still exists");
             foreach (string[] spec in new[] { new[] { "ShowRecent", "menuRecent" }, new[] { "ShowThemeMenu", "menuTheme" } })
@@ -291,19 +291,13 @@ static class UiSmoke
                     Check(!menu.IsDisposed && !menu.Visible, "Dynamic menu disposed during close");
                 }
             }
-            risk.SelectedIndex = 0; Pump(); mode.PerformClick(); Pump();
-            // Basic view contains common GPU actions; advanced tools remain available via search or full view.
             Call(window, "GoToCategory", "gpu"); Pump();
-            Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == "Restart graphics driver"), "GPU restart missing from essentials");
+            Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == "Restart graphics driver"), "GPU restart missing from catalog");
             const string advancedGpu = "Monitors (manufacturer, model, year)";
-            Check(!list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Advanced command visible in essentials");
+            Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Advanced GPU tool missing by default");
             search.Text = advancedGpu; Pump();
             Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Search did not find advanced GPU tool");
             search.Clear(); Pump(); Call(window, "GoToCategory", "gpu"); Pump();
-            mode.PerformClick(); Pump();
-            Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Full view missing advanced GPU tool");
-            mode.PerformClick(); Pump();
-            Check(!list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Essentials did not hide advanced GPU tool");
             Call(window, "GoToCategory", "drivers"); Pump();
             search.Text = "zzzzzzzzzzz-no-tool"; Pump();
             Check(list.Items.Count == 0 && !Field<Button>(window,"run").Enabled, "Search no-results not safe");
@@ -312,7 +306,7 @@ static class UiSmoke
             search.Clear(); Pump();
             Call(window, "GoToCategory", "changelog"); Pump();
             var reference = Field<RichTextBox>(window, "reference");
-            Check(reference.Visible && reference.Text.Contains("7.4.2"), "Versioned changelog missing");
+            Check(reference.Visible && reference.Text.Contains("7.4.3"), "Versioned changelog missing");
             Call(window, "GoToCategory", "dashboard"); Pump();
             Check(dashboard.Visible && ws.SelectedTab == Field<WorkspacePage>(window,"catalogTab"), "Dashboard return failed");
             TestDialog(window);

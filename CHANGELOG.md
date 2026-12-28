@@ -2,6 +2,12 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.4.3
+
+- The catalog shows all tools by default. Removed the Essentials switch and risk filter. Search, risk labels and confirmation prompts remain available.
+
+**PL:** Katalog od razu pokazuje wszystkie narzędzia. Usunięto przełącznik widoku podstawowego i filtr ryzyka. Zachowano wyszukiwanie, oznaczenia ryzyka i potwierdzenia.
+
 ## 7.4.2
 
 - **Dashboard:** six distinct theme-colored icons drawn inside the EXE. Graphics driver restart and VRAM are available in Essentials.

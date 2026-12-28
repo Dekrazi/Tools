@@ -110,3 +110,8 @@ Local verification (Windows 11):
 - Removed transient Favorites by user request; Recent stays session-only. Reused Recent/theme menus and released popups after the message loop; corrected hidden report navigation; warning before elevated restart discards memory-only notes; cancels slow Dashboard collector when the form closes/rebuilds.
 - Full local Windows 11 QA passed (37 static checks, 187 script/CLI entries, 11 backup/network fixtures, 14 read-only invocations, guide and diagnostic selftests). Actual WinForms 10 scenarios and extra language/theme rebuild: icon alpha/distinctness/bounds, menu open/close/reuse, hidden report fixture, basic/full/search, session notes, cancellation and parent close. Actual standalone start/close exit 0.
 - Local candidate EXE 7.4.2.0 SHA-256 8E39789C70DCE0AE3C6D35E7D75E1A9D2AE4E5827C842F3FDDDADB9047CC7CA0. No automatic repair or live network sweep. User explicitly authorized master integration after QA; only fast-forward after branch CI. Release tag not authorized. Real Windows 10 client and physical NVMe remain separate checks.
+# MAINT-004 - full tool catalog
+- [x] Program.cs: remove Essentials and the risk selector, including their state and layout row. Keep risk labels and confirmation prompts.
+- [x] README.md/txt and tasks/UiSmoke.cs: document the default catalog and verify every visible category against its ordered entries, search and navigation.
+- [x] Local Windows 11: static verification and verify_windows.ps1 passed, including 187 scripts, 14 read-only invocations and 10 WinForms scenarios (PL/EN, five themes). Development build 7.4.2.0 SHA-256 5879F9E9F151DDB61B27552466C85D737958F0C333BE82DE67C9EC4AD68589FB.
+- [ ] MAINT-003 still requires physical NVMe and Windows 10 client testing.

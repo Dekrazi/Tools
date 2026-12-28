@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("7.4.2.0")]
+[assembly: AssemblyVersion("7.4.3.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -28,8 +28,6 @@ namespace RepairToolkit
         public static DateTime SavedDashStamp;
         public static List<string> RecentKeys = new List<string>();   // commands run in this session (survives the EN/PL rebuild)
         public static readonly Dictionary<string, GuideSession> GuidedSessions = new Dictionary<string, GuideSession>();
-        public static bool ShowFullCatalog;
-        public static int CatalogRiskFilter;
 
         [STAThread]
         static int Main(string[] args)
@@ -147,8 +145,7 @@ namespace RepairToolkit
         class LinkSpan { public int Start, Length; public Entry Target; }
         readonly bool isAdmin = CommandRunner.IsAdmin();
         Entry reportEntry;
-        Button btnRp, btnRecent, btnTheme, btnCatalogMode;
-        ComboBox riskFilter;
+        Button btnRp, btnRecent, btnTheme;
         bool restorePointFirst;
         Entry lastEntry;
         string lastParam, lastFind = "";
@@ -697,41 +694,9 @@ namespace RepairToolkit
         string Query { get { return search.Text.Trim(); } }
         static bool Match(string s, string q) { return s != null && s.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0; }
 
-        // Curate the first view without removing valid tools from search or advanced mode.
-        static readonly HashSet<string> EssentialTitles = new HashSet<string>(new[] {
-            "Hardware inventory (what this PC has)", "Self-test: long command (changes nothing)", "Save a support bundle to a folder",
-            "Reliability Monitor", "CPU and chipset: drivers info and search links", "Motherboard: info and driver search links",
-            "BIOS version info", "Boot mode (UEFI or Legacy) and Secure Boot", "RAM modules and configured speed",
-            "GPU and driver details", "Restart graphics driver", "Dedicated VRAM (correct for cards over 4 GB)", "Battery wear", "Battery health report", "Open Event Viewer",
-            "Last crash summary (stop code and minidumps)", "Disk Management", "SMART counters (temperature, wear, power-on hours, errors)",
-            "Back up selected files and folders", "Restart Windows Explorer", "Restart audio services", "Open Windows Update",
-            "DISM \u2014 repair component store", "SFC \u2014 repair system files", "Domain secure channel check", "Time sync status",
-            "Windows Memory Diagnostic", "Device Manager", "Devices with errors", "USB devices and their status",
-            "Restart print spooler", "Clear the print queue and restart the spooler", "Print a test page on the default printer",
-            "Microsoft Defender status", "Firewall status", "BitLocker status", "Disk Cleanup", "Find large folders",
-            "Flush DNS cache", "Restart a network adapter", "Ping a host", "Test a TCP port on a host", "Latency and packet loss test (gateway and internet)"
-        }.Concat(GuideCatalog.Plans.SelectMany(p => p.Steps.Select(s => s.Command))));
-
-        static bool Essential(Entry e)
-        {
-            return e.Category.Id == "workstation" || e.Category.Entries.FirstOrDefault() == e ||
-                   EssentialTitles.Contains(e.Title);
-        }
-        bool MatchesRisk(Entry e)
-        {
-            int filter = Program.CatalogRiskFilter;
-            if (filter <= 0 || filter > 4) return true;
-            return e.Risk == new[] { "", "safe", "info", "caution", "danger" }[filter];
-        }
-        bool EntryVisible(Entry e, string q)
-        {
-            // Search always reaches the entire catalog (within the chosen risk filter).
-            return MatchesRisk(e) && (q.Length > 0 || Program.ShowFullCatalog || Essential(e));
-        }
-
         bool CategoryMatches(Category c, string q)
         {
-            return q.Length == 0 || c.Entries.Any(e => EntryVisible(e, q) && Match(e.SearchText, q)) ||
+            return q.Length == 0 || c.Entries.Any(e => Match(e.SearchText, q)) ||
                    Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl + (c.Entries.Count == 0 ? " " + c.BlockText : ""), q);
         }
 
@@ -765,7 +730,7 @@ namespace RepairToolkit
                     Id = "results", Title = "Search results", TitlePl = "Wyniki wyszukiwania", Group = "Search",
                     Description = "Every command that matches the search, from all categories.", DescriptionPl = "Każde polecenie pasujące do wyszukiwania, ze wszystkich kategorii."
                 };
-                foreach (var c in catalog) foreach (var en in c.Entries) if (EntryVisible(en, q) && Match(en.SearchText, q)) results.Entries.Add(en);
+                foreach (var c in catalog) foreach (var en in c.Entries) if (Match(en.SearchText, q)) results.Entries.Add(en);
                 if (results.Entries.Count > 0)
                 {
                     var rg = nav.Nodes.Add(GroupLabel("Search"));
@@ -783,7 +748,7 @@ namespace RepairToolkit
                 foreach (var c in members)
                 {
                     bool catMatch = Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl, q);
-                    int count = c.Entries.Count(e => EntryVisible(e, q) && (q.Length == 0 || catMatch || Match(e.SearchText, q)));
+                    int count = c.Entries.Count(e => q.Length == 0 || catMatch || Match(e.SearchText, q));
                     var n = groupNode.Nodes.Add(c.Name + (c.Entries.Count > 0 ? "  (" + count + ")" : ""));
                     n.Tag = c;
                     if (first == null) first = n;
@@ -820,10 +785,9 @@ namespace RepairToolkit
         // ============================================================ catalog tab
         void BuildCatalogTab()
         {
-            var center = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 5, ColumnCount = 1, Padding = new Padding(18, 12, 18, 8), BackColor = bg };
+            var center = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1, Padding = new Padding(18, 12, 18, 8), BackColor = bg };
             center.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
             center.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            center.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             center.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             center.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             catalogPane = center;
@@ -834,18 +798,6 @@ namespace RepairToolkit
             center.Controls.Add(heading, 0, 0);
             center.Controls.Add(subtitle, 0, 1);
 
-            var filters = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, AutoScroll = true, Padding = new Padding(0, 3, 0, 0), Margin = Padding.Empty, BackColor = bg };
-            btnCatalogMode = Skin.Button("");
-            btnCatalogMode.Click += (s,e) => { Program.ShowFullCatalog = !Program.ShowFullCatalog; UpdateCatalogMode(); BuildNav(Query); };
-            tips.SetToolTip(btnCatalogMode, GuideCatalog.L("Essentials hides less common commands. Search still finds every command.", "Widok podstawowy ukrywa rzadziej używane polecenia. Wyszukiwanie nadal obejmuje wszystkie polecenia."));
-            UpdateCatalogMode();
-            riskFilter = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Skin.Panel, ForeColor = Skin.Text, Width = 165,
-                Font = new Font("Segoe UI", 9.5f), Margin = new Padding(4, 5, 8, 0) };
-            riskFilter.Items.AddRange(new object[] { GuideCatalog.L("All risk levels", "Wszystkie poziomy ryzyka"), Loc.T("Low"), Loc.T("Info"), Loc.T("Caution"), Loc.T("High") });
-            riskFilter.SelectedIndex = Math.Max(0, Math.Min(4, Program.CatalogRiskFilter));
-            riskFilter.SelectedIndexChanged += (s,e) => { Program.CatalogRiskFilter = riskFilter.SelectedIndex; BuildNav(Query); };
-            filters.Controls.AddRange(new Control[] { btnCatalogMode, riskFilter });
-            center.Controls.Add(filters, 0, 2);
 
             // slim toolbar: Run / Copy command / Open page + one line about the selected entry (full text is in the row tooltip)
             toolbar = new Panel { Dock = DockStyle.Fill, BackColor = bg, Margin = Padding.Empty };
@@ -878,10 +830,10 @@ namespace RepairToolkit
             toolbar.Controls.Add(info);      // fill first
             toolbar.Controls.Add(buttons);
             toolbar.Controls.Add(rightBar);
-            center.Controls.Add(toolbar, 0, 3);
+            center.Controls.Add(toolbar, 0, 2);
 
             content = new Panel { Dock = DockStyle.Fill, BackColor = bg };
-            center.Controls.Add(content, 0, 4);
+            center.Controls.Add(content, 0, 3);
 
             list = Skin.Grid(Loc.T("Command / tool"), Loc.T("Risk"), GuideCatalog.L("Action / requirements", "Działanie / wymagania"));
             list.ShowItemToolTips = true;
@@ -921,11 +873,6 @@ namespace RepairToolkit
             content.Controls.Add(reference);
         }
 
-        void UpdateCatalogMode()
-        {
-            btnCatalogMode.Text = Program.ShowFullCatalog ? GuideCatalog.L("Catalog: all", "Katalog: pełny") : GuideCatalog.L("Catalog: essentials", "Katalog: podstawowy");
-            btnCatalogMode.FlatAppearance.BorderColor = Program.ShowFullCatalog ? Skin.Accent : Skin.Line;
-        }
         ContextMenuStrip PreparePopup(ref ContextMenuStrip popup, bool imageMargin)
         {
             if (popup == null || popup.IsDisposed)
@@ -1016,7 +963,7 @@ namespace RepairToolkit
             info.Text = "";
             tips.SetToolTip(info, "");
             bool titleMatch = Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl, Query);
-            foreach (var e in c.Entries.Where(x => EntryVisible(x, Query) && (Query.Length == 0 || titleMatch || Match(x.SearchText, Query))))
+            foreach (var e in c.Entries.Where(x => Query.Length == 0 || titleMatch || Match(x.SearchText, Query)))
             {
                 var item = new ListViewItem(e.Name) { Tag = e };
                 item.SubItems.Add(RiskLabel(e.Risk));
@@ -1095,17 +1042,6 @@ namespace RepairToolkit
         // Jumps to a command: clears the search, selects its category and its row.
         void GoToEntry(Entry target)
         {
-            // Deep links/diagnostic follow-ups must work even when a filter hides the command.
-            if (!Program.ShowFullCatalog && !Essential(target))
-            {
-                Program.ShowFullCatalog = true;
-                UpdateCatalogMode();
-            }
-            if (!MatchesRisk(target))
-            {
-                Program.CatalogRiskFilter = 0;
-                riskFilter.SelectedIndex = 0;
-            }
             search.Clear();
             BuildNav("");
             GoToCategory(target.Category.Id);
