@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace RepairToolkit
@@ -119,7 +120,7 @@ namespace RepairToolkit
         static readonly Font fText = new Font("Segoe UI", 9.5f);
         static readonly Font fMuted = new Font("Segoe UI", 9);
 
-        Panel head, scroller, quickPanel;
+        Panel head, scroller, quickPanel, overviewPanel;
         FlowLayoutPanel quickChoices;
         ThinScroll thin;
         Label title, subtitle, stamp;
@@ -180,8 +181,35 @@ namespace RepairToolkit
             quickPanel.Controls.Add(quickChoices);
             quickPanel.Controls.Add(quickTitle);
             quickPanel.SizeChanged += (s,e) => PlaceQuickChoices();
+            overviewPanel = new Panel { Dock = DockStyle.Top, BackColor = Skin.Bg, Padding = new Padding(18, 0, 12, 4), Height = 42 };
+            var overviewChoices = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Skin.Bg, WrapContents = true, Margin = Padding.Empty };
+            foreach (string command in new[] { "PC overview (one screen)", "Hardware inventory (what this PC has)" })
+            {
+                string target = command;
+                var button = Skin.Button(Loc.T(target), false, true);
+                button.Tag = target;
+                button.Margin = new Padding(0, 0, 6, 6);
+                button.Click += (s,e) => Raise(target);
+                overviewChoices.Controls.Add(button);
+            }
+            overviewPanel.Controls.Add(overviewChoices);
+            overviewPanel.SizeChanged += (s,e) =>
+            {
+                int width = Math.Max(1, overviewPanel.ClientSize.Width - overviewPanel.Padding.Horizontal);
+                int needed = 0, row = 0, height = 0, rowHeight = 0;
+                foreach (Control c in overviewChoices.Controls)
+                {
+                    Size size = c.GetPreferredSize(Size.Empty);
+                    int span = size.Width + c.Margin.Horizontal;
+                    if (row > 0 && row + span > width) { needed += rowHeight; row = 0; rowHeight = 0; }
+                    row += span; rowHeight = Math.Max(rowHeight, size.Height + c.Margin.Vertical);
+                }
+                height = needed + rowHeight + overviewPanel.Padding.Vertical;
+                if (height > 0 && overviewPanel.Height != height) overviewPanel.Height = height;
+            };
             Controls.Add(scroller);
             Controls.Add(quickPanel);
+            Controls.Add(overviewPanel);
             Controls.Add(head);
             PlaceQuickChoices();
             PlaceHeader();
@@ -228,13 +256,28 @@ namespace RepairToolkit
             canvas.Invalidate();
         }
 
+        public void SetPartialData(DashData d)
+        {
+            if (!loading || d == null || !HasReadings(d)) return;
+            d.Values["dashboard.incomplete"] = "1";
+            d.Values["warn.coverage"] = "partial";
+            d.Values["warn.scan"] = "0";
+            canvas.SetCards(BuildCards(d));
+        }
+
+        static bool HasReadings(DashData d)
+        {
+            return d != null && (d.Volumes.Count > 0 || d.Disks.Count > 0 || d.Warnings.Count > 0 ||
+                d.Values.Keys.Any(k => k != "admin" && k != "dashboard.incomplete" && !k.StartsWith("warn.")));
+        }
+
         public void SetData(DashData d, DateTime when)
         {
             loading = false;
-            failed = d == null || (d.Values.Count == 0 && d.Volumes.Count == 0);
+            failed = !HasReadings(d);
             refresh.Enabled = true;
             diagnostic.Enabled = true;
-            stamp.Text = failed ? "" : Loc.F("Updated {0}", when.ToString("HH:mm:ss"));
+            stamp.Text = failed ? "" : d.Get("dashboard.incomplete") == "1" ? Loc.T("Partial snapshot - refresh to retry") : Loc.F("Updated {0}", when.ToString("HH:mm:ss"));
             PlaceHeader();
             canvas.SetCards(failed ? new List<Card>() : BuildCards(d));
         }
@@ -430,7 +473,8 @@ namespace RepairToolkit
                 warn.Lines.Add(L(KWarn, f.Title, "", 0, c, f.Command ?? "PC overview (one screen)"));
             }
             bool complete = d.Get("warn.scan") == "1" && d.Get("warn.coverage") != "partial" && !findings.Exists(DiagnosticEngine.Unverified);
-            if (actionable.Count == 0) warn.Lines.Add(L(KBig, complete ? Loc.T("No issues detected") : Loc.T("No issues detected in available checks"), "", 0, complete ? Skin.Ok : Skin.Muted));
+            if (actionable.Count == 0) warn.Lines.Add(L(KBig, d.Get("dashboard.incomplete") == "1" ? Loc.T("Checks not finished") :
+                complete ? Loc.T("No issues detected") : Loc.T("No issues detected in available checks"), "", 0, complete ? Skin.Ok : Skin.Muted));
             if (!complete) warn.Lines.Add(L(KMuted, Loc.T("Some checks were unavailable.")));
 
             // Surface actionable issues first, without hiding the existing overview cards.
@@ -442,7 +486,7 @@ namespace RepairToolkit
 
             var go = new Card { Title = Loc.T("SHORTCUTS"), Icon = "quickfix" };
             go.Lines.Add(L(KMuted, Loc.T("Shortcuts select tools; repairs require Run.")));
-            foreach (string t in new string[] { "Hardware inventory (what this PC has)", "PC overview (one screen)", "Full system report", "Last 20 system errors", "Flush DNS cache", "Restart a network adapter", "Restart print spooler", "Device Manager", "Open Windows Update" })
+            foreach (string t in new string[] { "Full system report", "Last 20 system errors", "Flush DNS cache", "Restart a network adapter", "Restart print spooler", "Device Manager", "Open Windows Update" })
                 go.Lines.Add(L(KLink, Loc.T(t), "", 0, Skin.Accent, t));
             cards.Add(go);
             return cards;

@@ -392,7 +392,8 @@ namespace RepairToolkit
                 foreach (var e in Catalog.Load().SelectMany(c => c.Entries).Where(x => x.Title.Contains("2. User settings") || x.Title == "Dashboard data"))
                     foreach (bool pl in new[] { false, true }) { Loc.Pl = pl; if (CommandRunner.ScriptArguments(CommandRunner.Wrap((e.Title == "Dashboard data" ? "$global:ToolsDiagnosticScan = $true;\r\n" : "") + e.Code)).Length > 31020) return 5; }
                 // The inherited long-command self-test is non-destructive; exercise real PowerShell quoting in both languages.
-                var probe = Catalog.Load().SelectMany(c => c.Entries).First(x => x.Title == "Self-test: long command (changes nothing)");
+                var probe = new Entry { Title = "QA long command", Shell = "PowerShell", Risk = "safe",
+                    Code = "#" + new string('x', 14500) + "\r\nWrite-Output 'OK - Zażółć gęślą jaźń'" };
                 foreach (bool pl in new[] { false, true })
                 {
                     Loc.Pl = pl;

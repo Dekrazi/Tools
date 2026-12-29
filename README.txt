@@ -1,4 +1,4 @@
-TOOLS 7.4.3  -  standalone Windows technician toolbox
+TOOLS 7.4.4  -  standalone Windows technician toolbox
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 
@@ -17,9 +17,9 @@ NOTHING IS LEFT ON THE PC
   are the ones you explicitly request (reports, support bundle, selected-data backup) and the two Workstation Setup backups made when you run setup.
 
 USE
-  * Two tabs: Tool catalog and Operations console. Dashboard is first in the tree above START.
+  * Two tabs: Tool catalog and Operations console. Dashboard is first in the tree.
     Ctrl+1 Dashboard; Ctrl+2 return to the last catalog category; Ctrl+3 Operations console.
-    Dashboard shows read-only hardware, network, restart and Needs attention readings. Missing data is n/a.
+    Dashboard shows read-only hardware, network, restart and Needs attention readings. Readings appear progressively; 45-second limit, partial results retained and labelled. Missing data is n/a.
     CPU core temperature is not inferred from ACPI zones. NVIDIA/SSD readings depend on available interfaces and permissions.
     Dashboard shortcuts select DNS flush, single-adapter restart, spooler, Device Manager and Windows Update.
     Repairs require Run and applicable confirmation. The latency/loss test runs only on demand. The version number is shown left of the Color menu.
@@ -33,7 +33,7 @@ USE
     PL: Wybiórcza kopia danych; brak automatycznego kopiowania.
   * Service session: symptom, before/after notes and action history in memory; copy on request.
     PL: Zlecenie serwisowe tylko w pamięci, raport kopiowany na żądanie.
-  * Left tree: START, DIAGNOSTICS, REPAIR, MAINTENANCE and KNOWLEDGE BASE groups (34 entries: 19 with commands, 15 pages; the Knowledge Base group starts collapsed, click a header to open it).
+  * Left tree: DIAGNOSTICS, REPAIR, MAINTENANCE, WORKSTATION SETUP and KNOWLEDGE BASE; Setup and Knowledge Base start collapsed.
   * Ctrl+F searches every command by name, code or symptom (slow, no internet, blue screen, will not boot, printer...);
     a "Search results" group gathers all matches in one list. Esc clears. F1 opens "Using Tools".
   * A shield before a command means it needs administrator rights. Caution / High commands show a "how to undo" note.
@@ -73,9 +73,9 @@ WORKSTATION SETUP (Maintenance group, last category; output follows the app lang
     7. Programs and Features     - opens the classic Control Panel list of installed programs.
   Restore user settings / Restore machine settings (admin) put the first saved values back (they work for either set).
   Backups: %LOCALAPPDATA%\ToolsSetupBackup\user.json and %ProgramData%\ToolsSetupBackup\machine.json.
-  If steps 1 and 2 print nothing on a PC with strict security software, run Start > "Self-test: long command" (changes nothing).
+  If steps 1 and 2 print nothing, check Windows Security protection history or the antivirus log.
 
-START HERE
+DASHBOARD / SYSTEM INFORMATION
   "PC overview" (one screen) and "Hardware inventory" (a short list: motherboard, processor, memory, graphics, storage).
 
 COMMAND LINE (no window)

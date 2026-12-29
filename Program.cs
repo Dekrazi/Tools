@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("7.4.3.0")]
+[assembly: AssemblyVersion("7.4.4.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -136,7 +136,7 @@ namespace RepairToolkit
         bool initializing = true;
         TreeNode hotNode;
         ContextMenuStrip menuQuick, menuRecent, menuTheme;
-        readonly HashSet<string> collapsedGroups = new HashSet<string> { "Reference" };   // Knowledge Base starts collapsed
+        readonly HashSet<string> collapsedGroups = new HashSet<string> { "Reference", "Workstation" };   // Knowledge Base starts collapsed
         readonly ToolTip tips = new ToolTip { AutoPopDelay = 30000 };
         float zoom = 1f;
         readonly Dictionary<string, Entry> entryByTitle = new Dictionary<string, Entry>();
@@ -310,7 +310,12 @@ namespace RepairToolkit
             dashCancellation = cancellation;
             string output = null;
             bool cancelled = false;
-            try { output = await Task.Run(() => CommandRunner.RunHidden(dashEntry, 90000, cancellation.Token, false)); }
+            var progress = new Progress<string>(partial =>
+            {
+                if (!IsDisposed && !dashboard.IsDisposed && ReferenceEquals(dashCancellation, cancellation))
+                    dashboard.SetPartialData(DashData.Parse(partial));
+            });
+            try { output = await Task.Run(() => CommandRunner.RunDashboard(dashEntry, 45000, cancellation.Token, p => ((IProgress<string>)progress).Report(p))); }
             catch (Exception) { output = null; }
             finally
             {
@@ -702,7 +707,7 @@ namespace RepairToolkit
 
         string GroupLabel(string group)
         {
-            return group == "Setup" ? Loc.T("START") : group == "Search" ? Loc.T("SEARCH RESULTS") : group == "Diagnostics" ? Loc.T("DIAGNOSTICS") : group == "Repair" ? Loc.T("REPAIR") : group == "Maintenance" ? Loc.T("MAINTENANCE") : Loc.T("KNOWLEDGE BASE");
+            return group == "Setup" ? Loc.T("START") : group == "Search" ? Loc.T("SEARCH RESULTS") : group == "Diagnostics" ? Loc.T("DIAGNOSTICS") : group == "Repair" ? Loc.T("REPAIR") : group == "Maintenance" ? Loc.T("MAINTENANCE") : group == "Workstation" ? Loc.T("WORKSTATION SETUP") : Loc.T("KNOWLEDGE BASE");
         }
 
         void BuildNav(string q)

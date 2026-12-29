@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <catalog>
-  <category id="start" group="Setup" title="Start here" titlePl="Start" description="A one-screen overview of this PC and the first things to check." descriptionPl="Przegląd tego komputera na jednym ekranie i pierwsze rzeczy do sprawdzenia.">
+  <category id="sysinfo" title="System Information" group="Diagnostics" description="Identify Windows, uptime and installed software; open the system report or save a support bundle." titlePl="Informacje o systemie" descriptionPl="Rozpoznaj system, czas pracy i zainstalowane oprogramowanie; otwórz raport systemu lub zapisz pakiet diagnostyczny.">
     <command title="PC overview (one screen)" titlePl="Przegląd komputera (jeden ekran)" risk="safe" shell="PowerShell" admin="false" quick="ps" keywords="overview hardware components specs what hardware specs what pc parts list" keywordsPl="przegląd sprzęt podzespoły specyfikacja jaki sprzęt specyfikacja jaki komputer lista części">
       <description>Computer, user, domain, Windows, uptime, CPU, RAM, free space on the system drive, IP address, whether the app runs as administrator, pending restart and battery.</description>
       <descriptionPl>Komputer, użytkownik, domena, Windows, czas pracy, procesor, RAM, wolne miejsce na dysku systemowym, adres IP, czy aplikacja działa jako administrator, oczekujący restart i bateria.</descriptionPl>
@@ -67,166 +67,6 @@ foreach ($d in @(Get-PhysicalDisk -ErrorAction SilentlyContinue | Sort-Object De
   Show 'Storage' 'Dyski' ('{0}, {1} GB ({2}, {3})' -f $d.FriendlyName, [math]::Round($d.Size / 1e9), $kind, $d.HealthStatus)
 }</code>
     </command>
-    <command title="Self-test: long command (changes nothing)" titlePl="Autotest: długie polecenie (niczego nie zmienia)" risk="safe" shell="PowerShell" admin="false" keywords="test self-test long command blocked antivirus does not run no output setup steps" keywordsPl="test autotest długie polecenie zablokowane antywirus nie działa brak wyniku kroki przygotowania">
-      <description>Starts a deliberately long command (about 15,000 characters) to check that Windows and your security software let long commands run. It only prints a result and changes nothing. Run it before the Workstation Setup machine and user steps.</description>
-      <descriptionPl>Uruchamia celowo długie polecenie (około 15 000 znaków), aby sprawdzić, czy Windows i oprogramowanie zabezpieczające pozwalają uruchamiać długie polecenia. Tylko wypisuje wynik i niczego nie zmienia. Uruchom przed krokami ustawień komputera i użytkownika w Przygotowaniu stanowiska.</descriptionPl>
-      <code># Self-test: this script is long on purpose (about 15,000 characters of comments) to prove that Windows can start long commands on this PC. It changes nothing.
-# 0001 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0002 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0003 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0004 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0005 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0006 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0007 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0008 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0009 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0010 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0011 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0012 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0013 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0014 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0015 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0016 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0017 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0018 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0019 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0020 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0021 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0022 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0023 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0024 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0025 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0026 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0027 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0028 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0029 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0030 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0031 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0032 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0033 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0034 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0035 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0036 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0037 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0038 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0039 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0040 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0041 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0042 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0043 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0044 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0045 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0046 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0047 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0048 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0049 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0050 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0051 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0052 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0053 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0054 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0055 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0056 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0057 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0058 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0059 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0060 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0061 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0062 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0063 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0064 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0065 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0066 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0067 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0068 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0069 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0070 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0071 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0072 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0073 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0074 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0075 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0076 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0077 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0078 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0079 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0080 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0081 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0082 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0083 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0084 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0085 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0086 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0087 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0088 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0089 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0090 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0091 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0092 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0093 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0094 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0095 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0096 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0097 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0098 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0099 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0100 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0101 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0102 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0103 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0104 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0105 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0106 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0107 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0108 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0109 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0110 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0111 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0112 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0113 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0114 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0115 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0116 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0117 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0118 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0119 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0120 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0121 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0122 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0123 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0124 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0125 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0126 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0127 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0128 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0129 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0130 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0131 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0132 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0133 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0134 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0135 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0136 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0137 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0138 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0139 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0140 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-# 0141 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0142 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0143 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0144 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0145 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0146 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0147 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0148 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0149 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 0150 edge cases for the quoting: \" \\" \\\" "" ' ` $ % &amp; | &lt; &gt; ^ ąęłżźćńó ----------------------------------------
-$sample = 'Zażółć gęślą jaźń - "cudzysłów" i C:\Temp\ oraz ukośnik na końcu \'
-Tr 'OK - a long command (more than 15,000 characters) started and ran on this PC. Nothing was changed.' 'OK - długie polecenie (ponad 15 000 znaków) uruchomiło się na tym komputerze. Nic nie zostało zmienione.'
-Tr "Special characters arrived intact: $sample" "Znaki specjalne dotarły bez zmian: $sample"</code>
-    </command>
-  </category>
-  <category id="sysinfo" title="System Information" group="Diagnostics" description="Identify Windows, uptime and installed software; open the system report or save a support bundle." titlePl="Informacje o systemie" descriptionPl="Rozpoznaj system, czas pracy i zainstalowane oprogramowanie; otwórz raport systemu lub zapisz pakiet diagnostyczny.">
     <command title="Full system summary" risk="safe" shell="CMD / PowerShell" admin="false" titlePl="Pełne podsumowanie systemu" quick="cmd" keywords="system information windows version build what hardware specs what pc parts list" keywordsPl="informacje o systemie wersja windows kompilacja jaki sprzęt specyfikacja jaki komputer lista części">
       <description>OS build, system type, domain/workgroup and basic configuration.</description>
       <descriptionPl>Wersja systemu, typ systemu, domena/grupa robocza i podstawowa konfiguracja.</descriptionPl>
@@ -310,6 +150,28 @@ if ($r) { $r | Format-Table -AutoSize; Tr '10 = perfectly stable, below 5 = freq
       <description>Collect a performance and configuration report; may take about a minute and requires diagnostics permissions.</description>
       <descriptionPl>Zbiera raport o wydajności i konfiguracji; może potrwać około minuty i wymaga uprawnień diagnostycznych.</descriptionPl>
       <code>perfmon /report</code>
+    </command>
+    <command title="Activation status" titlePl="Stan aktywacji" risk="safe" shell="PowerShell" admin="false" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
+      <description>Shows license status and the last 5 characters of the product key.</description>
+      <descriptionPl>Pokazuje stan licencji i ostatnie 5 znaków klucza produktu.</descriptionPl>
+      <code>cscript //nologo $env:SystemRoot\System32\slmgr.vbs /dli</code>
+    </command>
+    <command title="Activation expiry" titlePl="Ważność aktywacji" risk="safe" shell="PowerShell" admin="false" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
+      <description>Shows until when Windows is licensed (volume / KMS licenses expire and renew).</description>
+      <descriptionPl>Pokazuje, do kiedy Windows jest licencjonowany (licencje zbiorcze / KMS wygasają i odnawiają się).</descriptionPl>
+      <code>cscript //nologo $env:SystemRoot\System32\slmgr.vbs /xpr</code>
+    </command>
+    <command title="Windows product key from BIOS" titlePl="Klucz produktu Windows z BIOS-u" risk="info" shell="PowerShell" admin="false" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
+      <description>Shows the OEM product key stored in the firmware, if any. It is a full key: handle it with care.</description>
+      <descriptionPl>Pokazuje klucz produktu OEM zapisany w firmware, jeśli istnieje. To pełny klucz: obchodź się z nim ostrożnie.</descriptionPl>
+      <code>$k = (Get-CimInstance SoftwareLicensingService).OA3xOriginalProductKey
+if ($k) { "Key in firmware: " + $k } else { "No product key is stored in the firmware (normal for volume-licensed or older PCs)." }</code>
+    </command>
+    <command title="Office activation status" titlePl="Stan aktywacji Office" risk="safe" shell="PowerShell" admin="false" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
+      <description>Reads the licence status of classic Office installations (ospp.vbs). Microsoft 365 Apps are checked under File &gt; Account.</description>
+      <descriptionPl>Odczytuje stan licencji klasycznych instalacji Office (ospp.vbs). Aplikacje Microsoft 365 sprawdzisz w Plik &gt; Konto.</descriptionPl>
+      <code>$o = Get-ChildItem "$env:ProgramFiles\Microsoft Office", "${env:ProgramFiles(x86)}\Microsoft Office" -Filter ospp.vbs -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($o) { cscript //nologo $o.FullName /dstatus } else { "ospp.vbs was not found. Microsoft 365 Apps use a different licensing mechanism: check File &gt; Account in any Office app." }</code>
     </command>
   </category>
   <category id="cpu" title="CPU &amp; Temperatures" group="Diagnostics" description="Processor details, load and the temperature sensors Windows exposes natively." titlePl="Procesor i temperatury" descriptionPl="Dane procesora, obciążenie i czujniki temperatury dostępne natywnie w Windows.">
@@ -1264,10 +1126,25 @@ if ($c.PartOfDomain) { nltest ("/dsgetdc:" + $c.Domain) } else { "This PC is not
       <descriptionPl>Wykonuje dokładniejsze skanowanie uszkodzeń bez ich naprawiania.</descriptionPl>
       <code>DISM /Online /Cleanup-Image /ScanHealth</code>
     </command>
+    <command title="SFC — verify system files (no repair)" risk="safe" shell="CMD / PowerShell (admin)" admin="true" titlePl="SFC — sprawdź pliki systemowe (bez naprawy)" keywords="windows integrity repair sfc dism verify corruption blue screen" keywordsPl="windows integralność naprawa sfc dism weryfikacja uszkodzenia niebieski ekran">
+      <description>Verifies protected Windows system files without repairing them. This can take time and Windows may update its CBS log; no repair is initiated.</description>
+      <descriptionPl>Weryfikuje chronione pliki systemowe Windows bez ich naprawiania. Może potrwać i uzupełnić dziennik CBS; nie inicjuje naprawy.</descriptionPl>
+      <code>sfc /verifyonly</code>
+    </command>
+    <command title="Export SFC log entries" risk="info" shell="PowerShell" admin="false" titlePl="Eksportuj wpisy dziennika SFC" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
+      <description>Creates a readable SFC log on the Desktop and opens it. If access to CBS.log is denied, restart the app as administrator.</description>
+      <descriptionPl>Tworzy czytelny dziennik SFC na Pulpicie i otwiera go. Jeśli dostęp do CBS.log jest odmówiony, uruchom aplikację ponownie jako administrator.</descriptionPl>
+      <code>$log = Join-Path $env:windir 'Logs\CBS\CBS.log'; $out = Join-Path ([Environment]::GetFolderPath('Desktop')) 'SFC_Log.txt'; if (-not (Test-Path -LiteralPath $log)) { 'CBS.log was not found.' } else { Select-String -LiteralPath $log -SimpleMatch '[SR]' | ForEach-Object { $_.Line } | Set-Content -LiteralPath $out -Encoding UTF8; "Saved to $out"; Start-Process notepad.exe $out }</code>
+    </command>
     <command title="DISM — repair component store" risk="caution" shell="CMD / PowerShell (admin)" admin="true" titlePl="DISM — napraw magazyn składników" quick="cmd" undo="Cannot be reverted; turn on Restore point first before running it." undoPl="Nie da się cofnąć; przed uruchomieniem włącz Punkt przywracania najpierw." keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
       <description>Repairs the online Windows image. Windows Update or a matching repair source may be needed.</description>
       <descriptionPl>Naprawia obraz Windows online. Może być potrzebny Windows Update lub pasujące źródło naprawy.</descriptionPl>
       <code>DISM /Online /Cleanup-Image /RestoreHealth</code>
+    </command>
+    <command title="SFC — repair system files" risk="caution" shell="CMD / PowerShell (admin)" admin="true" titlePl="SFC — napraw pliki systemowe" quick="cmd" undo="Replaced files cannot be reverted; the CBS log lists what changed." undoPl="Zastąpionych plików nie da się cofnąć; dziennik CBS wymienia zmiany." keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
+      <description>Run after DISM when system-file corruption is suspected.</description>
+      <descriptionPl>Uruchom po DISM, gdy podejrzewasz uszkodzenie plików systemowych.</descriptionPl>
+      <code>sfc /scannow</code>
     </command>
     <command title="Full Windows repair (SFC, DISM, SFC)" titlePl="Pełna naprawa Windows (SFC, DISM, SFC)" risk="caution" shell="PowerShell (admin)" admin="true" undo="Cannot be reverted; turn on Restore point first before running it." undoPl="Nie da się cofnąć; przed uruchomieniem włącz Punkt przywracania najpierw." keywords="windows repair sfc dism update store blue screen bsod crash restarts by itself update stuck update fails will not update error code" keywordsPl="naprawa windows sfc dism aktualizacje sklep niebieski ekran bsod awaria sam się restartuje aktualizacja zawieszona aktualizacja nie działa błąd kodu">
       <description>Runs the recommended order in one go: SFC, DISM RestoreHealth, SFC again. Can take 30 minutes or more. Restart afterwards.</description>
@@ -1280,40 +1157,20 @@ DISM /Online /Cleanup-Image /RestoreHealth
 sfc /scannow
 "Finished. Restart the PC afterwards."</code>
     </command>
-    <command title="SFC — verify system files (no repair)" risk="safe" shell="CMD / PowerShell (admin)" admin="true" titlePl="SFC — sprawdź pliki systemowe (bez naprawy)" keywords="windows integrity repair sfc dism verify corruption blue screen" keywordsPl="windows integralność naprawa sfc dism weryfikacja uszkodzenia niebieski ekran">
-      <description>Verifies protected Windows system files without repairing them. This can take time and Windows may update its CBS log; no repair is initiated.</description>
-      <descriptionPl>Weryfikuje chronione pliki systemowe Windows bez ich naprawiania. Może potrwać i uzupełnić dziennik CBS; nie inicjuje naprawy.</descriptionPl>
-      <code>sfc /verifyonly</code>
-    </command>
-    <command title="SFC — repair system files" risk="caution" shell="CMD / PowerShell (admin)" admin="true" titlePl="SFC — napraw pliki systemowe" quick="cmd" undo="Replaced files cannot be reverted; the CBS log lists what changed." undoPl="Zastąpionych plików nie da się cofnąć; dziennik CBS wymienia zmiany." keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
-      <description>Run after DISM when system-file corruption is suspected.</description>
-      <descriptionPl>Uruchom po DISM, gdy podejrzewasz uszkodzenie plików systemowych.</descriptionPl>
-      <code>sfc /scannow</code>
-    </command>
-    <command title="Export SFC log entries" risk="info" shell="PowerShell" admin="false" titlePl="Eksportuj wpisy dziennika SFC" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
-      <description>Creates a readable SFC log on the Desktop and opens it. If access to CBS.log is denied, restart the app as administrator.</description>
-      <descriptionPl>Tworzy czytelny dziennik SFC na Pulpicie i otwiera go. Jeśli dostęp do CBS.log jest odmówiony, uruchom aplikację ponownie jako administrator.</descriptionPl>
-      <code>$log = Join-Path $env:windir 'Logs\CBS\CBS.log'; $out = Join-Path ([Environment]::GetFolderPath('Desktop')) 'SFC_Log.txt'; if (-not (Test-Path -LiteralPath $log)) { 'CBS.log was not found.' } else { Select-String -LiteralPath $log -SimpleMatch '[SR]' | ForEach-Object { $_.Line } | Set-Content -LiteralPath $out -Encoding UTF8; "Saved to $out"; Start-Process notepad.exe $out }</code>
-    </command>
-    <command title="Open Windows Update" risk="safe" shell="Settings" admin="false" titlePl="Otwórz Windows Update" launch="true" keywords="windows repair sfc dism update store update stuck update fails will not update error code" keywordsPl="naprawa windows sfc dism aktualizacje sklep aktualizacja zawieszona aktualizacja nie działa błąd kodu">
-      <description>Use Settings to inspect failed updates and retry before resetting update caches.</description>
-      <descriptionPl>Użyj Ustawień, aby sprawdzić nieudane aktualizacje i spróbować ponownie, zanim zresetujesz pamięć aktualizacji.</descriptionPl>
-      <code>ms-settings:windowsupdate</code>
+    <command title="Open troubleshooters" titlePl="Otwórz narzędzia rozwiązywania problemów" risk="safe" shell="Settings" admin="false" launch="true" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
+      <description>Opens the Windows troubleshooters page in Settings.</description>
+      <descriptionPl>Otwiera w Ustawieniach stronę narzędzi rozwiązywania problemów Windows.</descriptionPl>
+      <code>ms-settings:troubleshoot</code>
     </command>
     <command title="Reset Microsoft Store cache" risk="safe" shell="PowerShell / Win+R" admin="false" titlePl="Zresetuj pamięć podręczną Sklepu" launch="true" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
       <description>Clears the Store cache; may open the Store after running.</description>
       <descriptionPl>Czyści pamięć podręczną Sklepu; po uruchomieniu może otworzyć Sklep.</descriptionPl>
       <code>wsreset.exe</code>
     </command>
-    <command title="System Restore" risk="caution" shell="PowerShell / Win+R" admin="false" titlePl="Przywracanie systemu" launch="true" keywords="windows repair sfc dism update store will not boot will not start black screen after power on" keywordsPl="naprawa windows sfc dism aktualizacje sklep nie uruchamia się nie startuje czarny ekran po włączeniu">
-      <description>Opens available restore points. Review affected apps and get user approval before applying a restore.</description>
-      <descriptionPl>Otwiera dostępne punkty przywracania. Sprawdź, których aplikacji dotyczą, i uzyskaj zgodę użytkownika przed przywróceniem.</descriptionPl>
-      <code>rstrui.exe</code>
-    </command>
-    <command title="Create restore point" titlePl="Utwórz punkt przywracania" risk="info" shell="PowerShell (admin)" admin="true" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
-      <description>Creates a System Restore point now. System Protection must be on, and Windows skips the point if one was created in the last 24 hours.</description>
-      <descriptionPl>Tworzy punkt przywracania systemu. Ochrona systemu musi być włączona, a Windows pomija punkt, jeśli w ciągu ostatnich 24 godzin jeden powstał.</descriptionPl>
-      <code>try { Checkpoint-Computer -Description 'Tools manual restore point' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; 'Restore point requested (Windows skips it if one was created in the last 24 hours).' } catch { 'Restore point failed: ' + $_.Exception.Message; $global:LASTEXITCODE = 1 }</code>
+    <command title="Re-register common DLLs" titlePl="Zarejestruj ponownie typowe biblioteki DLL" risk="caution" shell="PowerShell (admin)" admin="true" undo="Rarely needed to undo; unregister a misbehaving DLL with regsvr32 /u." undoPl="Rzadko trzeba cofać; wyrejestruj problematyczną bibliotekę poleceniem regsvr32 /u." keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
+      <description>Re-registers jscript, vbscript, mshtml and urlmon. Only useful for legacy script or Internet Explorer component errors.</description>
+      <descriptionPl>Rejestruje ponownie jscript, vbscript, mshtml i urlmon. Przydatne tylko przy błędach starszych skryptów lub składników Internet Explorera.</descriptionPl>
+      <code>foreach ($dll in @("jscript.dll","vbscript.dll","mshtml.dll","urlmon.dll")) { regsvr32 /s $dll }; "Done."</code>
     </command>
     <command title="List restore points" titlePl="Lista punktów przywracania" risk="safe" shell="PowerShell (admin)" admin="true" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
       <description>Shows the existing restore points with their date.</description>
@@ -1321,42 +1178,67 @@ sfc /scannow
       <code>$r = Get-ComputerRestorePoint -ErrorAction SilentlyContinue
 if ($r) { $r | Select-Object SequenceNumber,Description,@{N='Created';E={[Management.ManagementDateTimeConverter]::ToDateTime($_.CreationTime)}} | Format-Table -AutoSize } else { "No restore points found (System Protection may be off), or run as Administrator." }</code>
     </command>
+    <command title="Create restore point" titlePl="Utwórz punkt przywracania" risk="info" shell="PowerShell (admin)" admin="true" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
+      <description>Creates a System Restore point now. System Protection must be on, and Windows skips the point if one was created in the last 24 hours.</description>
+      <descriptionPl>Tworzy punkt przywracania systemu. Ochrona systemu musi być włączona, a Windows pomija punkt, jeśli w ciągu ostatnich 24 godzin jeden powstał.</descriptionPl>
+      <code>try { Checkpoint-Computer -Description 'Tools manual restore point' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; 'Restore point requested (Windows skips it if one was created in the last 24 hours).' } catch { 'Restore point failed: ' + $_.Exception.Message; $global:LASTEXITCODE = 1 }</code>
+    </command>
+    <command title="System Restore" risk="caution" shell="PowerShell / Win+R" admin="false" titlePl="Przywracanie systemu" launch="true" keywords="windows repair sfc dism update store will not boot will not start black screen after power on" keywordsPl="naprawa windows sfc dism aktualizacje sklep nie uruchamia się nie startuje czarny ekran po włączeniu">
+      <description>Opens available restore points. Review affected apps and get user approval before applying a restore.</description>
+      <descriptionPl>Otwiera dostępne punkty przywracania. Sprawdź, których aplikacji dotyczą, i uzyskaj zgodę użytkownika przed przywróceniem.</descriptionPl>
+      <code>rstrui.exe</code>
+    </command>
     <command title="Windows recovery settings" risk="caution" shell="Settings" admin="false" titlePl="Ustawienia odzyskiwania Windows" launch="true" keywords="windows repair sfc dism update store will not boot will not start black screen after power on" keywordsPl="naprawa windows sfc dism aktualizacje sklep nie uruchamia się nie startuje czarny ekran po włączeniu">
       <description>Open recovery settings to locate Advanced startup and recovery options.</description>
       <descriptionPl>Otwiera ustawienia odzyskiwania, aby znaleźć Zaawansowane uruchamianie i opcje odzyskiwania.</descriptionPl>
       <code>ms-settings:recovery</code>
+    </command>
+  </category>
+  <category id="updates" group="Repair" title="Windows Update" titlePl="Windows Update" description="Inspect updates and pending restart before targeted cache or full update reset." descriptionPl="Sprawdź aktualizacje i oczekujący restart przed czyszczeniem pamięci lub pełnym resetem aktualizacji.">
+    <command title="Open Windows Update" risk="safe" shell="Settings" admin="false" titlePl="Otwórz Windows Update" launch="true" keywords="windows repair sfc dism update store update stuck update fails will not update error code" keywordsPl="naprawa windows sfc dism aktualizacje sklep aktualizacja zawieszona aktualizacja nie działa błąd kodu">
+      <description>Use Settings to inspect failed updates and retry before resetting update caches.</description>
+      <descriptionPl>Użyj Ustawień, aby sprawdzić nieudane aktualizacje i spróbować ponownie, zanim zresetujesz pamięć aktualizacji.</descriptionPl>
+      <code>ms-settings:windowsupdate</code>
     </command>
     <command title="Installed updates (last 30)" titlePl="Zainstalowane aktualizacje (ostatnie 30)" risk="safe" shell="PowerShell" admin="false" keywords="windows repair sfc dism update store update stuck update fails will not update error code" keywordsPl="naprawa windows sfc dism aktualizacje sklep aktualizacja zawieszona aktualizacja nie działa błąd kodu">
       <description>Most recent Windows hotfixes with install dates.</description>
       <descriptionPl>Najnowsze poprawki Windows z datami instalacji.</descriptionPl>
       <code>Get-HotFix | Sort-Object InstalledOn -Desc | Select-Object -First 30 | Format-Table -AutoSize</code>
     </command>
-    <command title="Activation status" titlePl="Stan aktywacji" risk="safe" shell="PowerShell" admin="false" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
-      <description>Shows license status and the last 5 characters of the product key.</description>
-      <descriptionPl>Pokazuje stan licencji i ostatnie 5 znaków klucza produktu.</descriptionPl>
-      <code>cscript //nologo $env:SystemRoot\System32\slmgr.vbs /dli</code>
-    </command>
-    <command title="Activation expiry" titlePl="Ważność aktywacji" risk="safe" shell="PowerShell" admin="false" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
-      <description>Shows until when Windows is licensed (volume / KMS licenses expire and renew).</description>
-      <descriptionPl>Pokazuje, do kiedy Windows jest licencjonowany (licencje zbiorcze / KMS wygasają i odnawiają się).</descriptionPl>
-      <code>cscript //nologo $env:SystemRoot\System32\slmgr.vbs /xpr</code>
-    </command>
-    <command title="Windows product key from BIOS" titlePl="Klucz produktu Windows z BIOS-u" risk="info" shell="PowerShell" admin="false" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
-      <description>Shows the OEM product key stored in the firmware, if any. It is a full key: handle it with care.</description>
-      <descriptionPl>Pokazuje klucz produktu OEM zapisany w firmware, jeśli istnieje. To pełny klucz: obchodź się z nim ostrożnie.</descriptionPl>
-      <code>$k = (Get-CimInstance SoftwareLicensingService).OA3xOriginalProductKey
-if ($k) { "Key in firmware: " + $k } else { "No product key is stored in the firmware (normal for volume-licensed or older PCs)." }</code>
-    </command>
-    <command title="Office activation status" titlePl="Stan aktywacji Office" risk="safe" shell="PowerShell" admin="false" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
-      <description>Reads the licence status of classic Office installations (ospp.vbs). Microsoft 365 Apps are checked under File &gt; Account.</description>
-      <descriptionPl>Odczytuje stan licencji klasycznych instalacji Office (ospp.vbs). Aplikacje Microsoft 365 sprawdzisz w Plik &gt; Konto.</descriptionPl>
-      <code>$o = Get-ChildItem "$env:ProgramFiles\Microsoft Office", "${env:ProgramFiles(x86)}\Microsoft Office" -Filter ospp.vbs -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-if ($o) { cscript //nologo $o.FullName /dstatus } else { "ospp.vbs was not found. Microsoft 365 Apps use a different licensing mechanism: check File &gt; Account in any Office app." }</code>
-    </command>
     <command title="Check for a pending reboot" titlePl="Sprawdź, czy czeka restart" risk="safe" shell="PowerShell" admin="false" keywords="windows repair sfc dism update store slow lag sluggish takes long update stuck update fails will not update error code" keywordsPl="naprawa windows sfc dism aktualizacje sklep wolny wolno zwalnia długo trwa aktualizacja zawieszona aktualizacja nie działa błąd kodu">
       <description>Looks for pending restarts from Windows Update, component servicing and file renames. File renames are often harmless.</description>
       <descriptionPl>Szuka oczekujących restartów z Windows Update, serwisowania składników i zmian nazw plików. Zmiany nazw plików są często nieszkodliwe.</descriptionPl>
       <code>$p=@(); if (Test-Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired") { $p+="Windows Update" }; if (Test-Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending") { $p+="Component servicing" }; $f = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations; if ($f) { $n = @($f | Where-Object { $_ -like "\??\*" }).Count; $p+="File renames queued: $n (mostly installer leftovers, usually harmless)" }; if ($p) { "Reboot pending: " + ($p -join "; ") } else { "No reboot pending - nothing is waiting for a restart." }</code>
+    </command>
+    <command title="Clear Windows Update download cache only" titlePl="Wyczyść tylko pobrane pliki Windows Update" risk="caution" shell="PowerShell (admin)" admin="true" norp="true" undo="Nothing to undo; the updates download again." undoPl="Nie ma czego cofać; aktualizacje pobiorą się ponownie." keywords="windows repair sfc dism update store update stuck update fails will not update error code" keywordsPl="naprawa windows sfc dism aktualizacje sklep aktualizacja zawieszona aktualizacja nie działa błąd kodu">
+      <description>Lighter alternative to the full reset: stops the update services and waits until they really stopped, empties the Download folder (only then) and starts the services again.</description>
+      <descriptionPl>Lżejsza alternatywa pełnego resetu: zatrzymuje usługi aktualizacji i czeka, aż naprawdę się zatrzymają, opróżnia folder Download (tylko wtedy) i uruchamia usługi ponownie.</descriptionPl>
+      <code>function Stop-ServiceWait([string[]]$Names, [int]$Seconds) {
+  foreach ($n in $Names) { $s = Get-Service -Name $n -ErrorAction SilentlyContinue; if ($s -and $s.Status -ne 'Stopped') { Stop-Service -Name $n -Force -ErrorAction SilentlyContinue } }
+  $deadline = (Get-Date).AddSeconds($Seconds)
+  do {
+    $left = @($Names | Where-Object { $x = Get-Service -Name $_ -ErrorAction SilentlyContinue; $x -and $x.Status -ne 'Stopped' })
+    if ($left.Count -eq 0) { break }
+    Start-Sleep -Milliseconds 500
+  } while ((Get-Date) -lt $deadline)
+  return ,$left
+}
+$code = 0
+Tr 'Stopping the Windows Update services (up to 30 seconds)...' 'Zatrzymywanie usług Windows Update (do 30 sekund)...'
+$busy = Stop-ServiceWait @('UsoSvc', 'wuauserv', 'bits') 30
+if ($busy.Count -gt 0) {
+  Tr ("Could not stop: " + ($busy -join ', ') + ". Windows Update is busy (checking, downloading or installing). Nothing was deleted. Wait for it to finish or restart the PC, then run this again.") ("Nie można zatrzymać: " + ($busy -join ', ') + ". Windows Update jest zajęty (sprawdza, pobiera lub instaluje). Nic nie usunięto. Poczekaj na zakończenie lub uruchom ponownie komputer i spróbuj jeszcze raz.")
+  $code = 1
+} else {
+  $dir = Join-Path $env:SystemRoot 'SoftwareDistribution\Download'
+  $before = @(Get-ChildItem -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue).Count
+  Remove-Item -Path (Join-Path $dir '*') -Recurse -Force -ErrorAction SilentlyContinue
+  $after = @(Get-ChildItem -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue).Count
+  Tr "Removed $($before - $after) item(s) from the download folder ($after left)." "Usunięto elementów z folderu pobierania: $($before - $after) (zostało: $after)."
+}
+foreach ($n in 'bits', 'wuauserv') { Start-Service -Name $n -ErrorAction SilentlyContinue }
+Get-Service -Name wuauserv, bits -ErrorAction SilentlyContinue | Select-Object Name,Status | Format-Table -AutoSize
+$global:LASTEXITCODE = $code</code>
     </command>
     <command title="Windows Update reset (all steps)" titlePl="Reset Windows Update (wszystkie kroki)" risk="caution" shell="PowerShell (admin)" admin="true" undo="The old folders are kept as SoftwareDistribution.old and catroot2.old; rename them back to undo." undoPl="Stare foldery zostają jako SoftwareDistribution.old i catroot2.old; zmień im nazwy z powrotem, aby cofnąć." keywords="windows repair sfc dism update store update stuck update fails will not update error code" keywordsPl="naprawa windows sfc dism aktualizacje sklep aktualizacja zawieszona aktualizacja nie działa błąd kodu">
       <description>Stops the update services, renames SoftwareDistribution and catroot2 so Windows rebuilds them, and starts the services again. Restart afterwards.</description>
@@ -1392,46 +1274,6 @@ foreach ($n in 'cryptSvc', 'bits', 'wuauserv', 'msiserver') { Start-Service -Nam
 Get-Service -Name wuauserv, bits, cryptSvc -ErrorAction SilentlyContinue | Select-Object Name,Status | Format-Table -AutoSize
 if ($code -eq 0) { Tr 'Done. Restart the PC, then check Windows Update again.' 'Gotowe. Uruchom ponownie komputer, a potem ponownie sprawdź Windows Update.' }
 $global:LASTEXITCODE = $code</code>
-    </command>
-    <command title="Clear Windows Update download cache only" titlePl="Wyczyść tylko pobrane pliki Windows Update" risk="caution" shell="PowerShell (admin)" admin="true" norp="true" undo="Nothing to undo; the updates download again." undoPl="Nie ma czego cofać; aktualizacje pobiorą się ponownie." keywords="windows repair sfc dism update store update stuck update fails will not update error code" keywordsPl="naprawa windows sfc dism aktualizacje sklep aktualizacja zawieszona aktualizacja nie działa błąd kodu">
-      <description>Lighter alternative to the full reset: stops the update services and waits until they really stopped, empties the Download folder (only then) and starts the services again.</description>
-      <descriptionPl>Lżejsza alternatywa pełnego resetu: zatrzymuje usługi aktualizacji i czeka, aż naprawdę się zatrzymają, opróżnia folder Download (tylko wtedy) i uruchamia usługi ponownie.</descriptionPl>
-      <code>function Stop-ServiceWait([string[]]$Names, [int]$Seconds) {
-  foreach ($n in $Names) { $s = Get-Service -Name $n -ErrorAction SilentlyContinue; if ($s -and $s.Status -ne 'Stopped') { Stop-Service -Name $n -Force -ErrorAction SilentlyContinue } }
-  $deadline = (Get-Date).AddSeconds($Seconds)
-  do {
-    $left = @($Names | Where-Object { $x = Get-Service -Name $_ -ErrorAction SilentlyContinue; $x -and $x.Status -ne 'Stopped' })
-    if ($left.Count -eq 0) { break }
-    Start-Sleep -Milliseconds 500
-  } while ((Get-Date) -lt $deadline)
-  return ,$left
-}
-$code = 0
-Tr 'Stopping the Windows Update services (up to 30 seconds)...' 'Zatrzymywanie usług Windows Update (do 30 sekund)...'
-$busy = Stop-ServiceWait @('UsoSvc', 'wuauserv', 'bits') 30
-if ($busy.Count -gt 0) {
-  Tr ("Could not stop: " + ($busy -join ', ') + ". Windows Update is busy (checking, downloading or installing). Nothing was deleted. Wait for it to finish or restart the PC, then run this again.") ("Nie można zatrzymać: " + ($busy -join ', ') + ". Windows Update jest zajęty (sprawdza, pobiera lub instaluje). Nic nie usunięto. Poczekaj na zakończenie lub uruchom ponownie komputer i spróbuj jeszcze raz.")
-  $code = 1
-} else {
-  $dir = Join-Path $env:SystemRoot 'SoftwareDistribution\Download'
-  $before = @(Get-ChildItem -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue).Count
-  Remove-Item -Path (Join-Path $dir '*') -Recurse -Force -ErrorAction SilentlyContinue
-  $after = @(Get-ChildItem -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue).Count
-  Tr "Removed $($before - $after) item(s) from the download folder ($after left)." "Usunięto elementów z folderu pobierania: $($before - $after) (zostało: $after)."
-}
-foreach ($n in 'bits', 'wuauserv') { Start-Service -Name $n -ErrorAction SilentlyContinue }
-Get-Service -Name wuauserv, bits -ErrorAction SilentlyContinue | Select-Object Name,Status | Format-Table -AutoSize
-$global:LASTEXITCODE = $code</code>
-    </command>
-    <command title="Re-register common DLLs" titlePl="Zarejestruj ponownie typowe biblioteki DLL" risk="caution" shell="PowerShell (admin)" admin="true" undo="Rarely needed to undo; unregister a misbehaving DLL with regsvr32 /u." undoPl="Rzadko trzeba cofać; wyrejestruj problematyczną bibliotekę poleceniem regsvr32 /u." keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
-      <description>Re-registers jscript, vbscript, mshtml and urlmon. Only useful for legacy script or Internet Explorer component errors.</description>
-      <descriptionPl>Rejestruje ponownie jscript, vbscript, mshtml i urlmon. Przydatne tylko przy błędach starszych skryptów lub składników Internet Explorera.</descriptionPl>
-      <code>foreach ($dll in @("jscript.dll","vbscript.dll","mshtml.dll","urlmon.dll")) { regsvr32 /s $dll }; "Done."</code>
-    </command>
-    <command title="Open troubleshooters" titlePl="Otwórz narzędzia rozwiązywania problemów" risk="safe" shell="Settings" admin="false" launch="true" keywords="windows repair sfc dism update store" keywordsPl="naprawa windows sfc dism aktualizacje sklep">
-      <description>Opens the Windows troubleshooters page in Settings.</description>
-      <descriptionPl>Otwiera w Ustawieniach stronę narzędzi rozwiązywania problemów Windows.</descriptionPl>
-      <code>ms-settings:troubleshoot</code>
     </command>
   </category>
   <category id="boot" title="Boot &amp; Startup" group="Repair" description="Start with diagnostics and Windows recovery. Boot repair commands are environment-specific and should not be run blindly." titlePl="Rozruch i autostart" descriptionPl="Zacznij od diagnostyki i odzyskiwania Windows. Poleceń naprawy rozruchu nie uruchamiaj na ślepo.">
@@ -1855,6 +1697,45 @@ if ($e) {
     </command>
   </category>
   <category id="cleanup" title="Cleanup &amp; Performance" group="Maintenance" description="Prefer built-in cleanup and measurement over “debloat” scripts or blanket performance tweaks." titlePl="Czyszczenie i wydajność" descriptionPl="Używaj wbudowanego czyszczenia i pomiarów zamiast skryptów „debloat” i ogólnych tweaków.">
+    <command title="Resource Monitor" titlePl="Monitor zasobów" risk="safe" shell="PowerShell / Win+R" admin="false" launch="true" keywords="cleanup temp files performance benchmark slow lag sluggish takes long" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności wolny wolno zwalnia długo trwa">
+      <description>Live CPU, memory, disk and network usage per process.</description>
+      <descriptionPl>Bieżące użycie CPU, pamięci, dysku i sieci na proces.</descriptionPl>
+      <code>resmon</code>
+    </command>
+    <command title="Running processes (tasklist)" titlePl="Uruchomione procesy (tasklist)" risk="safe" shell="CMD / PowerShell" admin="false" quick="cmd" keywords="cleanup temp files performance benchmark" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności">
+      <description>Verbose list of processes with session, memory and window title.</description>
+      <descriptionPl>Szczegółowa lista procesów z sesją, pamięcią i tytułem okna.</descriptionPl>
+      <code>tasklist /v</code>
+    </command>
+    <command title="Boot time history (last 10 boots)" titlePl="Historia czasu uruchamiania (ostatnie 10)" risk="info" shell="PowerShell (admin)" admin="true" keywords="cleanup temp files performance benchmark slow lag sluggish takes long" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności wolny wolno zwalnia długo trwa">
+      <description>How long the last boots really took (from the Windows boot performance log): time until the desktop appeared and time until the PC became responsive.</description>
+      <descriptionPl>Ile naprawdę trwały ostatnie uruchomienia (z dziennika wydajności rozruchu Windows): czas do pojawienia się pulpitu i czas do pełnej responsywności.</descriptionPl>
+      <code>$e = Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Diagnostics-Performance/Operational'; Id=100} -MaxEvents 10 -ErrorAction SilentlyContinue
+if ($e) {
+  $e | ForEach-Object {
+    $d = @{}; foreach ($n in ([xml]$_.ToXml()).Event.EventData.Data) { $d[$n.Name] = $n.'#text' }
+    [pscustomobject]@{ Time = $_.TimeCreated; BootSeconds = [math]::Round([double]$d['BootTime'] / 1000, 1); AfterLogonSeconds = [math]::Round([double]$d['BootPostBootTime'] / 1000, 1) }
+  } | Format-Table -AutoSize
+  Tr 'BootSeconds = time until the desktop appeared; AfterLogonSeconds = time until the PC became responsive. Above about 60 s is slow for an SSD.' 'BootSeconds = czas do pojawienia się pulpitu; AfterLogonSeconds = czas do pełnej responsywności. Powyżej ok. 60 s to wolno dla SSD.'
+} else { Tr 'No boot performance events found (the log is empty or disabled).' 'Nie znaleziono zdarzeń wydajności rozruchu (dziennik jest pusty lub wyłączony).' }</code>
+    </command>
+    <command title="WinSAT full benchmark" titlePl="Pełny test WinSAT" risk="caution" shell="CMD / PowerShell (admin)" admin="true" norp="true" undo="Nothing to undo; Windows stores the result (WinSAT)." undoPl="Nie ma czego cofać; Windows zapisuje wynik (WinSAT)." keywords="cleanup temp files performance benchmark" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności">
+      <description>Runs the complete Windows System Assessment Tool. Takes minutes and loads CPU, GPU and disk.</description>
+      <descriptionPl>Uruchamia pełne narzędzie oceny systemu Windows. Trwa minuty i obciąża CPU, GPU i dysk.</descriptionPl>
+      <code>if (-not (Get-Command winsat.exe -ErrorAction SilentlyContinue)) { "WinSAT is not available on this version of Windows." } else { "Running the Windows benchmark - this takes a few minutes, please wait..."; winsat formal | Out-Null; $w = Get-CimInstance Win32_WinSAT -ErrorAction SilentlyContinue; if ($w -and $w.WinSATAssessmentState -eq 1) { [pscustomobject]@{ "Overall score (your weakest part)" = $w.WinSPRLevel; "Processor" = $w.CPUScore; "Memory" = $w.MemoryScore; "Graphics (desktop)" = $w.GraphicsScore; "Graphics (3D, gaming)" = $w.D3DScore; "System disk" = $w.DiskScore } | Format-List; "Scores run from 1.0 to 9.9 - higher is better. The overall score is the lowest of the others, so it shows what holds your PC back." } else { "The benchmark did not produce valid results. Run as Administrator, plug in a laptop and close other programs." } }</code>
+    </command>
+    <command title="Find large folders" risk="info" shell="PowerShell" admin="false" titlePl="Znajdź duże foldery" param="FOLDER_PATH" paramDefault="%SystemDrive%\" paramLabel="Folder to scan (for example C:\Users). Scanning a whole drive can take several minutes:" paramLabelPl="Folder do przeskanowania (np. C:\Users). Skanowanie całego dysku może potrwać kilka minut:" keywords="cleanup temp files performance benchmark disk full no space out of storage" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności dysk pełny brak miejsca">
+      <description>Measures every folder directly inside the chosen path and lists the 15 largest. Files lying directly in that path are not counted. Run as administrator for complete numbers.</description>
+      <descriptionPl>Mierzy każdy folder bezpośrednio w wybranej ścieżce i wypisuje 15 największych. Pliki leżące bezpośrednio w tej ścieżce nie są liczone. Uruchom jako administrator, aby uzyskać pełne wyniki.</descriptionPl>
+      <code>$root = "FOLDER_PATH"
+if (-not (Test-Path -LiteralPath $root -PathType Container)) { "Folder not found: $root" } else {
+  "Scanning $root - this can take a few minutes..."
+  Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object {
+    $s = (Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+    [pscustomobject]@{ Folder = $_.FullName; SizeGB = [math]::Round(([long]$s) / 1GB, 2) }
+  } | Sort-Object SizeGB -Descending | Select-Object -First 15 | Format-Table -AutoSize
+}</code>
+    </command>
     <command title="Disk Cleanup" risk="safe" shell="PowerShell / Win+R" admin="false" titlePl="Oczyszczanie dysku" launch="true" keywords="cleanup temp files performance benchmark slow lag sluggish takes long disk full no space out of storage" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności wolny wolno zwalnia długo trwa dysk pełny brak miejsca">
       <description>Open the built-in cleanup utility and review selected categories before deleting files.</description>
       <descriptionPl>Otwiera wbudowane narzędzie czyszczenia; przejrzyj wybrane kategorie przed usunięciem plików.</descriptionPl>
@@ -1870,52 +1751,8 @@ if ($e) {
       <descriptionPl>Usuwa to, co się da, z folderu Temp systemu Windows i podaje zwolnione miejsce. Pliki w użyciu są pomijane. Wymaga uprawnień administratora.</descriptionPl>
       <code>$p = (Join-Path $env:SystemRoot "Temp"); $before = (Get-ChildItem -LiteralPath $p -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum; Remove-Item -Path (Join-Path $p "*") -Recurse -Force -ErrorAction SilentlyContinue; $after = (Get-ChildItem -LiteralPath $p -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum; 'Cleared {0} - freed about {1} MB (files in use were skipped).' -f $p, [math]::Round((([long]$before - [long]$after) / 1MB), 1)</code>
     </command>
-    <command title="Performance options" risk="info" shell="PowerShell / Win+R" admin="false" titlePl="Opcje wydajności" launch="true" keywords="cleanup temp files performance benchmark slow lag sluggish takes long" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności wolny wolno zwalnia długo trwa">
-      <description>Open Windows settings for visual effects and virtual memory. Disabling effects does not fix every performance problem.</description>
-      <descriptionPl>Otwiera ustawienia Windows dotyczące efektów wizualnych i pamięci wirtualnej. Wyłączenie efektów nie rozwiązuje każdego problemu z wydajnością.</descriptionPl>
-      <code>SystemPropertiesPerformance</code>
-    </command>
-    <command title="Boot time history (last 10 boots)" titlePl="Historia czasu uruchamiania (ostatnie 10)" risk="info" shell="PowerShell (admin)" admin="true" keywords="cleanup temp files performance benchmark slow lag sluggish takes long" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności wolny wolno zwalnia długo trwa">
-      <description>How long the last boots really took (from the Windows boot performance log): time until the desktop appeared and time until the PC became responsive.</description>
-      <descriptionPl>Ile naprawdę trwały ostatnie uruchomienia (z dziennika wydajności rozruchu Windows): czas do pojawienia się pulpitu i czas do pełnej responsywności.</descriptionPl>
-      <code>$e = Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Diagnostics-Performance/Operational'; Id=100} -MaxEvents 10 -ErrorAction SilentlyContinue
-if ($e) {
-  $e | ForEach-Object {
-    $d = @{}; foreach ($n in ([xml]$_.ToXml()).Event.EventData.Data) { $d[$n.Name] = $n.'#text' }
-    [pscustomobject]@{ Time = $_.TimeCreated; BootSeconds = [math]::Round([double]$d['BootTime'] / 1000, 1); AfterLogonSeconds = [math]::Round([double]$d['BootPostBootTime'] / 1000, 1) }
-  } | Format-Table -AutoSize
-  Tr 'BootSeconds = time until the desktop appeared; AfterLogonSeconds = time until the PC became responsive. Above about 60 s is slow for an SSD.' 'BootSeconds = czas do pojawienia się pulpitu; AfterLogonSeconds = czas do pełnej responsywności. Powyżej ok. 60 s to wolno dla SSD.'
-} else { Tr 'No boot performance events found (the log is empty or disabled).' 'Nie znaleziono zdarzeń wydajności rozruchu (dziennik jest pusty lub wyłączony).' }</code>
-    </command>
-    <command title="Find large folders" risk="info" shell="PowerShell" admin="false" titlePl="Znajdź duże foldery" param="FOLDER_PATH" paramDefault="%SystemDrive%\" paramLabel="Folder to scan (for example C:\Users). Scanning a whole drive can take several minutes:" paramLabelPl="Folder do przeskanowania (np. C:\Users). Skanowanie całego dysku może potrwać kilka minut:" keywords="cleanup temp files performance benchmark disk full no space out of storage" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności dysk pełny brak miejsca">
-      <description>Measures every folder directly inside the chosen path and lists the 15 largest. Files lying directly in that path are not counted. Run as administrator for complete numbers.</description>
-      <descriptionPl>Mierzy każdy folder bezpośrednio w wybranej ścieżce i wypisuje 15 największych. Pliki leżące bezpośrednio w tej ścieżce nie są liczone. Uruchom jako administrator, aby uzyskać pełne wyniki.</descriptionPl>
-      <code>$root = "FOLDER_PATH"
-if (-not (Test-Path -LiteralPath $root -PathType Container)) { "Folder not found: $root" } else {
-  "Scanning $root - this can take a few minutes..."
-  Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object {
-    $s = (Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
-    [pscustomobject]@{ Folder = $_.FullName; SizeGB = [math]::Round(([long]$s) / 1GB, 2) }
-  } | Sort-Object SizeGB -Descending | Select-Object -First 15 | Format-Table -AutoSize
-}</code>
-    </command>
-    <command title="Resource Monitor" titlePl="Monitor zasobów" risk="safe" shell="PowerShell / Win+R" admin="false" launch="true" keywords="cleanup temp files performance benchmark slow lag sluggish takes long" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności wolny wolno zwalnia długo trwa">
-      <description>Live CPU, memory, disk and network usage per process.</description>
-      <descriptionPl>Bieżące użycie CPU, pamięci, dysku i sieci na proces.</descriptionPl>
-      <code>resmon</code>
-    </command>
-    <command title="Running processes (tasklist)" titlePl="Uruchomione procesy (tasklist)" risk="safe" shell="CMD / PowerShell" admin="false" quick="cmd" keywords="cleanup temp files performance benchmark" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności">
-      <description>Verbose list of processes with session, memory and window title.</description>
-      <descriptionPl>Szczegółowa lista procesów z sesją, pamięcią i tytułem okna.</descriptionPl>
-      <code>tasklist /v</code>
-    </command>
-    <command title="WinSAT full benchmark" titlePl="Pełny test WinSAT" risk="caution" shell="CMD / PowerShell (admin)" admin="true" norp="true" undo="Nothing to undo; Windows stores the result (WinSAT)." undoPl="Nie ma czego cofać; Windows zapisuje wynik (WinSAT)." keywords="cleanup temp files performance benchmark" keywordsPl="czyszczenie pliki tymczasowe wydajność test wydajności">
-      <description>Runs the complete Windows System Assessment Tool. Takes minutes and loads CPU, GPU and disk.</description>
-      <descriptionPl>Uruchamia pełne narzędzie oceny systemu Windows. Trwa minuty i obciąża CPU, GPU i dysk.</descriptionPl>
-      <code>if (-not (Get-Command winsat.exe -ErrorAction SilentlyContinue)) { "WinSAT is not available on this version of Windows." } else { "Running the Windows benchmark - this takes a few minutes, please wait..."; winsat formal | Out-Null; $w = Get-CimInstance Win32_WinSAT -ErrorAction SilentlyContinue; if ($w -and $w.WinSATAssessmentState -eq 1) { [pscustomobject]@{ "Overall score (your weakest part)" = $w.WinSPRLevel; "Processor" = $w.CPUScore; "Memory" = $w.MemoryScore; "Graphics (desktop)" = $w.GraphicsScore; "Graphics (3D, gaming)" = $w.D3DScore; "System disk" = $w.DiskScore } | Format-List; "Scores run from 1.0 to 9.9 - higher is better. The overall score is the lowest of the others, so it shows what holds your PC back." } else { "The benchmark did not produce valid results. Run as Administrator, plug in a laptop and close other programs." } }</code>
-    </command>
   </category>
-  <category id="workstation" group="Maintenance" title="Workstation Setup" titlePl="Przygotowanie stanowiska" description="Prepare every new PC the same way. Two separate sets: one for Windows 11 and one for Windows 10, each with seven steps to run in order. Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). Output follows the app language." descriptionPl="Przygotuj każdy nowy komputer tak samo. Dwa osobne zestawy: dla Windows 11 i dla Windows 10, każdy z siedmioma krokami do uruchomienia po kolei. Przywróć cofa zapisane ustawienia. Ustawienia są zapisywane do pliku kopii za pierwszym razem (to jedyne pliki tej sekcji). Wynik jest w języku aplikacji.">
+  <category id="workstation" group="Workstation" title="Preview and restore" titlePl="Podgląd i przywracanie" description="Preview the fixed company setup or restore its saved settings." descriptionPl="Podejrzyj firmowy standard lub przywróć zapisane ustawienia.">
     <command title="Preview setup (no changes)" titlePl="Podgląd przygotowania (bez zmian)" risk="safe" shell="PowerShell" admin="false" keywords="new pc setup prepare configure" keywordsPl="nowy komputer przygotowanie konfiguracja">
       <description>Shows which set fits this PC (Windows 11 or Windows 10), what the steps would do, and the current state of each setting. Changes nothing and writes no file; works without administrator rights.</description>
       <descriptionPl>Pokazuje, który zestaw pasuje do tego komputera (Windows 11 lub Windows 10), co zrobią kroki i bieżący stan każdego ustawienia. Niczego nie zmienia i nie zapisuje plików; działa bez uprawnień administratora.</descriptionPl>
@@ -1996,6 +1833,194 @@ Show 'Latest updates as soon as available' 'Najnowsze aktualizacje od razu po ud
 Show 'Saved user backup' 'Zapisana kopia użytkownika' (YN (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup\user.json')))
 Show 'Saved machine backup' 'Zapisana kopia komputera' (YN (Test-Path -LiteralPath (Join-Path $env:ProgramData 'ToolsSetupBackup\machine.json')))</code>
     </command>
+    <command title="Restore user settings" titlePl="Przywróć ustawienia użytkownika" risk="caution" shell="PowerShell" admin="false" norp="true" undo="Run the user step 2 of your Windows set again to re-apply the settings." undoPl="Uruchom ponownie krok 2 swojego zestawu Windows, aby zastosować ustawienia." keywords="new pc setup prepare configure" keywordsPl="nowy komputer przygotowanie konfiguracja">
+      <description>Puts back the user settings saved by the Windows 11 or Windows 10 step 2 (theme, wallpaper, Explorer, taskbar, Start menu) and redraws the wallpaper.</description>
+      <descriptionPl>Przywraca ustawienia użytkownika zapisane w kroku 2 zestawu Windows 11 lub Windows 10 (motyw, tapeta, Eksplorator, pasek zadań, menu Start) i odświeża tapetę.</descriptionPl>
+      <code>$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$active = [string](Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).UserName
+if (-not $active) {
+  Tr 'Stopped: the signed-in user could not be verified. No settings were changed.' 'Zatrzymano: nie można zweryfikować zalogowanego użytkownika. Nie zmieniono ustawień.'
+  $global:LASTEXITCODE = 1
+} elseif ($me -ne $active) {
+  Tr "Stopped: this run is $me, but the signed-in user is $active. Per-user settings would go to the wrong profile." "Zatrzymano: to uruchomienie działa jako $me, a zalogowany użytkownik to $active. Ustawienia użytkownika trafiłyby do niewłaściwego profilu."
+  Tr "Close the app and start it as $active (a normal start, or Restart as administrator with the same account)." "Zamknij aplikację i uruchom ją jako $active (zwykły start lub Uruchom ponownie jako administrator tym samym kontem)."
+  $global:LASTEXITCODE = 1
+} else {
+  $file = Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup\user.json'
+  if (-not (Test-Path -LiteralPath $file -ErrorAction Stop)) { Tr "No saved user backup found at $file (run step 2 first)." "Nie znaleziono kopii użytkownika w $file (najpierw uruchom krok 2)."; $global:LASTEXITCODE = 1 } else {
+    $errors = New-Object System.Collections.Generic.List[string]
+function Get-RegSnap([string]$Path, [string]$Name) {
+  $exists = $false; $value = $null; $kind = $null
+  # Absence is not the same as a failed read. A failed read must abort before any edits.
+  if (Test-Path -LiteralPath $Path -ErrorAction Stop) {
+    $key = Get-Item -LiteralPath $Path -ErrorAction Stop
+    if ($key.GetValueNames() -contains $Name) {
+      $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString()
+      if ($null -eq $value -or $kind -notin 'String','ExpandString','DWord','QWord','Binary','MultiString') { throw (Tr 'Cannot safely save the existing registry value.' 'Nie można bezpiecznie zapisać istniejącej wartości rejestru.') }
+    }
+  }
+  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Get-UserSpecs {
+  ,@(
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme'),
+      @('HKCU:\Control Panel\Desktop', 'Wallpaper'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'LaunchTo'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'UseCompactMode'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarDa'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowTaskViewButton'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_TrackDocs'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowCortanaButton'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People', 'PeopleBand'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Feeds', 'ShellFeedsTaskbarViewMode'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'ShowRecentList'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'AllAppsViewMode'),
+      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode'))
+}
+function Read-UserBackup([string]$Path) {
+  $backup = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+  if ($null -eq $backup -or -not $backup.CreatedAt -or ($backup.Profile -and $backup.Profile -ne $me)) {
+    throw (Tr 'The saved backup is invalid or belongs to a different profile. No settings were changed.' 'Zapisana kopia jest nieprawidłowa lub należy do innego profilu. Nie zmieniono ustawień.')
+  }
+  $specs = Get-UserSpecs
+  $entries = @($backup.Registry)
+  if ($entries.Count -ne $specs.Count) { throw (Tr 'Incomplete user backup. No settings were changed.' 'Niekompletna kopia użytkownika. Nie zmieniono ustawień.') }
+  foreach ($target in $specs) {
+    $hits = @($entries | Where-Object { $_.Path -eq $target[0] -and $_.Name -eq $target[1] })
+    if ($hits.Count -ne 1 -or $hits[0].Exists -isnot [bool] -or
+        ($hits[0].Exists -and $hits[0].Kind -notin 'String','ExpandString','DWord','QWord','Binary','MultiString')) {
+      throw (Tr 'The saved backup contains an invalid entry. No settings were changed.' 'Zapisana kopia zawiera nieprawidłowy wpis. Nie zmieniono ustawień.')
+    }
+    if ($hits[0].Exists) {
+      if ($null -eq $hits[0].Value) { throw (Tr 'The saved backup has a missing registry value.' 'W kopii brakuje wartości rejestru.') }
+      switch ($hits[0].Kind) {
+        'DWord' { $null = [int]$hits[0].Value }
+        'QWord' { $null = [long]$hits[0].Value }
+        'Binary' { $null = [byte[]]$hits[0].Value }
+        'MultiString' { $null = [string[]]$hits[0].Value }
+        default { if ($hits[0].Value -isnot [string]) { throw (Tr 'Invalid string value in backup.' 'Nieprawidłowa wartość tekstowa w kopii.') } }
+      }
+    }
+  }
+  $backup
+}
+function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+}
+function Restore-RegSnap($Item) {
+  if ($Item.Exists) {
+    if (-not (Test-Path -LiteralPath $Item.Path -ErrorAction Stop)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $value = $Item.Value
+    # Windows can reject redundant writes to protected taskbar settings.
+    if ($Item.Kind -eq 'DWord') {
+      $key = Get-Item -LiteralPath $Item.Path -ErrorAction Stop
+      if ($key.GetValueNames() -contains $Item.Name -and $key.GetValueKind($Item.Name) -eq 'DWord' -and
+          $key.GetValue($Item.Name) -eq [int]$value) { return }
+    }
+    switch ($Item.Kind) {
+      'DWord' { $value = [int]$value }
+      'QWord' { $value = [long]$value }
+      'Binary' { $value = [byte[]]$value }
+      'MultiString' { $value = [string[]]$value }
+      default { $value = [string]$value }
+    }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $value -PropertyType $Item.Kind -Force -ErrorAction Stop | Out-Null
+  } elseif (Test-Path -LiteralPath $Item.Path -ErrorAction Stop) {
+    $key = Get-Item -LiteralPath $Item.Path -ErrorAction Stop
+    if ($key.GetValueNames() -contains $Item.Name) { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction Stop }
+  }
+}
+function Step([string]$Name, [scriptblock]$Body) {
+  try {
+    $o = @(&amp; $Body)
+    "[ OK ] $Name"
+    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
+  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+}
+function Restart-Explorer {
+  # Only restart Explorer in this process's session, not another signed-in user's shell.
+  $session = (Get-Process -Id $PID -ErrorAction Stop).SessionId
+  $shells = @(Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
+  if ($shells.Count -gt 0) { Stop-Process -InputObject $shells -Force -ErrorAction Stop }
+  Start-Sleep -Seconds 2
+  $t = 0
+  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) { Start-Sleep -Seconds 1; $t++ }
+  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) {
+    Start-Process explorer.exe -ErrorAction Stop
+    Start-Sleep -Seconds 2
+  }
+  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) { throw (Tr 'Explorer did not restart in this session.' 'Eksplorator nie uruchomił się ponownie w tej sesji.') }
+}
+if (-not ('ToolsWallpaper' -as [type])) {
+Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+public class ToolsWallpaper {
+  [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)]
+  public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
+}
+'@ -ErrorAction Stop
+}
+    $b = Read-UserBackup $file
+    Tr ("Restoring the user settings saved on " + $b.CreatedAt + " ...") ("Przywracanie ustawień użytkownika zapisanych " + $b.CreatedAt + " ...")
+    foreach ($i in $b.Registry) { Step ((Tr 'Restored ' 'Przywrócono ') + $i.Name) { Restore-RegSnap $i } }
+    Step (Tr 'Wallpaper redrawn' 'Tapeta odświeżona') {
+      $original = @($b.Registry | Where-Object { $_.Path -eq 'HKCU:\Control Panel\Desktop' -and $_.Name -eq 'Wallpaper' })[0]
+      if ($original.Exists) {
+        $wp = [Environment]::ExpandEnvironmentVariables([string]$original.Value)
+        if (-not [ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 2)) { throw (Tr 'Windows did not redraw the wallpaper.' 'Windows nie odświeżył tapety.') }
+      } else { Tr 'Original wallpaper value was absent; no redraw was forced.' 'Pierwotna wartość tapety była nieobecna; nie wymuszono odświeżenia.' }
+    }
+    Step (Tr 'Explorer restarted' 'Eksplorator zrestartowany') { Restart-Explorer }
+    if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { Tr 'User settings restored.' 'Ustawienia użytkownika przywrócone.'; $global:LASTEXITCODE = 0 }
+  }
+}</code>
+    </command>
+    <command title="Restore machine settings (admin)" titlePl="Przywróć ustawienia komputera (admin)" risk="caution" shell="PowerShell (admin)" admin="true" norp="true" undo="Run the machine step 1 of your Windows set again to re-apply the settings." undoPl="Uruchom ponownie krok 1 swojego zestawu Windows, aby zastosować ustawienia." keywords="new pc setup prepare configure" keywordsPl="nowy komputer przygotowanie konfiguracja">
+      <description>Puts back the machine settings saved by the Windows 11 or Windows 10 step 1 (policies, crash handling, Fast Startup, brightness option, update options, power timeouts, firewall rules). System Protection size, the created power plan and installed updates are not undone.</description>
+      <descriptionPl>Przywraca ustawienia komputera zapisane w kroku 1 zestawu Windows 11 lub Windows 10 (zasady, obsługa awarii, szybkie uruchamianie, opcja jasności, opcje aktualizacji, limity zasilania, reguły zapory). Rozmiar Ochrony systemu, utworzony plan zasilania i zainstalowane aktualizacje nie są cofane.</descriptionPl>
+      <code>$file = Join-Path $env:ProgramData 'ToolsSetupBackup\machine.json'
+if (-not (Test-Path -LiteralPath $file)) { Tr "No saved machine backup found at $file (run step 1 first)." "Nie znaleziono kopii komputera w $file (najpierw uruchom krok 1)."; $global:LASTEXITCODE = 1 } else {
+  $errors = New-Object System.Collections.Generic.List[string]
+function Get-RegSnap([string]$Path, [string]$Name) {
+  $exists = $false; $value = $null; $kind = $null
+  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
+  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
+}
+function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+}
+function Restore-RegSnap($Item) {
+  if ($Item.Exists) {
+    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
+    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
+    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
+  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
+}
+function Step([string]$Name, [scriptblock]$Body) {
+  try {
+    $o = @(&amp; $Body)
+    "[ OK ] $Name"
+    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
+  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
+}
+  $b = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+  Tr ("Restoring the machine settings saved on " + $b.CreatedAt + " ...") ("Przywracanie ustawień komputera zapisanych " + $b.CreatedAt + " ...")
+  foreach ($i in $b.Registry) { Step ((Tr 'Restored ' 'Przywrócono ') + $i.Name) { Restore-RegSnap $i } }
+  if ($b.ActivePowerScheme) { Step (Tr 'Power plan' 'Plan zasilania') { powercfg /setactive $b.ActivePowerScheme; if ($LASTEXITCODE -ne 0) { throw (Tr 'powercfg could not activate the saved plan' 'powercfg nie mógł aktywować zapisanego planu') } } }
+  if ($null -ne $b.MonitorTimeoutAC) { Step (Tr 'Display timeout (AC)' 'Limit czasu ekranu (zasilanie)') { powercfg /change monitor-timeout-ac ([int][math]::Round([double]$b.MonitorTimeoutAC / 60)) } }
+  if ($null -ne $b.MonitorTimeoutDC) { Step (Tr 'Display timeout (battery)' 'Limit czasu ekranu (bateria)') { powercfg /change monitor-timeout-dc ([int][math]::Round([double]$b.MonitorTimeoutDC / 60)) } }
+  if ($null -ne $b.SleepTimeoutAC) { Step (Tr 'Sleep timeout (AC)' 'Limit uśpienia (zasilanie)') { powercfg /change standby-timeout-ac ([int][math]::Round([double]$b.SleepTimeoutAC / 60)) } }
+  if ($null -ne $b.SleepTimeoutDC) { Step (Tr 'Sleep timeout (battery)' 'Limit uśpienia (bateria)') { powercfg /change standby-timeout-dc ([int][math]::Round([double]$b.SleepTimeoutDC / 60)) } }
+  if ($b.FirewallRules) { Step (Tr 'Firewall rules switched off again' 'Reguły zapory ponownie wyłączone') { foreach ($n in $b.FirewallRules) { Disable-NetFirewallRule -Name $n -ErrorAction SilentlyContinue } } }
+  Tr 'Not undone: System Protection size, the created power plan, installed updates.' 'Nie cofnięto: rozmiar Ochrony systemu, utworzony plan zasilania, zainstalowane aktualizacje.'
+  if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { Tr 'Machine settings restored.' 'Ustawienia komputera przywrócone.'; $global:LASTEXITCODE = 0 }
+}</code>
+    </command>
+  </category>
+  <category id="workstation11" group="Workstation" title="Windows 11 setup" titlePl="Przygotowanie Windows 11" description="Seven company-standard steps for Windows 11. Run in order." descriptionPl="Siedem kroków firmowego standardu dla Windows 11. Uruchamiaj po kolei.">
     <command title="Windows 11: 1. Machine settings (admin)" titlePl="Windows 11: 1. Ustawienia komputera (admin)" risk="caution" shell="PowerShell (admin)" admin="true" keywords="new pc setup prepare configure windows 11 w11 first time" keywordsPl="nowy komputer przygotowanie konfiguracja windows 11 w11 pierwsze uruchomienie" undo="Run Restore machine settings (admin) to put the first saved values back." undoPl="Uruchom Przywróć ustawienia komputera (admin), aby przywrócić pierwsze zapisane wartości.">
       <description>High Performance power plan (named for the Windows language; display 15 min AC / 10 min battery, sleep never AC / 1 h battery); System Protection on with 5% disk space; no automatic restart after a crash and the event logged; Fast Startup off; Network discovery and File and printer sharing on. Windows 11 extras: Search and Widgets taskbar policies, brightness-by-content off. Saves a backup first. Stops with a message on the wrong Windows version.</description>
       <descriptionPl>Plan zasilania Wysoka wydajność (nazwa zależna od języka Windows; ekran 15 min zasilanie / 10 min bateria, uśpienie nigdy zasilanie / 1 h bateria); Ochrona systemu włączona z 5% miejsca; brak automatycznego restartu po awarii i zapis zdarzenia; wyłączone szybkie uruchamianie; włączone Odnajdowanie sieci i Udostępnianie plików i drukarek. Dodatki Windows 11: zasady paska zadań Search i Widgets, wyłączona jasność według zawartości. Najpierw zapisuje kopię. Na niewłaściwej wersji Windows zatrzymuje się z komunikatem.</descriptionPl>
@@ -2546,6 +2571,8 @@ if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: 
       <descriptionPl>Otwiera klasyczną listę zainstalowanych programów w Panelu sterowania (appwiz.cpl), osobno, aby nie przykrywały jej inne okna.</descriptionPl>
       <code>appwiz.cpl</code>
     </command>
+  </category>
+  <category id="workstation10" group="Workstation" title="Windows 10 setup" titlePl="Przygotowanie Windows 10" description="Seven company-standard steps for Windows 10. Run in order." descriptionPl="Siedem kroków firmowego standardu dla Windows 10. Uruchamiaj po kolei.">
     <command title="Windows 10: 1. Machine settings (admin)" titlePl="Windows 10: 1. Ustawienia komputera (admin)" risk="caution" shell="PowerShell (admin)" admin="true" keywords="new pc setup prepare configure windows 10 w10 first time" keywordsPl="nowy komputer przygotowanie konfiguracja windows 10 w10 pierwsze uruchomienie" undo="Run Restore machine settings (admin) to put the first saved values back." undoPl="Uruchom Przywróć ustawienia komputera (admin), aby przywrócić pierwsze zapisane wartości.">
       <description>High Performance power plan (named for the Windows language; display 15 min AC / 10 min battery, sleep never AC / 1 h battery); System Protection on with 5% disk space; no automatic restart after a crash and the event logged; Fast Startup off; Network discovery and File and printer sharing on. Windows 10 extra: News and interests policy off. Saves a backup first. Stops with a message on the wrong Windows version.</description>
       <descriptionPl>Plan zasilania Wysoka wydajność (nazwa zależna od języka Windows; ekran 15 min zasilanie / 10 min bateria, uśpienie nigdy zasilanie / 1 h bateria); Ochrona systemu włączona z 5% miejsca; brak automatycznego restartu po awarii i zapis zdarzenia; wyłączone szybkie uruchamianie; włączone Odnajdowanie sieci i Udostępnianie plików i drukarek. Dodatek Windows 10: wyłączona zasada Wiadomości i zainteresowania. Najpierw zapisuje kopię. Na niewłaściwej wersji Windows zatrzymuje się z komunikatem.</descriptionPl>
@@ -3034,192 +3061,6 @@ if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: 
       <description>Opens the classic Control Panel list of installed programs (appwiz.cpl), kept separate so no other window covers it.</description>
       <descriptionPl>Otwiera klasyczną listę zainstalowanych programów w Panelu sterowania (appwiz.cpl), osobno, aby nie przykrywały jej inne okna.</descriptionPl>
       <code>appwiz.cpl</code>
-    </command>
-    <command title="Restore user settings" titlePl="Przywróć ustawienia użytkownika" risk="caution" shell="PowerShell" admin="false" norp="true" undo="Run the user step 2 of your Windows set again to re-apply the settings." undoPl="Uruchom ponownie krok 2 swojego zestawu Windows, aby zastosować ustawienia." keywords="new pc setup prepare configure" keywordsPl="nowy komputer przygotowanie konfiguracja">
-      <description>Puts back the user settings saved by the Windows 11 or Windows 10 step 2 (theme, wallpaper, Explorer, taskbar, Start menu) and redraws the wallpaper.</description>
-      <descriptionPl>Przywraca ustawienia użytkownika zapisane w kroku 2 zestawu Windows 11 lub Windows 10 (motyw, tapeta, Eksplorator, pasek zadań, menu Start) i odświeża tapetę.</descriptionPl>
-      <code>$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$active = [string](Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).UserName
-if (-not $active) {
-  Tr 'Stopped: the signed-in user could not be verified. No settings were changed.' 'Zatrzymano: nie można zweryfikować zalogowanego użytkownika. Nie zmieniono ustawień.'
-  $global:LASTEXITCODE = 1
-} elseif ($me -ne $active) {
-  Tr "Stopped: this run is $me, but the signed-in user is $active. Per-user settings would go to the wrong profile." "Zatrzymano: to uruchomienie działa jako $me, a zalogowany użytkownik to $active. Ustawienia użytkownika trafiłyby do niewłaściwego profilu."
-  Tr "Close the app and start it as $active (a normal start, or Restart as administrator with the same account)." "Zamknij aplikację i uruchom ją jako $active (zwykły start lub Uruchom ponownie jako administrator tym samym kontem)."
-  $global:LASTEXITCODE = 1
-} else {
-  $file = Join-Path $env:LOCALAPPDATA 'ToolsSetupBackup\user.json'
-  if (-not (Test-Path -LiteralPath $file -ErrorAction Stop)) { Tr "No saved user backup found at $file (run step 2 first)." "Nie znaleziono kopii użytkownika w $file (najpierw uruchom krok 2)."; $global:LASTEXITCODE = 1 } else {
-    $errors = New-Object System.Collections.Generic.List[string]
-function Get-RegSnap([string]$Path, [string]$Name) {
-  $exists = $false; $value = $null; $kind = $null
-  # Absence is not the same as a failed read. A failed read must abort before any edits.
-  if (Test-Path -LiteralPath $Path -ErrorAction Stop) {
-    $key = Get-Item -LiteralPath $Path -ErrorAction Stop
-    if ($key.GetValueNames() -contains $Name) {
-      $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString()
-      if ($null -eq $value -or $kind -notin 'String','ExpandString','DWord','QWord','Binary','MultiString') { throw (Tr 'Cannot safely save the existing registry value.' 'Nie można bezpiecznie zapisać istniejącej wartości rejestru.') }
-    }
-  }
-  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
-}
-function Get-UserSpecs {
-  ,@(
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'SystemUsesLightTheme'),
-      @('HKCU:\Control Panel\Desktop', 'Wallpaper'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'LaunchTo'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'UseCompactMode'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarDa'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowTaskViewButton'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'Start_TrackDocs'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'ShowCortanaButton'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\People', 'PeopleBand'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Feeds', 'ShellFeedsTaskbarViewMode'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'ShowRecentList'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Start', 'AllAppsViewMode'),
-      @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Search', 'SearchboxTaskbarMode'))
-}
-function Read-UserBackup([string]$Path) {
-  $backup = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
-  if ($null -eq $backup -or -not $backup.CreatedAt -or ($backup.Profile -and $backup.Profile -ne $me)) {
-    throw (Tr 'The saved backup is invalid or belongs to a different profile. No settings were changed.' 'Zapisana kopia jest nieprawidłowa lub należy do innego profilu. Nie zmieniono ustawień.')
-  }
-  $specs = Get-UserSpecs
-  $entries = @($backup.Registry)
-  if ($entries.Count -ne $specs.Count) { throw (Tr 'Incomplete user backup. No settings were changed.' 'Niekompletna kopia użytkownika. Nie zmieniono ustawień.') }
-  foreach ($target in $specs) {
-    $hits = @($entries | Where-Object { $_.Path -eq $target[0] -and $_.Name -eq $target[1] })
-    if ($hits.Count -ne 1 -or $hits[0].Exists -isnot [bool] -or
-        ($hits[0].Exists -and $hits[0].Kind -notin 'String','ExpandString','DWord','QWord','Binary','MultiString')) {
-      throw (Tr 'The saved backup contains an invalid entry. No settings were changed.' 'Zapisana kopia zawiera nieprawidłowy wpis. Nie zmieniono ustawień.')
-    }
-    if ($hits[0].Exists) {
-      if ($null -eq $hits[0].Value) { throw (Tr 'The saved backup has a missing registry value.' 'W kopii brakuje wartości rejestru.') }
-      switch ($hits[0].Kind) {
-        'DWord' { $null = [int]$hits[0].Value }
-        'QWord' { $null = [long]$hits[0].Value }
-        'Binary' { $null = [byte[]]$hits[0].Value }
-        'MultiString' { $null = [string[]]$hits[0].Value }
-        default { if ($hits[0].Value -isnot [string]) { throw (Tr 'Invalid string value in backup.' 'Nieprawidłowa wartość tekstowa w kopii.') } }
-      }
-    }
-  }
-  $backup
-}
-function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
-  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
-  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
-}
-function Restore-RegSnap($Item) {
-  if ($Item.Exists) {
-    if (-not (Test-Path -LiteralPath $Item.Path -ErrorAction Stop)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
-    $value = $Item.Value
-    # Windows can reject redundant writes to protected taskbar settings.
-    if ($Item.Kind -eq 'DWord') {
-      $key = Get-Item -LiteralPath $Item.Path -ErrorAction Stop
-      if ($key.GetValueNames() -contains $Item.Name -and $key.GetValueKind($Item.Name) -eq 'DWord' -and
-          $key.GetValue($Item.Name) -eq [int]$value) { return }
-    }
-    switch ($Item.Kind) {
-      'DWord' { $value = [int]$value }
-      'QWord' { $value = [long]$value }
-      'Binary' { $value = [byte[]]$value }
-      'MultiString' { $value = [string[]]$value }
-      default { $value = [string]$value }
-    }
-    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $value -PropertyType $Item.Kind -Force -ErrorAction Stop | Out-Null
-  } elseif (Test-Path -LiteralPath $Item.Path -ErrorAction Stop) {
-    $key = Get-Item -LiteralPath $Item.Path -ErrorAction Stop
-    if ($key.GetValueNames() -contains $Item.Name) { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction Stop }
-  }
-}
-function Step([string]$Name, [scriptblock]$Body) {
-  try {
-    $o = @(&amp; $Body)
-    "[ OK ] $Name"
-    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
-  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
-}
-function Restart-Explorer {
-  # Only restart Explorer in this process's session, not another signed-in user's shell.
-  $session = (Get-Process -Id $PID -ErrorAction Stop).SessionId
-  $shells = @(Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
-  if ($shells.Count -gt 0) { Stop-Process -InputObject $shells -Force -ErrorAction Stop }
-  Start-Sleep -Seconds 2
-  $t = 0
-  while ($t -lt 15 -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) { Start-Sleep -Seconds 1; $t++ }
-  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) {
-    Start-Process explorer.exe -ErrorAction Stop
-    Start-Sleep -Seconds 2
-  }
-  if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) { throw (Tr 'Explorer did not restart in this session.' 'Eksplorator nie uruchomił się ponownie w tej sesji.') }
-}
-if (-not ('ToolsWallpaper' -as [type])) {
-Add-Type -TypeDefinition @'
-using System.Runtime.InteropServices;
-public class ToolsWallpaper {
-  [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)]
-  public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
-}
-'@ -ErrorAction Stop
-}
-    $b = Read-UserBackup $file
-    Tr ("Restoring the user settings saved on " + $b.CreatedAt + " ...") ("Przywracanie ustawień użytkownika zapisanych " + $b.CreatedAt + " ...")
-    foreach ($i in $b.Registry) { Step ((Tr 'Restored ' 'Przywrócono ') + $i.Name) { Restore-RegSnap $i } }
-    Step (Tr 'Wallpaper redrawn' 'Tapeta odświeżona') {
-      $original = @($b.Registry | Where-Object { $_.Path -eq 'HKCU:\Control Panel\Desktop' -and $_.Name -eq 'Wallpaper' })[0]
-      if ($original.Exists) {
-        $wp = [Environment]::ExpandEnvironmentVariables([string]$original.Value)
-        if (-not [ToolsWallpaper]::SystemParametersInfo(20, 0, $wp, 2)) { throw (Tr 'Windows did not redraw the wallpaper.' 'Windows nie odświeżył tapety.') }
-      } else { Tr 'Original wallpaper value was absent; no redraw was forced.' 'Pierwotna wartość tapety była nieobecna; nie wymuszono odświeżenia.' }
-    }
-    Step (Tr 'Explorer restarted' 'Eksplorator zrestartowany') { Restart-Explorer }
-    if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { Tr 'User settings restored.' 'Ustawienia użytkownika przywrócone.'; $global:LASTEXITCODE = 0 }
-  }
-}</code>
-    </command>
-    <command title="Restore machine settings (admin)" titlePl="Przywróć ustawienia komputera (admin)" risk="caution" shell="PowerShell (admin)" admin="true" norp="true" undo="Run the machine step 1 of your Windows set again to re-apply the settings." undoPl="Uruchom ponownie krok 1 swojego zestawu Windows, aby zastosować ustawienia." keywords="new pc setup prepare configure" keywordsPl="nowy komputer przygotowanie konfiguracja">
-      <description>Puts back the machine settings saved by the Windows 11 or Windows 10 step 1 (policies, crash handling, Fast Startup, brightness option, update options, power timeouts, firewall rules). System Protection size, the created power plan and installed updates are not undone.</description>
-      <descriptionPl>Przywraca ustawienia komputera zapisane w kroku 1 zestawu Windows 11 lub Windows 10 (zasady, obsługa awarii, szybkie uruchamianie, opcja jasności, opcje aktualizacji, limity zasilania, reguły zapory). Rozmiar Ochrony systemu, utworzony plan zasilania i zainstalowane aktualizacje nie są cofane.</descriptionPl>
-      <code>$file = Join-Path $env:ProgramData 'ToolsSetupBackup\machine.json'
-if (-not (Test-Path -LiteralPath $file)) { Tr "No saved machine backup found at $file (run step 1 first)." "Nie znaleziono kopii komputera w $file (najpierw uruchom krok 1)."; $global:LASTEXITCODE = 1 } else {
-  $errors = New-Object System.Collections.Generic.List[string]
-function Get-RegSnap([string]$Path, [string]$Name) {
-  $exists = $false; $value = $null; $kind = $null
-  try { if (Test-Path -LiteralPath $Path) { $key = Get-Item -LiteralPath $Path; if ($key.GetValueNames() -contains $Name) { $exists = $true; $value = $key.GetValue($Name, $null, 'DoNotExpandEnvironmentNames'); $kind = $key.GetValueKind($Name).ToString() } } } catch { }
-  [pscustomobject]@{ Path = $Path; Name = $Name; Exists = $exists; Value = $value; Kind = $kind }
-}
-function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
-  if (-not (Test-Path -LiteralPath $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
-  New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType DWord -Force -ErrorAction Stop | Out-Null
-}
-function Restore-RegSnap($Item) {
-  if ($Item.Exists) {
-    if (-not (Test-Path -LiteralPath $Item.Path)) { New-Item -Path $Item.Path -Force -ErrorAction Stop | Out-Null }
-    $kind = 'String'; if ($Item.Kind) { $kind = $Item.Kind }
-    New-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -Value $Item.Value -PropertyType $kind -Force -ErrorAction Stop | Out-Null
-  } else { Remove-ItemProperty -LiteralPath $Item.Path -Name $Item.Name -ErrorAction SilentlyContinue }
-}
-function Step([string]$Name, [scriptblock]$Body) {
-  try {
-    $o = @(&amp; $Body)
-    "[ OK ] $Name"
-    foreach ($l in $o) { if ("$l".Trim().Length -gt 0) { "         $l" } }
-  } catch { $errors.Add($Name + ': ' + $_.Exception.Message); "[FAIL] $Name : " + $_.Exception.Message }
-}
-  $b = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
-  Tr ("Restoring the machine settings saved on " + $b.CreatedAt + " ...") ("Przywracanie ustawień komputera zapisanych " + $b.CreatedAt + " ...")
-  foreach ($i in $b.Registry) { Step ((Tr 'Restored ' 'Przywrócono ') + $i.Name) { Restore-RegSnap $i } }
-  if ($b.ActivePowerScheme) { Step (Tr 'Power plan' 'Plan zasilania') { powercfg /setactive $b.ActivePowerScheme; if ($LASTEXITCODE -ne 0) { throw (Tr 'powercfg could not activate the saved plan' 'powercfg nie mógł aktywować zapisanego planu') } } }
-  if ($null -ne $b.MonitorTimeoutAC) { Step (Tr 'Display timeout (AC)' 'Limit czasu ekranu (zasilanie)') { powercfg /change monitor-timeout-ac ([int][math]::Round([double]$b.MonitorTimeoutAC / 60)) } }
-  if ($null -ne $b.MonitorTimeoutDC) { Step (Tr 'Display timeout (battery)' 'Limit czasu ekranu (bateria)') { powercfg /change monitor-timeout-dc ([int][math]::Round([double]$b.MonitorTimeoutDC / 60)) } }
-  if ($null -ne $b.SleepTimeoutAC) { Step (Tr 'Sleep timeout (AC)' 'Limit uśpienia (zasilanie)') { powercfg /change standby-timeout-ac ([int][math]::Round([double]$b.SleepTimeoutAC / 60)) } }
-  if ($null -ne $b.SleepTimeoutDC) { Step (Tr 'Sleep timeout (battery)' 'Limit uśpienia (bateria)') { powercfg /change standby-timeout-dc ([int][math]::Round([double]$b.SleepTimeoutDC / 60)) } }
-  if ($b.FirewallRules) { Step (Tr 'Firewall rules switched off again' 'Reguły zapory ponownie wyłączone') { foreach ($n in $b.FirewallRules) { Disable-NetFirewallRule -Name $n -ErrorAction SilentlyContinue } } }
-  Tr 'Not undone: System Protection size, the created power plan, installed updates.' 'Nie cofnięto: rozmiar Ochrony systemu, utworzony plan zasilania, zainstalowane aktualizacje.'
-  if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: $($errors.Count)"; $global:LASTEXITCODE = 1 } else { Tr 'Machine settings restored.' 'Ustawienia komputera przywrócone.'; $global:LASTEXITCODE = 0 }
-}</code>
     </command>
   </category>
   <category id="help" group="Reference" title="Using Tools" titlePl="Jak używać Tools" description="Keys, buttons, risk levels and the command line in one page." descriptionPl="Skróty klawiszowe, przyciski, poziomy ryzyka i wiersz poleceń na jednej stronie.">
@@ -4538,6 +4379,8 @@ Win+.                     Wybór emoji</block>
   </category>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
+      <block kind="heading">7.4.4</block>
+      <block kind="text">Dashboard shows readings as they arrive, keeps partial results at a bounded timeout, and exposes PC overview and hardware inventory independently of telemetry. Workstation Setup separates Windows 10, Windows 11 and restore. Removed Performance options and the user-facing long-command probe; transport QA stays. Windows Update has a separate category, and activation moves to System Information. No change to company settings or risk prompts.</block>
       <block kind="heading">7.4.3</block>
       <block kind="text">The catalog shows all tools by default. Removed the Essentials switch and risk filter. Search, risk labels and confirmation prompts remain available.</block>
       <block kind="heading">7.4.2</block>
@@ -4643,6 +4486,8 @@ Win+.                     Wybór emoji</block>
       <block kind="text">Base — tabbed catalog, console with UAC helper, English and Polish</block>
     </reference>
     <reference lang="pl">
+      <block kind="heading">7.4.4</block>
+      <block kind="text">Pulpit pokazuje odczyty na bieżąco, zachowuje częściowy wynik po limicie czasu i udostępnia przegląd komputera oraz wykaz sprzętu niezależnie od odczytów. Przygotowanie stanowiska rozdzielono na Windows 10, Windows 11 i przywracanie. Usunięto Opcje wydajności i autotest długiego polecenia z katalogu; test techniczny pozostaje. Windows Update ma oddzielną kategorię, a aktywacja jest w Informacjach o systemie. Bez zmian firmowych ustawień i potwierdzeń ryzyka.</block>
       <block kind="heading">7.4.3</block>
       <block kind="text">Katalog od razu pokazuje wszystkie narzędzia. Usunięto przełącznik widoku podstawowego i filtr ryzyka. Zachowano wyszukiwanie, oznaczenia ryzyka i potwierdzenia.</block>
       <block kind="heading">7.4.2</block>
@@ -4789,8 +4634,7 @@ function Reason([string]$key, $record, [string]$fallback = 'empty') {
   elseif ($cat -in 'NotImplemented','NotInstalled' -or $id -match 'NotSupported|Unsupported|InvalidClass|InvalidNamespace|CommandNotFound|0x80041010|0x8004100E') { $reason = 'unsupported' }
   Kv ('reason.' + $key) ($reason + '|' + $cat + ':' + $id)
 }
-$warn = New-Object System.Collections.Generic.List[string]
-function W([string]$sev, [string]$text, [string]$cmd) { $warn.Add($sev + '|' + ($text -replace '[|\r\n\t]', ' ') + '|' + $cmd) }
+function W([string]$sev, [string]$text, [string]$cmd) { Kv 'warn' ($sev + '|' + ($text -replace '[|\r\n\t]', ' ') + '|' + $cmd) }
 $complete = $true
 # Health is reported device status, not proof of component condition.
 function DeviceHealth($items) {
@@ -4869,6 +4713,8 @@ function EventCount($filter) {
   try { @(Get-WinEvent -FilterHashtable $filter -ErrorAction Stop).Count }
   catch { if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { 0 } else { throw } }
 }
+if (-not $global:ToolsDiagnosticScan) { $PSDefaultParameterValues['Get-CimInstance:OperationTimeoutSec'] = 5 }
+Kv 'pc.name' $env:COMPUTERNAME
 Kv 'admin' ([int]([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
 $os = $null
 try { $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop } catch { $complete = $false }
@@ -4881,7 +4727,6 @@ if ($os) {
   Kv 'win.installed' $os.InstallDate.ToString('yyyy-MM-dd', $ci)
   $up = (Get-Date) - $os.LastBootUpTime
   Kv 'win.uptimehours' (N $up.TotalHours 1)
-  Kv 'pc.name' $env:COMPUTERNAME
   $totalGb = $os.TotalVisibleMemorySize / 1MB
   $freeGb = $os.FreePhysicalMemory / 1MB
   Kv 'ram.total' (N $totalGb 1)
@@ -5199,8 +5044,7 @@ if ($global:ToolsDiagnosticScan) {
   Kv 'check.extended' 1
 }
 Kv 'warn.scan' ([int]$complete)
-if (-not $complete) { Kv 'warn.coverage' 'partial' }
-foreach ($w in $warn) { Kv 'warn' $w }</code>
+if (-not $complete) { Kv 'warn.coverage' 'partial' }</code>
     </command>
   </category>
 </catalog>

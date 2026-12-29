@@ -92,6 +92,19 @@ def verify(baseline=None):
         actual = [] if cat is None else [e.get("title") for e in cat.findall("command")[:len(expected)]]
         check(actual == expected, f"{cid}: first command(s) match required ordering")
 
+    check("start" not in catmap and "Performance options" not in title_set and
+          "Self-test: long command (changes nothing)" not in title_set, "Deprecated user-facing tools removed")
+    check(all(catmap.get("workstation" + os) is not None and
+              len(catmap["workstation" + os].findall("command")) == 7 and
+              all(e.get("title").startswith("Windows " + os + ": ") for e in catmap["workstation" + os].findall("command"))
+              for os in ("10", "11")), "Separated ordered Windows setup lists")
+    check(catmap["workstation"].get("group") == "Workstation" and len(catmap["workstation"].findall("command")) == 3,
+          "Preview and restore remain available for both sets")
+    check({"PC overview (one screen)", "Hardware inventory (what this PC has)", "Activation status"} <=
+          {e.get("title") for e in catmap["sysinfo"].findall("command")}, "Inventory and activation moved to System Information")
+    check("updates" in catmap and len(catmap["updates"].findall("command")) == 5,
+          "Windows Update tools have their own category")
+
     dash = catalog.find("category[@id='_dashboard']/command[@special='dashboard']/code")
     check(dash is not None, "Hidden dashboard collector exists")
     if dash is not None:

@@ -932,7 +932,7 @@ namespace RepairToolkit
                     if (!sawOutput)
                         AppendColored("\n" + (exit == 0 ? Loc.T("(No output - the command finished and found nothing to show.)") : Loc.T("(No output was produced.)")) + "\n", Skin.Amber);
                     if (!sawOutput && exit == 0 && secs < 2.0 && code.Length > 5000)
-                        AppendColored(Loc.T("A long command that ends at once with no output was probably blocked by security software. Check Protection history in Windows Security or your antivirus log; the Start command \"Self-test: long command\" tests this safely.") + "\n", Skin.Amber);
+                        AppendColored(Loc.T("A long command ended without output. Check Windows Security protection history or your antivirus log; security software may have blocked it.") + "\n", Skin.Amber);
                     if (exit != 0)
                         AppendColored(Loc.T("A non-zero exit code usually means the command reported a problem or found nothing - the text above explains why. Some tools also need Administrator rights.") + "\n", Skin.Muted);
                     AppendColored("\n" + Loc.F("[finished - exit code {0}, {1} s]", exit, secs.ToString("0.0")) + "\n", exit == 0 ? Skin.Ok : Skin.Red);

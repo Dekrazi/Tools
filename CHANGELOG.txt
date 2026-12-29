@@ -1,3 +1,12 @@
+TOOLS 7.4.4 - changelog (vs 7.4.3)
+================================
+EN: Progressive Dashboard readouts, 45-second bound and partial results, prominent overview/inventory.
+    Separate Windows 10/11 setup and preview/restore, unchanged company scripts.
+    Remove Performance options and user-facing long-command test; dedicated Windows Update category, activation in System Information, measurement before cleanup.
+PL: Odczyty Pulpitu na bieżąco, limit 45 s i wynik częściowy; widoczne skróty przeglądu i wykazu sprzętu.
+    Windows 10/11 oraz podgląd/przywracanie osobno, firmowe skrypty bez zmian.
+    Usunięto Opcje wydajności i autotest z katalogu; osobny Windows Update, aktywacja w Informacjach o systemie, pomiary przed czyszczeniem.
+
 TOOLS 7.4.3 - changelog (vs 7.4.2)
 ================================
 EN: The catalog shows all tools by default. Removed the Essentials switch and risk filter. Search, risk labels and confirmation prompts remain available.

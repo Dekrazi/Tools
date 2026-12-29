@@ -27,6 +27,10 @@ namespace RepairToolkit
         static Dictionary<string, string> Build()
         {
             var d = new Dictionary<string, string>();
+            d["WORKSTATION SETUP"] = "PRZYGOTOWANIE STANOWISKA";
+            d["Checks not finished"] = "Kontrole jeszcze niezakończone";
+            d["Partial snapshot - refresh to retry"] = "Wynik częściowy - odśwież, aby ponowić";
+            d["A long command ended without output. Check Windows Security protection history or your antivirus log; security software may have blocked it."] = "Długie polecenie zakończyło się bez wyniku. Sprawdź Historię ochrony w Zabezpieczeniach Windows lub dziennik antywirusa; oprogramowanie ochronne mogło je zablokować.";
             d["The application could not start."] = "Nie udało się uruchomić aplikacji.";
             d["01   Tool catalog"] = "01   Katalog narzędzi";
             d["02   Operations console"] = "02   Konsola operacji";
@@ -154,7 +158,6 @@ namespace RepairToolkit
             d["Zoom: {0}%"] = "Powiększenie: {0}%";
             d["Search commands by name, code or symptom (for example: slow, no internet, blue screen, will not boot)"] = "Szukaj poleceń po nazwie, kodzie lub objawie (na przykład: wolny, brak internetu, niebieski ekran, nie uruchamia się)";
             d["The command is too long for Windows to start."] = "Polecenie jest za długie, aby Windows mógł je uruchomić.";
-            d["A long command that ends at once with no output was probably blocked by security software. Check Protection history in Windows Security or your antivirus log; the Start command \"Self-test: long command\" tests this safely."] = "Długie polecenie, które kończy się od razu bez wyniku, zostało prawdopodobnie zablokowane przez oprogramowanie zabezpieczające. Sprawdź Historię ochrony w Zabezpieczeniach Windows lub dziennik antywirusa; polecenie Start „Autotest: długie polecenie” sprawdza to bezpiecznie.";
             d["01   Dashboard"] = "01   Pulpit";
             d["02   Tool catalog"] = "02   Katalog narzędzi";
             d["03   Operations console"] = "03   Konsola operacji";

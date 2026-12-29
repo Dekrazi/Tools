@@ -102,8 +102,21 @@ static class UiSmoke
             Check(visiblePixels > 20 && iconSignatures.Add(signature.ToString()), "Blank or duplicate symptom icon");
             Check(b.Bottom <= quick.ClientSize.Height && b.Right <= quick.ClientSize.Width, "Symptom shortcut clipped in layout");
         }
+        var overview = Field<Panel>(dashboard, "overviewPanel");
+        var overviewButtons = overview.Controls[0].Controls.Cast<Button>().ToList();
+        Check(overview.Visible && overviewButtons.Count == 2 &&
+            overviewButtons.Select(b => (string)b.Tag).SequenceEqual(new[] { "PC overview (one screen)", "Hardware inventory (what this PC has)" }), "Overview/inventory shortcuts missing");
+        dashboard.SetLoading();
+        dashboard.SetPartialData(DashData.Parse("pc.name\tProgress fixture\n"));
+        var partialCards = ((IEnumerable)Field<object>(canvas, "cards")).Cast<object>().ToList();
+        var partialLines = ((IEnumerable)Field<object>(partialCards.First(c => Field<string>(c, "Title") == Loc.T("NEEDS ATTENTION")), "Lines")).Cast<object>();
+        Check(partialLines.Any(l => Field<string>(l, "Text") == Loc.T("Checks not finished")), "Partial readings misrepresented as completed scan");
+        Check(overviewButtons.All(b => b.Enabled), "Overview/inventory shortcuts disabled during collection");
+        dashboard.SetData(DashData.Parse("pc.name\tProgress fixture\ndashboard.incomplete\t1\nwarn.scan\t0\n"), DateTime.Now);
+        Check(Field<Label>(dashboard, "stamp").Text == Loc.T("Partial snapshot - refresh to retry") && Field<Button>(dashboard, "refresh").Enabled, "Incomplete refresh cannot be retried");
+        dashboard.SetData(DashData.Parse(Fixture), DateTime.Now);
         Paint(dashboard);
-        Preview(dashboard, "Tools_7.4.3_Dashboard_fixture.png");
+        Preview(dashboard, "Tools_7.4.4_Dashboard_fixture.png");
     }
 
     static void TestDialog(MainWindow owner)
@@ -261,6 +274,21 @@ static class UiSmoke
             Check(nav.Nodes.Count > 1 && ((Category)nav.Nodes[0].Tag).Id == "dashboard", "Dashboard navigation root missing");
             Check(ws.TabPages.Count == 2 && dashboard.Visible, "Incorrect workspace");
             TestDashboard(dashboard);
+            var overviewPanel = Field<Panel>(dashboard, "overviewPanel");
+            foreach (Button b in overviewPanel.Controls[0].Controls)
+            {
+                b.PerformClick(); Pump();
+                Check(list.Visible && list.SelectedItems.Count == 1 && ((Entry)list.SelectedItems[0].Tag).Title == (string)b.Tag, "Overview shortcut navigation failed");
+                Call(window, "GoToCategory", "dashboard"); Pump();
+            }
+            var workstationGroup = nav.Nodes.Cast<TreeNode>().Single(n => n.Name == "Workstation");
+            Check(!workstationGroup.IsExpanded && workstationGroup.Nodes.Count == 3, "Workstation setup is not collapsed/separated by default");
+            foreach (string os in new[] { "10", "11" })
+            {
+                Call(window, "GoToCategory", "workstation" + os); Pump();
+                Check(list.Items.Count == 7 && list.Items.Cast<ListViewItem>().All(item => ((Entry)item.Tag).Title.StartsWith("Windows " + os + ": ")), "Wrong OS setup list");
+            }
+            Check(!Field<List<Category>>(window, "catalog").Any(c => c.Id == "start" || c.Entries.Any(e => e.Title == "Performance options" || e.Title.StartsWith("Self-test: long command"))), "Removed tool remains in catalog");
             TestServiceSession(window);
             TestGuided(window);
 
@@ -306,12 +334,20 @@ static class UiSmoke
             search.Clear(); Pump();
             Call(window, "GoToCategory", "changelog"); Pump();
             var reference = Field<RichTextBox>(window, "reference");
-            Check(reference.Visible && reference.Text.Contains("7.4.3"), "Versioned changelog missing");
+            Check(reference.Visible && reference.Text.Contains("7.4.4"), "Versioned changelog missing");
             Call(window, "GoToCategory", "dashboard"); Pump();
             Check(dashboard.Visible && ws.SelectedTab == Field<WorkspacePage>(window,"catalogTab"), "Dashboard return failed");
             TestDialog(window);
             if (runConsole)
             {
+                var timeoutEntry = new Entry { Title = "QA partial", Shell = "PowerShell", Risk = "safe", Code = "Write-Output (\"pc.name\" + [char]9 + \"QA fixture\"); Start-Sleep -Seconds 30" };
+                string streamed = null;
+                string timed = CommandRunner.RunDashboard(timeoutEntry, 7000, System.Threading.CancellationToken.None, value => streamed = value);
+                Check(streamed != null && streamed.Contains("QA fixture") && timed != null &&
+                    DashData.Parse(timed).Get("dashboard.incomplete") == "1" && DashData.Parse(timed).Get("pc.name") == "QA fixture", "Slow provider lost partial Dashboard data");
+                timeoutEntry.Code = "Write-Output (\"pc.name\" + [char]9 + \"QA fixture\"); Write-Output (\"warn.scan\" + [char]9 + \"1\")";
+                string finished = CommandRunner.RunDashboard(timeoutEntry, 15000, System.Threading.CancellationToken.None, null);
+                Check(finished != null && DashData.Parse(finished).Get("warn.scan") == "1" && DashData.Parse(finished).Get("dashboard.incomplete") == "", "Complete reply labelled partial");
                 TestConsole(window);
                 // Exercise the same link handler used by Dashboard and the Knowledge Base with harmless fixture code.
                 var reportEntry = Field<Entry>(window, "reportEntry");
@@ -334,7 +370,7 @@ static class UiSmoke
             System.Threading.CancellationToken dashboardToken = System.Threading.CancellationToken.None;
             if (runConsole)
             {
-                var slowDash = new Entry { Title = "Synthetic slow dashboard", Shell = "PowerShell", Risk = "safe", Code = "Start-Sleep -Seconds 30; Write-Output 'fixture'" };
+                var slowDash = new Entry { Title = "Synthetic slow dashboard", Shell = "PowerShell", Risk = "safe", Code = "Write-Output (\"pc.name\" + [char]9 + \"QA progressive\"); Start-Sleep -Seconds 30" };
                 window.GetType().GetField("dashEntry", Inst).SetValue(window, slowDash);
                 Call(window, "RefreshDashboard"); Pump();
                 var source = Field<System.Threading.CancellationTokenSource>(window, "dashCancellation");

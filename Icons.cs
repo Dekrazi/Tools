@@ -112,6 +112,7 @@ namespace RepairToolkit
                     case "domain":
                         g.DrawEllipse(pen, 1.8f, 1.8f, 12.4f, 12.4f); g.DrawEllipse(pen, 5f, 1.8f, 6f, 12.4f); Line(g, pen, 1.8f, 8f, 14.2f, 8f);
                         break;
+                    case "updates":
                     case "windows":
                         g.DrawRectangle(pen, 2f, 2f, 5f, 5f); g.DrawRectangle(pen, 9f, 2f, 5f, 5f);
                         g.DrawRectangle(pen, 2f, 9f, 5f, 5f); g.DrawRectangle(pen, 9f, 9f, 5f, 5f);
@@ -135,6 +136,8 @@ namespace RepairToolkit
                         Poly(g, pen, 4f, 4f, 4.8f, 14f, 11.2f, 14f, 12f, 4f);
                         Line(g, pen, 6.8f, 6.5f, 6.8f, 11.5f); Line(g, pen, 9.2f, 6.5f, 9.2f, 11.5f);
                         break;
+                    case "workstation11":
+                    case "workstation10":
                     case "workstation":
                         g.DrawEllipse(pen, 3.4f, 3.4f, 9.2f, 9.2f); g.DrawEllipse(pen, 6f, 6f, 4f, 4f);
                         for (int i = 0; i < 8; i++)

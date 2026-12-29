@@ -115,3 +115,16 @@ Local verification (Windows 11):
 - [x] README.md/txt and tasks/UiSmoke.cs: document the default catalog and verify every visible category against its ordered entries, search and navigation.
 - [x] Local Windows 11: static verification and verify_windows.ps1 passed, including 187 scripts, 14 read-only invocations and 10 WinForms scenarios (PL/EN, five themes). Development build 7.4.2.0 SHA-256 5879F9E9F151DDB61B27552466C85D737958F0C333BE82DE67C9EC4AD68589FB.
 - [ ] MAINT-003 still requires physical NVMe and Windows 10 client testing.
+
+# Development Hub follow-up — candidate after 7.4.3
+- [x] Source: BUG-003: surface bounded, progressive Dashboard reads without masking failure; test timeout/partial and cancellation. Keep full diagnostics independent and opt-in.
+- [x] Source: BUG-004: separate Win10/Win11 setup into selectable categories inside one collapsible group, preserve exact commands.
+- [x] Source: MAINT-006/007: remove Performance options and the user-facing long-command probe; keep safe transport QA; move overview/inventory to System Information and prominent Dashboard access.
+- [x] Source: FEAT-009: review duplicate cleanup/Windows repair operations; preserve distinct repair paths and confirmation, organize logically. Record rationale.
+- [ ] FEAT-007/008/MAINT-005: propose focused next features and UI ideas; test lightweight and compatible design; do not claim client coverage not done.
+- [ ] Run static checks and Windows CI on isolated development branch; no master merge/tag/release.
+
+- Static verification passed; exact XML comparison confirms only the two explicitly removed tools and Dashboard collector changed, all other command definitions unchanged.
+- Windows repair: keep narrow and full SFC/DISM and Update actions distinct (different effects), keep dedicated diagnostics and recovery. Windows Update is now separate; four activation reads moved to System Information. Cleanup runs measurement list first.
+- Proposed next features (not implemented): session-only printable intake/hand-over summary; explicit comparison of two captured hardware snapshots; read-only laptop battery/charging checklist; compact Dashboard first-view on narrow screens with optional details. Avoid automatic network probes, persistent settings and extra dependencies.
+- Candidate version 7.4.4; CI branch only. Physical Windows 10 and NVMe not verified. Do not equate server CI with client hardware.

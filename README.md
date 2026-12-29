@@ -4,7 +4,7 @@
 
 A single-file **Windows technician toolbox**: 222 ready-to-run diagnostic, repair, maintenance and setup commands in 19 categories, a built-in knowledge base, and a console that shows the output. It is written in C# (WinForms), built with the compiler that ships with Windows, and the result is **one standalone `.exe`** - no installer, no runtime to install, nothing left behind on the PC.
 
-The interface is available in **English and Polish** (titles, descriptions, tooltips, knowledge base). Command output stays English, except for the Start and Workstation Setup commands, which follow the app language.
+The interface is available in **English and Polish** (titles, descriptions, tooltips, knowledge base). Command output stays English, except for the overview/inventory and Workstation Setup commands, which follow the app language.
 
 ![Tools 7.1 - illustrative dashboard preview](docs/previews/Tools_7.1_Dashboard_preview.png)
 
@@ -18,7 +18,7 @@ The interface is available in **English and Polish** (titles, descriptions, tool
 - **Everything runs in one console** with live output, errors in red, *Stop*, *Send reply* (for Y/N prompts), *Run again* (F5), *Find* (Ctrl+F / F3), *Copy for ticket* and *Save result*.
 - **UAC done safely** - the app starts as a normal user; commands that need administrator rights are run by a small elevated helper over a named pipe that accepts **only the embedded catalog entries** (category + title + one validated parameter). *Restart as administrator* removes the prompts.
 - **Restore point first** switch - asks Windows for a System Restore point before commands that change the system.
-- **Dashboard** - opens first, above START in the tree. Windows, CPU/GPU utilization and reported status, disk activity and reliability, memory, free space, network status and actionable Needs attention items. Read-only; unavailable readings are marked n/a. ACPI is a thermal-zone reading, not CPU core temperature. NVIDIA temperature requires its utility; storage temperature and wear depend on permissions and hardware. Manual latency/loss test is available from the network card. Dashboard shortcuts select DNS flush, single-adapter restart, spooler restart, Device Manager and Windows Update without automatically running repairs.
+- **Dashboard** - opens first in the tree. Windows, CPU/GPU utilization and reported status, disk activity and reliability, memory, free space, network status and actionable Needs attention items. Read-only; readings appear during collection, timeout is bounded to 45 seconds with partial results clearly labelled, and unavailable readings are marked n/a. PC overview and hardware inventory shortcuts are available immediately. ACPI is a thermal-zone reading, not CPU core temperature. NVIDIA temperature requires its utility; storage temperature and wear depend on permissions and hardware. Manual latency/loss test is available from the network card. Dashboard shortcuts select DNS flush, single-adapter restart, spooler restart, Device Manager and Windows Update without automatically running repairs.
 - **Diagnostic Intelligence (7.3)** — click Run diagnostics on Dashboard. Actionable findings first, separate passed/unsupported/not-tested/context results, grouped event evidence and specific next checks. Cancellation and optional TXT report. No automatic repair. / PL: Uruchom diagnostykę: najpierw problemy, oddzielne zaliczone kontrole i braki danych, grupowanie zdarzeń, kolejne testy, anulowanie i opcjonalny raport.
 - **Guided troubleshooting (7.4)** — choose a symptom on Dashboard, run an explicit suggested test, read the output, record the result and continue. Network, printer, performance, Windows Update, crashes and storage. Diagnostic results can be captured explicitly as before/after snapshots for the current service session. No automatic repairs or background probes. / PL: Wybierz objaw na Pulpicie, uruchom test, oceń wynik i przejdź dalej; brak automatycznych napraw.
 - **Selective data backup (7.4)** — choose specific paths, review size and destination, then explicitly confirm copying. No blanket Program Files copy. / PL: Wybiórcza kopia danych z podglądem rozmiaru i potwierdzeniem.
@@ -45,7 +45,7 @@ The exe is not code-signed, so Windows SmartScreen or an antivirus may warn abou
 
 ## Development
 
-See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.4.3 source continues to require device/OS-specific validation; existing 7.1 preview images are historical.
+See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.4.4 source continues to require device/OS-specific validation; existing 7.1 preview images are historical.
 
 ## Build from source
 
@@ -73,7 +73,7 @@ If the build prints errors, they are plain C# compiler messages - please [open a
 | Ctrl+plus / Ctrl+minus / Ctrl+0 | Zoom the console and the guides (Ctrl+mouse wheel works too) |
 | Esc | Clear the search |
 
-The Tool catalog and Operations console are the only tabs. Click Dashboard above START to view the dashboard. Hover command rows for descriptions and code. Click a group header (Start, Diagnostics, Repair, Maintenance, Knowledge Base) to collapse or expand it. A shield before a command name means it needs administrator rights.
+The Tool catalog and Operations console are the only tabs. Click Dashboard to view the dashboard. Hover command rows for descriptions and code. Click a group header (Diagnostics, Repair, Maintenance, Workstation Setup, Knowledge Base) to collapse or expand it. A shield before a command name means it needs administrator rights.
 
 Risk levels: **Low** only reads, **Info** is informational, **Caution** changes settings or deletes data, **High** can break things. Caution and High ask for confirmation.
 
@@ -81,8 +81,7 @@ Risk levels: **Low** only reads, **Info** is informational, **Caution** changes 
 
 | Group | Category | Commands | What it covers |
 |---|---|---:|---|
-| Start | Start here | 3 | A one-screen overview of this PC and the first things to check. |
-| Diagnostics | System Information | 9 | Identify Windows, uptime and installed software; open the system report or save a support bundle. |
+| Diagnostics | System Information | 15 | PC overview, hardware inventory, activation, Windows, uptime, software and reports. |
 | Diagnostics | CPU & Temperatures | 6 | Processor details, load and the temperature sensors Windows exposes natively. |
 | Diagnostics | Motherboard & BIOS | 12 | Board model and revision, CPU socket, memory and expansion slots, chipset drivers, BIOS, boot mode, Secure Boot, TPM and virtualization. |
 | Diagnostics | Disk & Storage | 12 | Inspect physical disks, volumes, free space and filesystem health. Back up important data before repairs. |
@@ -93,13 +92,16 @@ Risk levels: **Low** only reads, **Info** is informational, **Caution** changes 
 | Repair | Quick Fixes | 10 | One-click fixes for common annoyances: Explorer, icons, audio, search, Store apps and Outlook. |
 | Repair | Network Diagnostics | 25 | Test connectivity layer by layer. Avoid network resets until simpler checks identify a likely local stack problem. |
 | Repair | Domain & Policy | 8 | Domain / Entra ID join, Group Policy, secure channel and time sync: the usual suspects when a company PC cannot log in or does not get its policies. |
-| Repair | Windows Repair | 23 | Repair system components in a controlled order. These scans can take time and require an elevated terminal. |
+| Repair | Windows Repair | 14 | Integrity checks, repairs, recovery, Store and restore points. |
+| Repair | Windows Update | 5 | Update history, restart, targeted cache reset and full reset. |
 | Repair | Boot & Startup | 15 | Start with diagnostics and Windows recovery. Boot repair commands are environment-specific and should not be run blindly. |
 | Repair | Drivers & Devices | 8 | Identify device errors and export drivers before major changes. Do not install generic driver packs on managed computers. |
 | Repair | Printers & Print Spooler | 14 | Check the selected printer, correct port and driver before reinstalling. Printing commands may require elevation. |
 | Maintenance | Security & Malware | 18 | Check status before scanning. On company devices, follow endpoint protection policy and do not disable security controls to troubleshoot. |
-| Maintenance | Cleanup & Performance | 9 | Prefer built-in cleanup and measurement over “debloat” scripts or blanket performance tweaks. |
-| Maintenance | Workstation Setup | 17 | Prepare every new PC the same way. Two separate sets: one for Windows 11 and one for Windows 10, each with seven steps to run in order. Restore puts the saved settings back. Settings are saved to a backup file the first time (the only files this section creates). Output follows the app language. |
+| Maintenance | Cleanup & Performance | 8 | Prefer built-in cleanup and measurement over “debloat” scripts or blanket performance tweaks. |
+| Workstation Setup | Preview and restore | 3 | Preview or restore the fixed settings. |
+| Workstation Setup | Windows 11 setup | 7 | Numbered company-standard Windows 11 steps. |
+| Workstation Setup | Windows 10 setup | 7 | Numbered company-standard Windows 10 steps. |
 
 Knowledge base pages:
 
@@ -135,7 +137,7 @@ Prepares a new PC the same way every time (Maintenance group, last category). It
 
 *Restore user settings* and *Restore machine settings* put the first saved values back; they work for either set, because every setup command saves the same complete backup. The fixed company Workstation Setup remains unchanged. The two backup files (`%LOCALAPPDATA%\ToolsSetupBackup\user.json` and `%ProgramData%\ToolsSetupBackup\machine.json`) are the only files the app creates on its own.
 
-> If steps 1 and 2 print nothing on a PC with strict security software, run **Start > Self-test: long command**. It sends a deliberately long, harmless command through the same path and says whether it ran. A long command that ends at once without output is reported as probably blocked.
+> If steps 1 and 2 print nothing, check Windows Security protection history or your antivirus log. Security software may have blocked the command; the long-command transport regression remains in automated QA.
 
 > What Windows does after step 3 is up to Windows: it decides when to download and install, and some builds ignore some triggers. The output lists exactly which triggers were sent. Windows 7 and 8.1 are not supported by the app's commands.
 

@@ -137,6 +137,69 @@ namespace RepairToolkit
             catch (Exception) { return null; }
         }
 
+        // A dashboard refresh is a best-effort snapshot. Stream completed protocol lines
+        // while slower providers run; retain useful partial output instead of dropping it
+        // at the overall deadline. The explicit diagnostic scan uses RunHidden unchanged.
+        public static string RunDashboard(Entry entry, int timeoutMs, CancellationToken token, Action<string> progress)
+        {
+            if (token.IsCancellationRequested) return null;
+            var lines = new StringBuilder();
+            var gate = new object();
+            bool complete = false;
+            try
+            {
+                using (var p = CreateProcess(Build(entry, "", false)))
+                {
+                    p.Start();
+                    try { p.StandardInput.Close(); } catch { }
+                    var errTask = p.StandardError.ReadToEndAsync();
+                    var readTask = Task.Run(() =>
+                    {
+                        string line;
+                        while ((line = p.StandardOutput.ReadLine()) != null)
+                            if (line.IndexOf('\t') > 0) lock (gate) lines.AppendLine(line);
+                    });
+                    var watch = Stopwatch.StartNew();
+                    int sent = 0;
+                    while (!p.WaitForExit(200))
+                    {
+                        if (token.IsCancellationRequested || watch.ElapsedMilliseconds >= timeoutMs)
+                        {
+                            KillTree(p.Id);
+                            break;
+                        }
+                        if (progress != null && watch.ElapsedMilliseconds >= 400)
+                        {
+                            string snapshot = null;
+                            lock (gate) { if (lines.Length != sent) { sent = lines.Length; snapshot = lines.ToString(); } }
+                            if (snapshot != null) progress(snapshot);
+                        }
+                    }
+                    if (token.IsCancellationRequested) return null;
+                    if (p.HasExited && watch.ElapsedMilliseconds < timeoutMs)
+                    {
+                        complete = Task.WaitAll(new Task[] { readTask, errTask }, 1000) && p.ExitCode == 0;
+                    }
+                    else
+                    {
+                        try { Task.WaitAll(new Task[] { readTask, errTask }, 1000); } catch { }
+                    }
+                }
+            }
+            catch { }
+            if (token.IsCancellationRequested) return null;
+            lock (gate)
+            {
+                if (lines.Length == 0) return null;
+                // The collector's normal protocol ends with warn.scan, even when
+                // some Windows providers are unsupported. Missing marker = incomplete.
+                string output = lines.ToString();
+                if (!complete || !Regex.IsMatch(output, @"(?m)^warn\.scan\t[01]\r?$"))
+                    output += "dashboard.incomplete\t1\r\nwarn.scan\t0\r\nwarn.coverage\tpartial\r\n";
+                return output;
+            }
+        }
+
         // The text for the Copy command button: commands that call Tr get the small helper in front, so they also run in a normal PowerShell window.
         public static string CopyText(Entry e)
         {

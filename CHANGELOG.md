@@ -2,6 +2,14 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.4.4
+
+- Dashboard: show readings as they arrive, bound collection to 45 seconds, preserve partial results and label incomplete checks; PC overview and hardware inventory are accessible before collection finishes.
+- Workstation Setup: separate Windows 10, Windows 11 and preview/restore inside a collapsed group; fixed settings and all scripts unchanged.
+- Catalog: remove Performance options and user-facing long-command self-test (transport regression QA retained); move overview/inventory and activation into System Information, separate Windows Update and reorder cleanup tools by measurement before cleanup. Distinct repair scopes retained.
+
+**PL:** Pulpit pokazuje odczyty na bieżąco, limit 45 s, wynik częściowy pozostaje. Przegląd komputera i wykaz sprzętu są dostępne przed zakończeniem odczytów. Oddzielne Windows 10/11 i podgląd/przywracanie; firmowy standard bez zmian. Usunięto Opcje wydajności oraz autotest z katalogu, test QA pozostaje. Aktywacja w Informacjach o systemie, osobna kategoria Windows Update, pomiary przed czyszczeniem.
+
 ## 7.4.3
 
 - The catalog shows all tools by default. Removed the Essentials switch and risk filter. Search, risk labels and confirmation prompts remain available.
