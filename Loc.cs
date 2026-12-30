@@ -241,6 +241,7 @@ namespace RepairToolkit
             d["Status is Windows-reported; activity is a snapshot."] = "Stan zgłasza Windows; obciążenie to pomiar chwilowy.";
             d["Shortcuts select tools; repairs require Run."] = "Skróty wybierają narzędzia; naprawy wymagają uruchomienia.";
             d["Flush DNS cache"] = "Wyczyść pamięć podręczną DNS";
+            d["Restart graphics driver"] = "Zrestartuj sterownik grafiki";
             d["Restart a network adapter"] = "Uruchom ponownie kartę sieciową";
             d["Restart print spooler"] = "Zrestartuj bufor wydruku";
             d["Device Manager"] = "Menedżer urządzeń";

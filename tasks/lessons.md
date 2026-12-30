@@ -17,3 +17,5 @@
 
 - **Window rebuilds and background reads:** cancel the per-window Dashboard collector on FormClosed; do not start an overlapping old collector on language/theme rebuild. Test with a synthetic slow child process and verify prompt cancellation.
 - **Hidden command links:** route links to the hidden report through explicit execution; ordinary catalog tools remain selected without automatic execution.
+
+- **Console interpretation:** parse only known command stdout (never the displayed command itself), require successful completion and no stderr/truncation, retain raw output, and select follow-up tools without executing them. Unknown or contradictory data produces no inferred result.

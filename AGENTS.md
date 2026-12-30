@@ -11,7 +11,7 @@
 - Deliver one standalone exe for Windows 10/11. No installer, background services, required network access, cloud service dependencies, telemetry or persistence on customer machines. New optional storage requires approval and documentation. Do not write files unless explicitly triggered by the technician.
 - Prioritize diagnostics, troubleshooting, repair, inventory, guided service procedures and service documentation. Keep recommendations freeware permitted for commercial use apart from agreed exceptions (FurMark, MediCat USB and Cinebench).
 - Every command needs accurate English and Polish titles, descriptions, administrator and risk metadata. Preserve identifiers and references. Check the embedded catalog after changes. Explain effects, confirmation requirements and undo options.
-- Preserve the existing five themes, localization, keyboard navigation, console, export, and portable UAC workflow. Descriptions in the command list are hover-only. Dashboard sits above START; only Tool catalog and Operations console are tabs.
+- Preserve the existing five themes, localization, keyboard navigation, console, export, and portable UAC workflow. Keep command rows compact; descriptions are visible in the selected-tool panel and command code remains available via hover/copy. Dashboard sits above START; only Tool catalog and Operations console are tabs.
 
 ## Diagnostic accuracy and safety
 - Separate observations, possible causes and confirmed failures. Missing, unsupported or inaccessible measurements are unavailable, not healthy or zero. Account for Windows versions, permissions, drivers and hardware. Do not label ACPI thermal zones CPU core temperatures. Windows-reported health and single readings do not prove physical health.

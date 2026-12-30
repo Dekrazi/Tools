@@ -384,7 +384,7 @@ namespace RepairToolkit
             try
             {
                 Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
-                Audit.Add("INFO", "Opened web page", uri.AbsoluteUri);
+
                 return true;
             }
             catch (Exception ex)
@@ -414,108 +414,6 @@ namespace RepairToolkit
             if (s == null) return "";
             string t = s.Replace("\r", " ").Replace("\n", " ");
             return t.Length > 240 ? t.Substring(0, 240) + "..." : t;
-        }
-    }
-
-    // Bounded, process-only technician session. Never store raw command arguments or outputs.
-    // Closing Tools discards all notes; copying a report is explicit and writes no files.
-    public static class Audit
-    {
-        sealed class Record { public DateTime At; public string Level, Title; }
-        static readonly List<Record> records = new List<Record>();
-        static readonly object gate = new object();
-        static readonly DateTime started = DateTime.Now;
-        public static string Symptom = "", Before = "", After = "";
-        public static void Add(string level, string title, string details = "")
-        {
-            lock (gate)
-            {
-                records.Add(new Record { At = DateTime.Now, Level = level ?? "", Title = title ?? "" });
-                if (records.Count > 500) records.RemoveAt(0);
-            }
-        }
-        static string L(string en, string pl) { return Loc.Pl ? pl : en; }
-        static string Label(string level)
-        {
-            switch (level)
-            {
-                case "START": return L("Started", "Rozpoczęto");
-                case "OK": return L("Command completed", "Polecenie zakończone");
-                case "ERROR": return L("Reported error", "Zgłoszony błąd");
-                case "CANCELLED": return L("Cancelled", "Anulowano");
-                case "EXPORT": return L("Explicit export", "Eksport na żądanie");
-                default: return L("Information", "Informacja");
-            }
-        }
-        public static string Report()
-        {
-            var b = new StringBuilder();
-            b.AppendLine(L("Tools • service session", "Tools • zlecenie serwisowe"));
-            b.AppendLine(L("Session started: ", "Początek sesji: ") + started.ToString("yyyy-MM-dd HH:mm:ss"));
-            b.AppendLine(L("Reported symptom: ", "Zgłoszony objaw: ") + (string.IsNullOrWhiteSpace(Symptom) ? L("(not entered)", "(nie wpisano)") : Symptom));
-            b.AppendLine(L("Before service: ", "Przed naprawą: ") + Before);
-            b.AppendLine(L("After service / retest: ", "Po naprawie / ponowny test: ") + After);
-            b.AppendLine();
-            b.AppendLine(L("Actions in this session (last 500):", "Działania w sesji (ostatnie 500):"));
-            var names = Catalog.Load().SelectMany(c => c.Entries).ToDictionary(e => e.Title, e => e.Name, StringComparer.OrdinalIgnoreCase);
-            lock (gate)
-                foreach (var r in records)
-                {
-                    string name; if (!names.TryGetValue(r.Title, out name)) name = r.Title;
-                    b.AppendLine(r.At.ToString("HH:mm:ss") + " • " + Label(r.Level) + " • " + name);
-                }
-            b.AppendLine();
-            b.AppendLine(L("Completion is not proof of repair; verify the original symptom. Notes and history are held only in memory.", "Zakończenie polecenia nie potwierdza naprawy; sprawdź pierwotny objaw. Notatki i historia pozostają wyłącznie w pamięci."));
-            return b.ToString();
-        }
-    }
-
-    public sealed class ServiceSessionDialog : Form
-    {
-        readonly TextBox symptom, before, after, report;
-        static string L(string en, string pl) { return Loc.Pl ? pl : en; }
-        public ServiceSessionDialog()
-        {
-            Text = L("Service session", "Zlecenie serwisowe");
-            BackColor = Skin.Bg; ForeColor = Skin.Text;
-            StartPosition = FormStartPosition.CenterParent;
-            Size = new Size(800, 720); MinimumSize = new Size(590, 530);
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 9, Padding = new Padding(17), BackColor = Skin.Bg };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 31));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 65));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 65));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-            Controls.Add(layout);
-            layout.Controls.Add(Skin.Label(L("Session only • nothing is saved automatically", "Tylko bieżąca sesja • brak automatycznego zapisu"), 11, true), 0, 0);
-            layout.Controls.Add(Skin.Label(L("Reported symptom", "Zgłoszony objaw")), 0, 1);
-            symptom = Skin.TextBox(true); symptom.ReadOnly = false; symptom.WordWrap = true; symptom.ScrollBars = ScrollBars.Vertical; symptom.Text = Audit.Symptom; layout.Controls.Add(symptom, 0, 2);
-            layout.Controls.Add(Skin.Label(L("Before service / baseline", "Przed naprawą / stan początkowy")), 0, 3);
-            before = Skin.TextBox(true); before.ReadOnly = false; before.WordWrap = true; before.ScrollBars = ScrollBars.Vertical; before.Text = Audit.Before; layout.Controls.Add(before, 0, 4);
-            layout.Controls.Add(Skin.Label(L("After service / retest", "Po naprawie / ponowny test")), 0, 5);
-            after = Skin.TextBox(true); after.ReadOnly = false; after.WordWrap = true; after.ScrollBars = ScrollBars.Vertical; after.Text = Audit.After; layout.Controls.Add(after, 0, 6);
-            report = Skin.TextBox(true); report.ReadOnly = true; report.WordWrap = true; report.ScrollBars = ScrollBars.Vertical;
-            layout.Controls.Add(report, 0, 7);
-            var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 4, 0, 0) };
-            var refresh = Skin.Button(L("Update preview", "Odśwież podgląd"));
-            var copy = Skin.Button(L("Copy session report", "Kopiuj raport sesji"), true);
-            var close = Skin.Button(L("Close", "Zamknij"));
-            buttons.Controls.Add(refresh); buttons.Controls.Add(copy); buttons.Controls.Add(close);
-            layout.Controls.Add(buttons, 0, 8);
-            refresh.Click += (s,e) => UpdateReport();
-            copy.Click += (s,e) => { UpdateReport(); Skin.SetClipboard(this, report.Text); };
-            close.Click += (s,e) => Close();
-            FormClosing += (s,e) => UpdateReport();
-            UpdateReport();
-        }
-        void UpdateReport()
-        {
-            Audit.Symptom = symptom.Text; Audit.Before = before.Text; Audit.After = after.Text;
-            report.Text = Audit.Report();
         }
     }
 
@@ -622,11 +520,85 @@ namespace RepairToolkit
         }
     }
 
+    public sealed class ConsoleFinding
+    {
+        public readonly string Id;
+        public readonly string Evidence;
+        public readonly string[] Followups;
+        public readonly bool Attention;
+        ConsoleFinding(string id, string evidence, bool attention, params string[] followups)
+        { Id = id; Evidence = evidence; Attention = attention; Followups = followups; }
+        static string L(string en, string pl) { return GuideCatalog.L(en, pl); }
+        public string Message
+        {
+            get
+            {
+                switch (Id)
+                {
+                    case "spooler.stopped": return L("Print Spooler is stopped. This may explain printing problems; it does not identify their cause.", "Bufor wydruku jest zatrzymany. Może to tłumaczyć problem z drukowaniem, ale nie wskazuje jego przyczyny.");
+                    case "spooler.running": return L("Print Spooler is running. This does not confirm that the printer works.", "Bufor wydruku działa. Nie potwierdza to sprawności drukarki.");
+                    case "devices.errors": return L("The queried devices include reported error codes. Check the listed devices.", "Odczytane urządzenia zgłaszają błędy. Sprawdź wskazane urządzenia.");
+                    case "devices.clear": return L("No matching error codes in the queried data. Some devices may be unverified.", "Brak pasujących kodów błędów w odczytanych danych. Część urządzeń może nie być zweryfikowana.");
+                    case "reboot.pending": return L("Windows reports pending restart indicators. Queued file renames can be harmless.", "Windows zgłasza oznaki oczekującego restartu. Zmiany nazw plików mogą być nieszkodliwe.");
+                    default: return L("No recognized result.", "Brak rozpoznanego wyniku.");
+                }
+            }
+        }
+        public static bool Supports(string title)
+        { return title == "Print Spooler status" || title == "Devices with errors" || title == "Check for a pending reboot"; }
+        public static ConsoleFinding Evaluate(string title, string stdout, int exit, bool failedOrPartial)
+        {
+            if (exit != 0 || failedOrPartial || string.IsNullOrWhiteSpace(stdout)) return null;
+            var lines = stdout.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToArray();
+            if (title == "Print Spooler status")
+            {
+                var rows = lines.Where(x => System.Text.RegularExpressions.Regex.IsMatch(x, @"^Spooler\s+(Running|Stopped)(\s+\S+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToArray();
+                if (rows.Length != 1) return null;
+                bool stopped = System.Text.RegularExpressions.Regex.IsMatch(rows[0], @"^Spooler\s+Stopped(\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                return stopped ? new ConsoleFinding("spooler.stopped", rows[0], true, "Restart print spooler", "List queued print jobs") :
+                    new ConsoleFinding("spooler.running", rows[0], false, "List queued print jobs", "Printer ports (USB, network, IP)");
+            }
+            if (title == "Devices with errors")
+            {
+                bool reported = lines.Any(x => x == "Devices with reported errors:" || x == "Urządzenia ze zgłoszonymi błędami:");
+                bool clear = lines.Any(x => x == "No matching device error codes in the queried data." || x == "Brak pasujących kodów błędów urządzeń w odczytanych danych.");
+                if (clear == reported) return null;
+                if (reported)
+                {
+                    int header = Array.FindIndex(lines, x => x == "Devices with reported errors:" || x == "Urządzenia ze zgłoszonymi błędami:");
+                    bool hasErrorRow = false;
+                    foreach (string row in lines.Skip(header + 1))
+                    {
+                        if (row.StartsWith("Disabled (22)", StringComparison.Ordinal) || row.StartsWith("Urządzenia wyłączone (22)", StringComparison.Ordinal)) break;
+                        var m = System.Text.RegularExpressions.Regex.Match(row, @"^.+\s+([1-9]\d*)$");
+                        int code;
+                        if (m.Success && int.TryParse(m.Groups[1].Value, out code) && code != 22 && code != 45) hasErrorRow = true;
+                    }
+                    if (!hasErrorRow) return null;
+                }
+                return new ConsoleFinding(reported ? "devices.errors" : "devices.clear",
+                    reported ? L("Reported error codes in raw output", "Zgłoszone kody błędów w surowym wyniku") : L("Queried device data only", "Wyłącznie odczytane dane urządzeń"),
+                    reported, "Device Manager");
+            }
+            if (title == "Check for a pending reboot")
+            {
+                var row = lines.FirstOrDefault(x => x.StartsWith("Reboot pending: ", StringComparison.Ordinal));
+                if (row != null) return new ConsoleFinding("reboot.pending", row.Length > 300 ? row.Substring(0, 300) : row, true, "Open Windows Update");
+            }
+            return null;
+        }
+    }
+
     public class ExecutionPanel : UserControl
     {
         RichTextBox output;
         TextBox input;
         Label title, state;
+        Label resultText;
+        Panel resultPanel;
+        FlowLayoutPanel followupBar;
+        TableLayoutPanel consoleLayout;
+        ConsoleFinding result;
         Button send, stop, copyOut, save, clear, runAgain, copyTicket;
         Color lastCol = Skin.Text;
         RunSession session;
@@ -640,15 +612,17 @@ namespace RepairToolkit
         public bool LastRunCompleted { get; private set; }
         public event Action BusyChanged;
         public event Action RunAgainRequested;
+        public event Action<string> FollowupRequested;
 
         public ExecutionPanel()
         {
             Dock = DockStyle.Fill;
             BackColor = Skin.Bg;
             Padding = new Padding(22, 14, 22, 10);
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6 };
+            var layout = consoleLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7 };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 43));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
@@ -689,7 +663,13 @@ namespace RepairToolkit
 
             layout.Controls.Add(title, 0, 0);
             layout.Controls.Add(state, 0, 1);
-            layout.Controls.Add(output, 0, 2);
+            resultPanel = new Panel { Dock = DockStyle.Fill, BackColor = Skin.Panel, Padding = new Padding(8), Visible = false, Name = "InterpretedResult" };
+            resultText = new Label { Dock = DockStyle.Fill, ForeColor = Skin.Text, Font = new Font("Segoe UI", 10), AutoSize = false };
+            followupBar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 37, WrapContents = true, AutoScroll = true };
+            resultPanel.Controls.Add(resultText); resultPanel.Controls.Add(followupBar);
+            layout.Controls.Add(resultPanel, 0, 2);
+            layout.Controls.Add(output, 0, 3);
+            resultPanel.Resize += (s,e) => FitResultPanel();
 
             var bar = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 8, 0, 0), WrapContents = false };
             var bar2 = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0), WrapContents = true };
@@ -716,15 +696,19 @@ namespace RepairToolkit
             bar2.Controls.Add(copyTicket);
             bar2.Controls.Add(save);
             bar2.Controls.Add(clear);
-            var service = Skin.Button(Loc.Pl ? "Zlecenie serwisowe" : "Service session");
-            service.Click += (s, e) => { using (var dialog = new ServiceSessionDialog()) dialog.ShowDialog(this); };
-            bar2.Controls.Add(service);
-            bar2.Resize += (s, e) => { int total = bar2.Controls.Cast<Control>().Sum(c => c.Width + c.Margin.Horizontal); float h = total > bar2.ClientSize.Width ? 73 : 40; if (layout.RowStyles[4].Height != h) layout.RowStyles[4].Height = h; };
-            layout.Controls.Add(bar, 0, 3);
-            layout.Controls.Add(bar2, 0, 4);
+            bar.Resize += (s,e) => {
+                int other = bar.Controls.Cast<Control>().Where(c => c != input).Sum(c => c.Width + c.Margin.Horizontal);
+                input.Width = Math.Max(75, Math.Min(260, bar.ClientSize.Width - other - 15));
+                bar.WrapContents = bar.ClientSize.Width < other + 90;
+                float h = bar.WrapContents ? 80 : 46;
+                if (layout.RowStyles[4].Height != h) layout.RowStyles[4].Height = h;
+            };
+            bar2.Resize += (s, e) => { int total = bar2.Controls.Cast<Control>().Sum(c => c.Width + c.Margin.Horizontal); float h = total > bar2.ClientSize.Width ? 73 : 40; if (layout.RowStyles[5].Height != h) layout.RowStyles[5].Height = h; };
+            layout.Controls.Add(bar, 0, 4);
+            layout.Controls.Add(bar2, 0, 5);
             var hint = Skin.Label(Loc.T("Replies go to the running command. Choose new commands in the catalog."), 9);
             hint.ForeColor = Skin.Muted;
-            layout.Controls.Add(hint, 0, 5);
+            layout.Controls.Add(hint, 0, 6);
 
             send.Click += (s, e) => Send();
             input.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { Send(); e.SuppressKeyPress = true; } };
@@ -734,6 +718,43 @@ namespace RepairToolkit
             clear.Click += (s, e) => ClearOutput();
             runAgain.Click += (s, e) => { var h = RunAgainRequested; if (h != null) h(); };
             copyTicket.Click += (s, e) => CopyForTicket();
+        }
+
+        void FitResultPanel()
+        {
+            if (result == null || consoleLayout == null) return;
+            int width = Math.Max(120, resultPanel.ClientSize.Width - 20);
+            int buttons = followupBar.Controls.Cast<Control>().Sum(c => c.Width + c.Margin.Horizontal);
+            followupBar.Height = buttons > width ? 72 : 37;
+            int textHeight = TextRenderer.MeasureText(resultText.Text, resultText.Font, new Size(width, 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 10;
+            float needed = Math.Min(190, Math.Max(100, textHeight + followupBar.Height + 20));
+            if (consoleLayout.RowStyles[2].Height != needed) consoleLayout.RowStyles[2].Height = needed;
+        }
+
+        void SetResult(ConsoleFinding finding)
+        {
+            result = finding;
+            foreach (Control control in followupBar.Controls.Cast<Control>().ToArray()) control.Dispose();
+            followupBar.Controls.Clear();
+            if (finding == null)
+            {
+                resultPanel.Visible = false; consoleLayout.RowStyles[2].Height = 0; resultText.Text = "";
+                return;
+            }
+            resultText.Text = finding.Message + "\r\n" + GuideCatalog.L("Evidence: ", "Dowód: ") + finding.Evidence;
+            resultText.ForeColor = finding.Attention ? Skin.ReadableText(Skin.Amber, Skin.Panel, Skin.Text) : Skin.Text;
+            var titles = Catalog.Load().SelectMany(c => c.Entries).ToDictionary(e => e.Title, e => e.Name);
+            foreach (string key in finding.Followups)
+            {
+                string target = key, label;
+                if (!titles.TryGetValue(key, out label)) continue;
+                var button = Skin.Button(label, false, true);
+                button.Tag = target;
+                button.Click += (s,e) => { var h = FollowupRequested; if (h != null && !Busy) h(target); };
+                followupBar.Controls.Add(button);
+            }
+            resultPanel.Visible = true;
+            FitResultPanel();
         }
 
         // Header + output, ready to paste into a ticket.
@@ -747,11 +768,11 @@ namespace RepairToolkit
         }
 
         // The console text is carried over when the window is rebuilt (language / color change).
-        public class ConsoleSnapshot { public string Rtf, Title, State; public bool CanRunAgain; }
+        public class ConsoleSnapshot { public string Rtf, Title, State; public bool CanRunAgain; public ConsoleFinding Result; }
 
         public ConsoleSnapshot Snapshot()
         {
-            return new ConsoleSnapshot { Rtf = output.Rtf, Title = title.Text, State = state.Text, CanRunAgain = runAgain.Enabled };
+            return new ConsoleSnapshot { Rtf = output.Rtf, Title = title.Text, State = state.Text, CanRunAgain = runAgain.Enabled, Result = result };
         }
 
         public void Restore(ConsoleSnapshot snap)
@@ -761,6 +782,7 @@ namespace RepairToolkit
             state.Text = snap.State;
             state.ForeColor = Skin.Muted;
             runAgain.Enabled = snap.CanRunAgain;
+            SetResult(snap.Result);
             curLine.Length = 0;
             pendingCR = false;
             lineStart = output.TextLength;
@@ -857,6 +879,7 @@ namespace RepairToolkit
         void ClearOutput()
         {
             output.Clear();
+            SetResult(null);
             curLine.Length = 0;
             lineStart = 0;
             pendingCR = false;
@@ -900,12 +923,22 @@ namespace RepairToolkit
             if (restorePoint) AppendColored(Loc.T("A restore point is created first (Restore point first is ON).") + "\n\n", Skin.Muted);
             if ((e.Risk == "caution" || e.Risk == "danger") && e.UndoText.Length > 0) AppendColored(Loc.T("Undo: ") + e.UndoText + "\n\n", Skin.Amber);
             if (note != null) AppendColored(note + "\n\n", Skin.Amber);
-            Audit.Add("START", e.Title, code);
+
             session = new RunSession();
             DateTime started = DateTime.Now;
+            StringBuilder evidence = ConsoleFinding.Supports(e.Title) ? new StringBuilder() : null;
+            bool incomplete = false, errors = false;
             try
             {
-                int exit = await session.Run(e, param, Append, AppendErr, delegate
+                int exit = await session.Run(e, param, value =>
+                {
+                    if (evidence != null)
+                    {
+                        if (evidence.Length + value.Length <= 65536 && !incomplete) evidence.Append(value);
+                        else incomplete = true;
+                    }
+                    Append(value);
+                }, value => { if (!string.IsNullOrWhiteSpace(value)) errors = true; AppendErr(value); }, delegate
                 {
                     send.Enabled = true;
                     input.Enabled = true;
@@ -921,11 +954,12 @@ namespace RepairToolkit
                     state.Text = Loc.T("Stopped");
                     state.ForeColor = Skin.Amber;
                     AppendColored("\n" + Loc.T("[stopped]") + "\n", Skin.Amber);
-                    Audit.Add("CANCELLED", e.Title, "Stopped by the user.");
+
                 }
                 else
                 {
                     LastRunCompleted = true;
+                    if (evidence != null) SetResult(ConsoleFinding.Evaluate(e.Title, evidence.ToString(), exit, incomplete || errors));
                     clock.Stop();
                     state.Text = Loc.F("Finished \u2022 exit code: {0}", exit);
                     state.ForeColor = exit == 0 ? Skin.Ok : Skin.Red;
@@ -937,7 +971,7 @@ namespace RepairToolkit
                         AppendColored(Loc.T("A non-zero exit code usually means the command reported a problem or found nothing - the text above explains why. Some tools also need Administrator rights.") + "\n", Skin.Muted);
                     AppendColored("\n" + Loc.F("[finished - exit code {0}, {1} s]", exit, secs.ToString("0.0")) + "\n", exit == 0 ? Skin.Ok : Skin.Red);
                     if (e.Special == "report") AppendColored(Loc.T("Use \"Save result\" below to keep this report.") + "\n", Skin.Muted);
-                    Audit.Add(exit == 0 ? "OK" : "ERROR", e.Title, "Exit code: " + exit);
+
                 }
             }
             catch (Win32Exception ex)
@@ -946,14 +980,14 @@ namespace RepairToolkit
                 state.Text = cancelled ? Loc.T("UAC approval was cancelled.") : Loc.T("Could not start the operation.");
                 state.ForeColor = Skin.Amber;
                 AppendColored("\n" + ex.Message + "\n", Skin.Red);
-                Audit.Add(cancelled ? "CANCELLED" : "ERROR", e.Title, ex.Message);
+
             }
             catch (Exception ex)
             {
                 state.Text = Loc.T("Operation error");
                 state.ForeColor = Skin.Red;
                 AppendColored("\n" + ex.Message + "\n", Skin.Red);
-                Audit.Add("ERROR", e.Title, ex.ToString());
+
             }
             finally
             {
@@ -1002,7 +1036,7 @@ namespace RepairToolkit
                 try
                 {
                     File.WriteAllText(dialog.FileName, output.Text.Replace("\r\n", "\n").Replace("\n", "\r\n"), new UTF8Encoding(true));
-                    Audit.Add("EXPORT", "Save result", dialog.FileName);
+
                     state.Text = Loc.T("Saved: ") + dialog.FileName;
                 }
                 catch (Exception ex) { Skin.Error(this, ex); }

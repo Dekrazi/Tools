@@ -120,7 +120,7 @@ namespace RepairToolkit
         static readonly Font fText = new Font("Segoe UI", 9.5f);
         static readonly Font fMuted = new Font("Segoe UI", 9);
 
-        Panel head, scroller, quickPanel, overviewPanel;
+        Panel head, scroller, quickPanel, overviewPanel, accessPanel;
         FlowLayoutPanel quickChoices;
         ThinScroll thin;
         Label title, subtitle, stamp;
@@ -207,7 +207,34 @@ namespace RepairToolkit
                 height = needed + rowHeight + overviewPanel.Padding.Vertical;
                 if (height > 0 && overviewPanel.Height != height) overviewPanel.Height = height;
             };
+            accessPanel = new Panel { Dock = DockStyle.Top, BackColor = Skin.Bg, Padding = new Padding(18, 0, 12, 4), Height = 42 };
+            var accessChoices = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Skin.Bg, WrapContents = true, Margin = Padding.Empty };
+            foreach (string command in new[] { "Device Manager", "Open Windows Update", "Flush DNS cache", "Restart graphics driver" })
+            {
+                string target = command;
+                var button = Skin.Button(Loc.T(target), false, true);
+                button.Tag = target;
+                button.Margin = new Padding(0, 0, 6, 6);
+                button.Click += (s,e) => Raise(target);
+                accessChoices.Controls.Add(button);
+            }
+            accessPanel.Controls.Add(accessChoices);
+            accessPanel.SizeChanged += (s,e) =>
+            {
+                int width = Math.Max(1, accessPanel.ClientSize.Width - accessPanel.Padding.Horizontal);
+                int needed = 0, row = 0, height = 0, rowHeight = 0;
+                foreach (Control c in accessChoices.Controls)
+                {
+                    Size size = c.GetPreferredSize(Size.Empty);
+                    int span = size.Width + c.Margin.Horizontal;
+                    if (row > 0 && row + span > width) { needed += rowHeight; row = 0; rowHeight = 0; }
+                    row += span; rowHeight = Math.Max(rowHeight, size.Height + c.Margin.Vertical);
+                }
+                height = needed + rowHeight + accessPanel.Padding.Vertical;
+                if (height > 0 && accessPanel.Height != height) accessPanel.Height = height;
+            };
             Controls.Add(scroller);
+            Controls.Add(accessPanel);
             Controls.Add(quickPanel);
             Controls.Add(overviewPanel);
             Controls.Add(head);
@@ -478,15 +505,17 @@ namespace RepairToolkit
             if (!complete) warn.Lines.Add(L(KMuted, Loc.T("Some checks were unavailable.")));
 
             // Surface actionable issues first, without hiding the existing overview cards.
+            cards.Remove(warn);
+            cards.Remove(win);
+            cards.Remove(cpu);
+            cards.Remove(ram);
             cards.Remove(hw);
             cards.Remove(net);
-            cards.Insert(0, net);
-            cards.Insert(0, hw);
-            cards.Insert(0, warn);
+            cards.InsertRange(0, new[] { warn, win, cpu, ram, net, hw });
 
             var go = new Card { Title = Loc.T("SHORTCUTS"), Icon = "quickfix" };
             go.Lines.Add(L(KMuted, Loc.T("Shortcuts select tools; repairs require Run.")));
-            foreach (string t in new string[] { "Full system report", "Last 20 system errors", "Flush DNS cache", "Restart a network adapter", "Restart print spooler", "Device Manager", "Open Windows Update" })
+            foreach (string t in new string[] { "Full system report", "Last 20 system errors", "Restart a network adapter", "Restart print spooler" })
                 go.Lines.Add(L(KLink, Loc.T(t), "", 0, Skin.Accent, t));
             cards.Add(go);
             return cards;

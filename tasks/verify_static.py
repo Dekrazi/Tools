@@ -174,8 +174,14 @@ def verify(baseline=None):
           "Navigation uses the buffered tree control")
     info_lines = re.findall(r"info\.Set\(pills,([^\n]*)", program)
     check("entry.Desc" not in source["Workspace.cs"] and bool(info_lines) and all("e.Desc" not in line for line in info_lines)
-          and "list.ShowItemToolTips = true" in program and "item.ToolTipText = (e.Desc" in program,
-          "Command list uses hover-only descriptions (undo guidance may remain visible)")
+          and "list.ShowItemToolTips = true" in program and "item.ToolTipText = (e.Desc" in program and "detailBox.Text = GuideCatalog.L" in program,
+          "Command list retains hover/code and visible selected-tool details")
+    check("class ServiceSessionDialog" not in source["Workspace.cs"] and "CaptureSessionScan" not in source["Diagnostics.cs"],
+          "Unused service-session UI and capture removed")
+    check(all(any(e.get("title") == name for _, e in pairs) for name in
+          ["Device Manager", "Open Windows Update", "Flush DNS cache", "Restart graphics driver",
+           "Restart print spooler", "List queued print jobs", "Printer ports (USB, network, IP)"]),
+          "Quick access and interpreted-result targets resolve to existing commands")
     # Font fallback uses a measured contrast threshold; the Windows executable tests
     # actual System.Drawing colors for all five themes.
     skin = source["Workspace.cs"]

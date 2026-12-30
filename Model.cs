@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Reflection;
 using System.Xml.Linq;
 namespace RepairToolkit
@@ -30,6 +33,43 @@ namespace RepairToolkit
         public string SearchText
         {
             get { return Title + " " + TitlePl + " " + Description + " " + DescriptionPl + " " + Code + " " + Shell + " " + Keywords + " " + KeywordsPl + " " + Category.Title + " " + Category.TitlePl; }
+        }
+    }
+
+    // Rank visible catalog entries by names and metadata before matching raw command text.
+    // Normalize diacritics on both sides; no external service or persistent index.
+    public static class ToolSearch
+    {
+        public static string Normalize(string value)
+        {
+            var b = new StringBuilder();
+            foreach (char ch in (value ?? "").ToLowerInvariant().Normalize(NormalizationForm.FormD))
+                if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+                    b.Append(ch == 'ł' ? 'l' : ch);
+            return Regex.Replace(b.ToString(), @"\s+", " ").Trim();
+        }
+        public static bool Match(string value, string query)
+        {
+            string q = Normalize(query);
+            return q.Length == 0 || Normalize(value).Contains(q);
+        }
+        public static int Score(Entry e, string query)
+        {
+            string q = Normalize(query);
+            if (q.Length == 0) return 1;
+            string en = Normalize(e.Title), pl = Normalize(e.TitlePl);
+            if (en == q || pl == q) return 1000;
+            if (en.StartsWith(q, StringComparison.Ordinal) || pl.StartsWith(q, StringComparison.Ordinal)) return 800;
+            if (en.Contains(q) || pl.Contains(q)) return 700;
+            // Small, explicit alternate phrases for frequent helpdesk wording.
+            if ((q == "czarny ekran" || q == "black screen" || q == "migotanie ekranu" || q == "screen flicker") && e.Title == "Restart graphics driver") return 650;
+            string keywords = Normalize(e.Keywords + " " + e.KeywordsPl);
+            string metadata = en + " " + pl + " " + keywords + " " + Normalize(e.Description + " " + e.DescriptionPl + " " + (e.Category == null ? "" : e.Category.Title + " " + e.Category.TitlePl));
+            if (keywords.Contains(q)) return 500;
+            if (metadata.Contains(q)) return 400;
+            var tokens = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length > 1 && tokens.All(t => metadata.Contains(t))) return 300 + tokens.Count(t => en.Contains(t) || pl.Contains(t));
+            return Normalize(e.Code + " " + e.Shell).Contains(q) ? 100 : 0;
         }
     }
 

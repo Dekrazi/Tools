@@ -20,10 +20,11 @@ The interface is available in **English and Polish** (titles, descriptions, tool
 - **Restore point first** switch - asks Windows for a System Restore point before commands that change the system.
 - **Dashboard** - opens first in the tree. Windows, CPU/GPU utilization and reported status, disk activity and reliability, memory, free space, network status and actionable Needs attention items. Read-only; readings appear during collection, timeout is bounded to 45 seconds with partial results clearly labelled, and unavailable readings are marked n/a. PC overview and hardware inventory shortcuts are available immediately. ACPI is a thermal-zone reading, not CPU core temperature. NVIDIA temperature requires its utility; storage temperature and wear depend on permissions and hardware. Manual latency/loss test is available from the network card. Dashboard shortcuts select DNS flush, single-adapter restart, spooler restart, Device Manager and Windows Update without automatically running repairs.
 - **Diagnostic Intelligence (7.3)** — click Run diagnostics on Dashboard. Actionable findings first, separate passed/unsupported/not-tested/context results, grouped event evidence and specific next checks. Cancellation and optional TXT report. No automatic repair. / PL: Uruchom diagnostykę: najpierw problemy, oddzielne zaliczone kontrole i braki danych, grupowanie zdarzeń, kolejne testy, anulowanie i opcjonalny raport.
-- **Guided troubleshooting (7.4)** — choose a symptom on Dashboard, run an explicit suggested test, read the output, record the result and continue. Network, printer, performance, Windows Update, crashes and storage. Diagnostic results can be captured explicitly as before/after snapshots for the current service session. No automatic repairs or background probes. / PL: Wybierz objaw na Pulpicie, uruchom test, oceń wynik i przejdź dalej; brak automatycznych napraw.
+- **Guided troubleshooting (7.4)** — choose a symptom on Dashboard, run an explicit suggested test, read the output, record the result and continue. Network, printer, performance, Windows Update, crashes and storage. No automatic repairs or background probes. / PL: Wybierz objaw na Pulpicie, uruchom test, oceń wynik i przejdź dalej; brak automatycznych napraw.
 - **Selective data backup (7.4)** — choose specific paths, review size and destination, then explicitly confirm copying. No blanket Program Files copy. / PL: Wybiórcza kopia danych z podglądem rozmiaru i potwierdzeniem.
-- **Service session (7.4)** — record the reported symptom, baseline, retest and command history in memory, then copy the report if needed. No automatic disk writes, and results disappear when Tools closes. / PL: Zlecenie serwisowe tylko w pamięci, raport kopiowany na żądanie.
 - **Hardware inventory** - the key hardware in one short list: motherboard, processor, memory, graphics and storage.
+- **Quick access (7.4.5)** — compact Dashboard shortcuts select Device Manager, Windows Update, DNS flush and graphics driver restart; no extra-large tiles or automatic repair.
+- **Visible tool details (7.4.5)** — description, action, risk, admin and undo guidance; optional purpose filter, all tools by default. Console summaries use recognized read-only command evidence only, with follow-up tools selected rather than executed. / PL: Widoczny opis i dowody z konsoli, kolejne narzędzia wybierane jawnie.
 - **Search understands symptoms** - type *slow*, *no internet*, *blue screen*, *will not boot* or *printer* and get the commands that help (English and Polish keywords).
 - **Undo hints** - Caution and High commands say how to undo them, in the confirmation, in the selected-command toolbar and its tooltip, and at the top of the console.
 - **Finished alert** - the taskbar button flashes when a long command (SFC, DISM, chkdsk) ends while you are in another window.
@@ -45,7 +46,7 @@ The exe is not code-signed, so Windows SmartScreen or an antivirus may warn abou
 
 ## Development
 
-See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.4.4 source continues to require device/OS-specific validation; existing 7.1 preview images are historical.
+See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.4.5 source continues to require device/OS-specific validation; existing 7.1 preview images are historical.
 
 ## Build from source
 
@@ -73,7 +74,7 @@ If the build prints errors, they are plain C# compiler messages - please [open a
 | Ctrl+plus / Ctrl+minus / Ctrl+0 | Zoom the console and the guides (Ctrl+mouse wheel works too) |
 | Esc | Clear the search |
 
-The Tool catalog and Operations console are the only tabs. Click Dashboard to view the dashboard. Hover command rows for descriptions and code. Click a group header (Diagnostics, Repair, Maintenance, Workstation Setup, Knowledge Base) to collapse or expand it. A shield before a command name means it needs administrator rights.
+The Tool catalog and Operations console are the only tabs. Click Dashboard to view the dashboard. Select a row for its description, risk and requirements; hover for command code. Search ranks names and symptoms and keeps navigation available; Esc clears it. Click a group header (Diagnostics, Repair, Maintenance, Workstation Setup, Knowledge Base) to collapse or expand it. A shield before a command name means it needs administrator rights.
 
 Risk levels: **Low** only reads, **Info** is informational, **Caution** changes settings or deletes data, **High** can break things. Caution and High ask for confirmation.
 

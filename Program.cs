@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("7.4.4.0")]
+[assembly: AssemblyVersion("7.4.5.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -44,12 +44,7 @@ namespace RepairToolkit
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
                 Application.ThreadException += (s, e) =>
                 {
-                    Audit.Add("ERROR", "Unhandled UI error", e.Exception.ToString());
                     MessageBox.Show(e.Exception.Message, "Tools");
-                };
-                AppDomain.CurrentDomain.UnhandledException += (s, e) =>
-                {
-                    try { Audit.Add("ERROR", "Process error", e.ExceptionObject.ToString()); } catch (Exception) { }
                 };
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
@@ -117,7 +112,11 @@ namespace RepairToolkit
         LinkLabel linkAdmin;
         Button copy, open, run, btnEn, btnPl;
         SplitContainer split;
-        Panel content, toolbar;
+        Panel content, toolbar, listHost, detailPane;
+        TextBox detailBox;
+        Label detailHeading;
+        ComboBox purposeFilter;
+        bool filtering;
         bool updating;
         Entry selected;
         WorkspaceTabs workspace;
@@ -135,7 +134,7 @@ namespace RepairToolkit
         GuidedDiagnosticDialog guideDialog;
         bool initializing = true;
         TreeNode hotNode;
-        ContextMenuStrip menuQuick, menuRecent, menuTheme;
+        ContextMenuStrip menuQuick, menuRecent, menuTheme, menuShell;
         readonly HashSet<string> collapsedGroups = new HashSet<string> { "Reference", "Workstation" };   // Knowledge Base starts collapsed
         readonly ToolTip tips = new ToolTip { AutoPopDelay = 30000 };
         float zoom = 1f;
@@ -163,8 +162,9 @@ namespace RepairToolkit
             AutoScaleMode = AutoScaleMode.Dpi;
             Text = "Tools";
             try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
-            MinimumSize = new Size(1200, 700);
-            Size = new Size(1320, 840);
+            MinimumSize = new Size(850, 480);
+            Rectangle work = Screen.PrimaryScreen.WorkingArea;
+            Size = new Size(Math.Min(1320, work.Width), Math.Min(840, work.Height));
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = bg;
             ForeColor = text;
@@ -196,6 +196,7 @@ namespace RepairToolkit
             };
             execution = new ExecutionPanel();
             execution.RunAgainRequested += RunAgain;
+            execution.FollowupRequested += OpenCommandFromDashboard;
             consoleTab.Controls.Add(execution);
 
             root.Controls.Add(BuildTopBar(), 0, 0);
@@ -247,7 +248,7 @@ namespace RepairToolkit
                 try
                 {
                     float k = Math.Max(1f, CurrentAutoScaleDimensions.Width / 96f);
-                    split.SplitterDistance = (int)(270 * k);
+                    split.SplitterDistance = Math.Max(148, Math.Min((int)(250 * k), split.ClientSize.Width / 4));
                 }
                 catch (Exception) { }
                 lastCatalogId = Program.SavedCatalogCategory ?? "sysinfo";
@@ -434,13 +435,17 @@ namespace RepairToolkit
             var p = new Panel { Dock = DockStyle.Fill, BackColor = surface, Margin = Padding.Empty };
             var f = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = surface, Padding = new Padding(14, 12, 0, 0), Margin = Padding.Empty };
 
-            var sl = new Label { Text = Loc.T("Search"), AutoSize = true, ForeColor = muted, Margin = new Padding(0, 6, 6, 0) };
+            var sl = new Label { Text = GuideCatalog.L("Tool or symptom", "Narzędzie lub objaw"), AutoSize = true, ForeColor = muted, Margin = new Padding(0, 6, 6, 0) };
             f.Controls.Add(sl);
-            search = new TextBox { Width = 170, BackColor = Skin.Panel, ForeColor = text, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 10), Margin = new Padding(0, 2, 4, 0) };
+            search = new TextBox { Width = 240, BackColor = Skin.Panel, ForeColor = text, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 10), Margin = new Padding(0, 2, 4, 0) };
             tips.SetToolTip(search, Loc.T("Search commands by name, code or symptom (for example: slow, no internet, blue screen, will not boot)"));
             search.TextChanged += (s, e) => BuildNav(Query);
             f.Controls.Add(search);
-            f.Controls.Add(Separator());
+            var clearSearch = Skin.Button(GuideCatalog.L("Clear", "Wyczyść"));
+            clearSearch.Enabled = false;
+            clearSearch.Click += (s,e) => { search.Clear(); search.Focus(); };
+            search.TextChanged += (s,e) => clearSearch.Enabled = Query.Length > 0;
+            f.Controls.Add(clearSearch);
 
             menuQuick = BuildQuickMenu();
             var bq = Skin.Button(Loc.T("Quick") + "  \u25BE", false, true);
@@ -448,16 +453,15 @@ namespace RepairToolkit
             f.Controls.Add(bq);
             f.Controls.Add(Separator());
 
-            var bp = Skin.Button(Loc.T("Open PowerShell"));
-            bp.Click += (s, e) => OpenExternal("powershell.exe");
-            f.Controls.Add(bp);
-            var bc = Skin.Button(Loc.T("Open CMD"));
-            bc.Click += (s, e) => OpenExternal("cmd.exe");
-            f.Controls.Add(bc);
-            var bt = Skin.Button(Loc.T("Open Terminal"));
-            bt.Click += (s, e) => OpenExternal("wt.exe");
-            f.Controls.Add(bt);
-            f.Controls.Add(Separator());
+            var shell = Skin.Button(GuideCatalog.L("Terminal tools", "Terminale") + "  \u25BE");
+            menuShell = new ContextMenuStrip { BackColor = surface, ForeColor = text, ShowImageMargin = false };
+            foreach (var item in new[] { new[] { "PowerShell", "powershell.exe" }, new[] { "CMD", "cmd.exe" }, new[] { "Windows Terminal", "wt.exe" } })
+            {
+                string exe = item[1];
+                menuShell.Items.Add(item[0], null, (s,e) => OpenExternal(exe));
+            }
+            shell.Click += (s,e) => menuShell.Show(shell, new Point(0, shell.Height));
+            f.Controls.Add(shell);
             var br = Skin.Button(Loc.T("Full system report"), false, true);
             br.Click += async (s, e) => await ExecuteEntry(reportEntry);
             f.Controls.Add(br);
@@ -482,6 +486,15 @@ namespace RepairToolkit
 
             p.Controls.Add(f);   // fill first
             p.Controls.Add(r);
+            Action fitTop = () => {
+                if (f.ClientSize.Width <= 0) return;
+                br.Visible = f.ClientSize.Width > 960;
+                sl.Visible = f.ClientSize.Width > 570;
+                int occupied = f.Controls.Cast<Control>().Where(c => c != search && c.Visible).Sum(c => c.Width + c.Margin.Horizontal);
+                search.Width = Math.Max(90, Math.Min(420, f.ClientSize.Width - occupied - f.Padding.Horizontal - search.Margin.Horizontal - 8));
+            };
+            f.SizeChanged += (s,e) => fitTop();
+            p.SizeChanged += (s,e) => fitTop();
             return p;
         }
 
@@ -595,7 +608,12 @@ namespace RepairToolkit
                 if (node != hotNode) { var old = hotNode; hotNode = node; InvalidateNavRow(old); InvalidateNavRow(node); }
             };
             nav.MouseLeave += (s, e) => { if (hotNode != null) { var old = hotNode; hotNode = null; InvalidateNavRow(old); } };
-            nav.AfterSelect += (s, e) => { if (!updating && e.Node != null && e.Node.Tag is Category) ShowCategory((Category)e.Node.Tag); };
+            nav.AfterSelect += (s, e) => {
+                if (updating || e.Node == null || !(e.Node.Tag is Category)) return;
+                var target = (Category)e.Node.Tag;
+                if (Query.Length > 0 && target.Id != "results") { BeginInvoke(new Action(() => GoToCategory(target.Id))); return; }
+                ShowCategory(target);
+            };
             // A group header is never selected; clicking it expands or collapses the group, and the arrow keys skip over it.
             nav.BeforeSelect += (s, e) =>
             {
@@ -697,11 +715,11 @@ namespace RepairToolkit
         }
 
         string Query { get { return search.Text.Trim(); } }
-        static bool Match(string s, string q) { return s != null && s.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0; }
+        static bool Match(string s, string q) { return ToolSearch.Match(s, q); }
 
         bool CategoryMatches(Category c, string q)
         {
-            return q.Length == 0 || c.Entries.Any(e => Match(e.SearchText, q)) ||
+            return q.Length == 0 || c.Entries.Any(e => ToolSearch.Score(e, q) > 0) ||
                    Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl + (c.Entries.Count == 0 ? " " + c.BlockText : ""), q);
         }
 
@@ -716,7 +734,7 @@ namespace RepairToolkit
             if (q.Length > 0 && categoryBeforeSearch == null) categoryBeforeSearch = previous;
             if (q.Length == 0 && categoryBeforeSearch != null)
             {
-                if (previous == "results") previous = categoryBeforeSearch;
+                previous = categoryBeforeSearch;
                 categoryBeforeSearch = null;
             }
             updating = true;
@@ -735,7 +753,9 @@ namespace RepairToolkit
                     Id = "results", Title = "Search results", TitlePl = "Wyniki wyszukiwania", Group = "Search",
                     Description = "Every command that matches the search, from all categories.", DescriptionPl = "Każde polecenie pasujące do wyszukiwania, ze wszystkich kategorii."
                 };
-                foreach (var c in catalog) foreach (var en in c.Entries) if (Match(en.SearchText, q)) results.Entries.Add(en);
+                results.Entries.AddRange(catalog.SelectMany(c => c.Entries)
+                    .Select(en => new { Entry = en, Score = ToolSearch.Score(en, q) })
+                    .Where(x => x.Score > 0).OrderByDescending(x => x.Score).Select(x => x.Entry));
                 if (results.Entries.Count > 0)
                 {
                     var rg = nav.Nodes.Add(GroupLabel("Search"));
@@ -746,14 +766,13 @@ namespace RepairToolkit
             }
             foreach (var group in catalog.GroupBy(c => c.Group))
             {
-                var members = group.Where(c => CategoryMatches(c, q)).ToList();
+                var members = group.ToList();
                 if (members.Count == 0) continue;
                 var groupNode = nav.Nodes.Add(GroupLabel(group.Key));
                 groupNode.Name = group.Key;
                 foreach (var c in members)
                 {
-                    bool catMatch = Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl, q);
-                    int count = c.Entries.Count(e => q.Length == 0 || catMatch || Match(e.SearchText, q));
+                    int count = c.Entries.Count;
                     var n = groupNode.Nodes.Add(c.Name + (c.Entries.Count > 0 ? "  (" + count + ")" : ""));
                     n.Tag = c;
                     if (first == null) first = n;
@@ -761,7 +780,9 @@ namespace RepairToolkit
                 }
             }
             nav.ExpandAll();
-            TreeNode keep = resultsNode ?? chosen ?? first ?? (q.Length == 0 ? dashboardNode : null);
+            TreeNode refMatch = q.Length == 0 ? null : nav.Nodes.Cast<TreeNode>().SelectMany(n => n.Nodes.Cast<TreeNode>())
+                .FirstOrDefault(n => n.Tag is Category && ((Category)n.Tag).Entries.Count == 0 && CategoryMatches((Category)n.Tag, q));
+            TreeNode keep = q.Length > 0 ? (resultsNode ?? refMatch) : (chosen ?? first ?? dashboardNode);
             foreach (TreeNode g0 in nav.Nodes) if (collapsedGroups.Contains(g0.Name) && (keep == null || keep.Parent != g0)) g0.Collapse();
             nav.SelectedNode = keep;
             nav.EndUpdate();
@@ -781,6 +802,9 @@ namespace RepairToolkit
                 run.Enabled = copy.Enabled = false;
                 open.Visible = false;
                 list.Visible = false;
+                listHost.Visible = false;
+                detailBox.Clear();
+                purposeFilter.Enabled = false;
                 toolbar.Visible = false;
                 reference.Visible = false;
                 status.Text = Loc.T("No results for: ") + q;
@@ -790,10 +814,11 @@ namespace RepairToolkit
         // ============================================================ catalog tab
         void BuildCatalogTab()
         {
-            var center = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1, Padding = new Padding(18, 12, 18, 8), BackColor = bg };
+            var center = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 5, ColumnCount = 1, Padding = new Padding(14, 8, 14, 8), BackColor = bg };
             center.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-            center.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+            center.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
             center.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+            center.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
             center.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             catalogPane = center;
             catalogTab.Controls.Add(center);
@@ -807,7 +832,7 @@ namespace RepairToolkit
             // slim toolbar: Run / Copy command / Open page + one line about the selected entry (full text is in the row tooltip)
             toolbar = new Panel { Dock = DockStyle.Fill, BackColor = bg, Margin = Padding.Empty };
             info = new InfoStrip { Dock = DockStyle.Fill, BackColor = bg, ForeColor = muted, Font = new Font("Segoe UI", 9) };
-            var buttons = new FlowLayoutPanel { Dock = DockStyle.Left, AutoSize = true, WrapContents = false, BackColor = bg, Padding = new Padding(0, 6, 0, 0) };
+            var buttons = new FlowLayoutPanel { Dock = DockStyle.Left, AutoSize = true, WrapContents = false, BackColor = bg, Padding = new Padding(0, 3, 0, 0) };
             run = Skin.Button(Loc.T("\u25B6 Run"), true);
             run.Enabled = false;
             run.Click += async (s, e) => await ExecuteEntry(selected);
@@ -835,17 +860,42 @@ namespace RepairToolkit
             toolbar.Controls.Add(info);      // fill first
             toolbar.Controls.Add(buttons);
             toolbar.Controls.Add(rightBar);
+            toolbar.SizeChanged += (s,e) =>
+            {
+                bool narrow = toolbar.ClientSize.Width < 680;
+                rightBar.Dock = narrow ? DockStyle.Bottom : DockStyle.Right;
+                rightBar.Height = 36;
+                buttons.Dock = narrow ? DockStyle.Top : DockStyle.Left;
+                buttons.Height = 36;
+                info.Visible = !narrow;
+                float height = narrow ? 78 : 42;
+                if (center.RowStyles[2].Height != height) center.RowStyles[2].Height = height;
+            };
             center.Controls.Add(toolbar, 0, 2);
 
             content = new Panel { Dock = DockStyle.Fill, BackColor = bg };
-            center.Controls.Add(content, 0, 3);
+            var filters = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = bg, WrapContents = false, Margin = Padding.Empty };
+            purposeFilter = new ComboBox { Name = "ToolPurposeFilter", DropDownStyle = ComboBoxStyle.DropDownList, BackColor = Skin.Panel, ForeColor = Skin.Text, FlatStyle = FlatStyle.Flat, Width = 214 };
+            purposeFilter.Items.AddRange(new object[] { GuideCatalog.L("All tools", "Wszystkie narzędzia"), GuideCatalog.L("Check / open tool", "Sprawdź / otwórz"), GuideCatalog.L("Action / repair", "Działanie / naprawa"), GuideCatalog.L("Instructions", "Instrukcje") });
+            purposeFilter.SelectedIndex = 0;
+            purposeFilter.SelectedIndexChanged += (s,e) => { if (!filtering && current != null && current.Entries.Count > 0) PopulateCatalogList(current); };
+            filters.Controls.Add(purposeFilter);
+            var backSearch = Skin.Button(GuideCatalog.L("Clear search / return", "Wyczyść wyszukiwanie / wróć"));
+            backSearch.Click += (s,e) => search.Clear();
+            backSearch.Visible = false;
+            search.TextChanged += (s,e) => backSearch.Visible = Query.Length > 0;
+            filters.Controls.Add(backSearch);
+            center.Controls.Add(filters, 0, 3);
+            center.Controls.Add(content, 0, 4);
+            listHost = new Panel { Dock = DockStyle.Fill, BackColor = bg };
+            content.Controls.Add(listHost);
 
             list = Skin.Grid(Loc.T("Command / tool"), Loc.T("Risk"), GuideCatalog.L("Action / requirements", "Działanie / wymagania"));
             list.ShowItemToolTips = true;
             list.Columns[0].Width = 450;
             list.Columns[1].Width = 110;
             list.Columns[2].Width = 230;
-            list.SelectedIndexChanged += (s, e) => { if (list.SelectedItems.Count > 0) ShowEntry((Entry)list.SelectedItems[0].Tag); };
+            list.SelectedIndexChanged += (s, e) => { if (list.SelectedItems.Count > 0) ShowEntry((Entry)list.SelectedItems[0].Tag); else if (detailBox != null) ClearToolDetails(); };
             list.DoubleClick += async (s, e) => { if (selected != null) await ExecuteEntry(selected); };
             list.KeyDown += async (s, e) =>
             {
@@ -854,7 +904,7 @@ namespace RepairToolkit
             };
             list.Resize += (s, e) =>
             {
-                int width = Math.Max(500, list.ClientSize.Width);
+                int width = Math.Max(1, list.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - 3);
                 list.Columns[0].Width = (int)(width * 0.52);
                 list.Columns[1].Width = (int)(width * 0.14);
                 list.Columns[2].Width = width - list.Columns[0].Width - list.Columns[1].Width;
@@ -863,7 +913,15 @@ namespace RepairToolkit
             menu.Items.Add(Loc.T("\u25B6 Run"), null, async (s, e) => { if (selected != null) await ExecuteEntry(selected); });
             menu.Items.Add(Loc.T("Copy command"), null, (s, e) => Copy());
             list.ContextMenuStrip = menu;
-            content.Controls.Add(list);
+            listHost.Controls.Add(list);
+            detailPane = new Panel { Dock = DockStyle.Right, Width = 320, BackColor = Skin.Panel, Padding = new Padding(10), Name = "SelectedToolPanel" };
+            detailHeading = new Label { Dock = DockStyle.Top, Height = 45, ForeColor = Skin.Text, Font = new Font("Segoe UI", 13, FontStyle.Bold), Text = GuideCatalog.L("Selected tool", "Wybrane narzędzie") };
+            detailBox = Skin.TextBox(true);
+            detailBox.Font = new Font("Segoe UI", 10); detailBox.Name = "SelectedToolDetails"; detailBox.ReadOnly = true; detailBox.WordWrap = true; detailBox.ScrollBars = ScrollBars.Vertical;
+            detailPane.Controls.Add(detailBox); detailPane.Controls.Add(detailHeading);
+            listHost.Controls.Add(detailPane);
+            listHost.Resize += (s,e) => PlaceDetails();
+            PlaceDetails();
 
             reference = new RichTextBox { Dock = DockStyle.Fill, ReadOnly = true, BackColor = surface, ForeColor = text, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 10), DetectUrls = true, Visible = false };
             Skin.DarkScroll(reference);
@@ -876,6 +934,28 @@ namespace RepairToolkit
                 if (l != null) await FollowReferenceEntry(l.Target);
             };
             content.Controls.Add(reference);
+        }
+
+        void PlaceDetails()
+        {
+            if (listHost == null || detailPane == null) return;
+            if (listHost.ClientSize.Width >= 805)
+            {
+                detailPane.Dock = DockStyle.Right;
+                detailPane.Width = Math.Min(350, Math.Max(285, listHost.ClientSize.Width / 3));
+            }
+            else
+            {
+                detailPane.Dock = DockStyle.Bottom;
+                detailPane.Height = Math.Max(92, Math.Min(170, listHost.ClientSize.Height / 2));
+            }
+        }
+
+        static int ToolPurpose(Entry e)
+        {
+            if (e.CopyOnly || e.Shell == "Reference" || e.Title == "GPU driver clean reinstall") return 3;
+            if (e.Risk == "caution" || e.Risk == "danger" || LowRiskActions.Contains(e.Title) || e.Shell == "Shortcut" || RestartTools.Contains(e.Title)) return 2;
+            return 1;
         }
 
         ContextMenuStrip PreparePopup(ref ContextMenuStrip popup, bool imageMargin)
@@ -903,13 +983,13 @@ namespace RepairToolkit
         // Release only after the form's message loop has returned, not from any menu event.
         public void ReleaseMenus()
         {
-            foreach (ContextMenuStrip popup in new[] { menuRecent, menuTheme, menuQuick })
+            foreach (ContextMenuStrip popup in new[] { menuRecent, menuTheme, menuQuick, menuShell })
             {
                 if (popup == null || popup.IsDisposed) continue;
                 ClearPopupItems(popup);
                 popup.Dispose();
             }
-            menuRecent = menuTheme = menuQuick = null;
+            menuRecent = menuTheme = menuQuick = menuShell = null;
         }
 
         static readonly HashSet<string> RestartTools = new HashSet<string>(new[] { "Restart into UEFI setup", "Windows Memory Diagnostic", "Advanced startup", "Network reset - last resort",
@@ -959,17 +1039,48 @@ namespace RepairToolkit
             if (c.Id != "results") lastCatalogId = c.Id;
             heading.Text = c.Name;
             subtitle.Text = c.Desc;
+            filtering = true;
+            purposeFilter.SelectedIndex = 0;
+            filtering = false;
+            bool showReference = c.Entries.Count == 0;
+            reference.Visible = showReference;
+            listHost.Visible = !showReference;
+            list.Visible = !showReference;
+            toolbar.Visible = !showReference;
+            purposeFilter.Enabled = !showReference;
+            if (showReference)
+            {
+                ClearToolDetails();
+                RenderBlocks(reference, c);
+                reference.BringToFront();
+            }
+            else
+            {
+                listHost.BringToFront();
+                PopulateCatalogList(c);
+            }
+            status.Text = Loc.F("{0} categories \u2022 {1} commands and links \u2022 {2}", catalog.Count, catalog.Sum(x => x.Entries.Count),
+                Query.Length > 0 ? Loc.T("Filter: ") + Query : (showReference ? Loc.T("Ready - pick a command and click Run") :
+                GuideCatalog.L("Showing ", "Widoczne: ") + list.Items.Count + "/" + c.Entries.Count + GuideCatalog.L(" commands", " poleceń")));
+        }
+
+        void ClearToolDetails()
+        {
+            selected = null; copy.Enabled = false; run.Enabled = false; open.Visible = false;
+            info.Text = ""; tips.SetToolTip(info, "");
+            detailHeading.Text = GuideCatalog.L("Selected tool", "Wybrane narzędzie");
+            detailBox.Text = GuideCatalog.L("Select an item to see what it does.", "Wybierz pozycję, aby zobaczyć, co robi.");
+        }
+
+        void PopulateCatalogList(Category c)
+        {
             list.BeginUpdate();
             list.Items.Clear();
-            selected = null;
-            copy.Enabled = false;
-            run.Enabled = false;
-            open.Visible = false;
-            info.Text = "";
-            tips.SetToolTip(info, "");
+            ClearToolDetails();
             bool titleMatch = Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl, Query);
-            foreach (var e in c.Entries.Where(x => Query.Length == 0 || titleMatch || Match(x.SearchText, Query)))
+            foreach (var e in c.Entries.Where(x => c.Id == "results" || Query.Length == 0 || titleMatch || ToolSearch.Score(x, Query) > 0))
             {
+                if (purposeFilter.SelectedIndex > 0 && ToolPurpose(e) != purposeFilter.SelectedIndex) continue;
                 var item = new ListViewItem(e.Name) { Tag = e };
                 item.SubItems.Add(RiskLabel(e.Risk));
                 item.SubItems.Add((c.Id == "results" ? e.Category.Name + "  \u2022  " : "") + ActionLabel(e));
@@ -980,24 +1091,8 @@ namespace RepairToolkit
                 list.Items.Add(item);
             }
             list.EndUpdate();
-            bool showReference = c.Entries.Count == 0;
-            reference.Visible = showReference;
-            list.Visible = !showReference;
-            toolbar.Visible = !showReference;
-            if (showReference)
-            {
-                RenderBlocks(reference, c);
-                reference.BringToFront();
-            }
-            else
-            {
-                list.BringToFront();
-                if (list.Items.Count > 0) list.Items[0].Selected = true;
-                else info.Text = Loc.T("No commands match the filter");
-            }
-            status.Text = Loc.F("{0} categories \u2022 {1} commands and links \u2022 {2}", catalog.Count, catalog.Sum(x => x.Entries.Count),
-                Query.Length > 0 ? Loc.T("Filter: ") + Query : (showReference ? Loc.T("Ready - pick a command and click Run")
-                    : GuideCatalog.L("Showing ", "Widoczne: ") + list.Items.Count + "/" + c.Entries.Count + GuideCatalog.L(" commands", " poleceń")));
+            if (list.Items.Count > 0) { list.Items[0].Selected = true; ShowEntry((Entry)list.Items[0].Tag); }
+            else detailBox.Text = GuideCatalog.L("No commands match this view. Select All tools.", "Brak narzędzi w tym widoku. Wybierz Wszystkie narzędzia.");
         }
 
         void RenderBlocks(RichTextBox box, Category c)
@@ -1119,6 +1214,14 @@ namespace RepairToolkit
             string head = RiskLabel(e.Risk) + "  \u2022  " + e.Shell + (e.Admin ? "  \u2022  " + Loc.T("Administrator required") : "");
             info.Set(pills, undo.Length > 0 ? Loc.T("Undo: ") + undo : "");
             tips.SetToolTip(info, head + "\n" + (e.Desc ?? "") + (undo.Length > 0 ? "\n" + Loc.T("Undo: ") + undo : ""));
+            detailHeading.Text = e.Name;
+            detailBox.Text = GuideCatalog.L("WHAT IT DOES", "CO ZROBI") + "\r\n" + (e.Desc ?? "") +
+                "\r\n\r\n" + GuideCatalog.L("ACTION AND REQUIREMENTS", "DZIAŁANIE I WYMAGANIA") + "\r\n" + ActionLabel(e) + "\r\n" +
+                GuideCatalog.L("Risk: ", "Ryzyko: ") + RiskLabel(e.Risk) + "\r\n" +
+                (e.Admin ? Loc.T("Administrator required") : GuideCatalog.L("No administrator required by this tool", "Narzędzie nie wymaga administratora")) +
+                (undo.Length > 0 ? "\r\n\r\n" + Loc.T("Undo: ") + undo : "") +
+                (e.Shell == "Shortcut" ? "\r\n\r\n" + e.Code : "");
+            detailBox.SelectionStart = 0; detailBox.SelectionLength = 0;
             copy.Enabled = true;
             run.Enabled = CanRun(e);
             run.Text = e.CopyOnly ? Loc.T("Copy (WinRE only)")
@@ -1137,7 +1240,7 @@ namespace RepairToolkit
             if (e.CopyOnly)
             {
                 Skin.SetClipboard(this, e.Code);
-                Audit.Add("INFO", e.Title, "Copied to clipboard (WinRE only): " + e.Code);
+
                 status.Text = Loc.T("Copied: ") + Skin.OneLine(e.Code);
                 MessageBox.Show(this,
                     Loc.T("This command only works from the Windows Recovery Environment (boot from a Windows USB, then Repair, then Command Prompt).\n\nIt has been copied to your clipboard."),
@@ -1148,8 +1251,8 @@ namespace RepairToolkit
             if (NeedsConsole(e) && execution.Busy) { workspace.SelectedTab = consoleTab; return; }
             if (e.Shell == "Shortcut")
             {
-                try { CommandRunner.ResetGraphics(); Audit.Add("OK", e.Title, "Sent Win+Ctrl+Shift+B"); }
-                catch (Exception ex) { Audit.Add("ERROR", e.Title, ex.Message); Skin.Error(this, ex); }
+                try { CommandRunner.ResetGraphics(); }
+                catch (Exception ex) { Skin.Error(this, ex); }
                 return;
             }
             string param = null;
@@ -1170,7 +1273,7 @@ namespace RepairToolkit
                     Loc.T("Confirm operation"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
                 if (answer != DialogResult.Yes)
                 {
-                    Audit.Add("CANCELLED", e.Title, "Cancelled before start");
+
                     return;
                 }
             }
@@ -1253,18 +1356,18 @@ namespace RepairToolkit
             try
             {
                 CommandRunner.Launch(e);
-                Audit.Add("OK", e.Title, "Opened: " + e.Code);
+
                 status.Text = Loc.T("Opened: ") + e.Name;
             }
             catch (Win32Exception ex)
             {
-                if (ex.NativeErrorCode == 1223) { Audit.Add("CANCELLED", e.Title, "UAC approval was cancelled."); return; }
-                Audit.Add("ERROR", e.Title, ex.Message);
+                if (ex.NativeErrorCode == 1223) return;
+
                 MessageBox.Show(this, Loc.F("Could not open {0}:\n{1}", e.Code, ex.Message), Loc.T("Launch failed"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
-                Audit.Add("ERROR", e.Title, ex.Message);
+
                 MessageBox.Show(this, Loc.F("Could not open {0}:\n{1}", e.Code, ex.Message), Loc.T("Launch failed"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
@@ -1285,7 +1388,7 @@ namespace RepairToolkit
                 var psi = new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) };
                 if (!isAdmin) psi.Verb = "runas";
                 Process.Start(psi);
-                Audit.Add("INFO", "Opened " + exe, isAdmin ? "Administrator" : "Elevated through UAC");
+
             }
             catch (Win32Exception ex)
             {
@@ -1306,8 +1409,6 @@ namespace RepairToolkit
         static bool HasVolatileSession()
         {
             return Program.RecentKeys.Count > 0 ||
-                !string.IsNullOrWhiteSpace(Audit.Symptom) || !string.IsNullOrWhiteSpace(Audit.Before) ||
-                !string.IsNullOrWhiteSpace(Audit.After) ||
                 Program.GuidedSessions.Values.Any(g => g.Decisions.Count > 0 || g.Result != null);
         }
         void RestartAsAdmin()
@@ -1318,14 +1419,14 @@ namespace RepairToolkit
                 return;
             }
             if (HasVolatileSession() && MessageBox.Show(this,
-                GuideCatalog.L("Restarting as administrator opens a new empty session. Copy your service report or observations first. Continue?",
-                    "Ponowne uruchomienie jako administrator otworzy nową, pustą sesję. Najpierw skopiuj raport lub obserwacje. Kontynuować?"),
+                GuideCatalog.L("Restarting as administrator opens a new empty session. Copy any results you need first. Continue?",
+                    "Ponowne uruchomienie jako administrator otworzy nową, pustą sesję. Najpierw skopiuj potrzebne wyniki. Kontynuować?"),
                 GuideCatalog.L("Session data", "Dane sesji"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 return;
             try
             {
                 Process.Start(new ProcessStartInfo(Application.ExecutablePath) { UseShellExecute = true, Verb = "runas" });
-                Audit.Add("INFO", "Restart as administrator", "");
+
                 Close();
             }
             catch (Win32Exception ex)
