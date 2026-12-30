@@ -608,7 +608,7 @@ namespace RepairToolkit
         RichTextBox output;
         TextBox input;
         Label title, state;
-        Label resultText;
+        TextBox resultText;
         Panel resultPanel;
         FlowLayoutPanel followupBar;
         TableLayoutPanel consoleLayout;
@@ -678,12 +678,13 @@ namespace RepairToolkit
             layout.Controls.Add(title, 0, 0);
             layout.Controls.Add(state, 0, 1);
             resultPanel = new Panel { Dock = DockStyle.Fill, BackColor = Skin.Panel, Padding = new Padding(8), Visible = false, Name = "InterpretedResult" };
-            resultText = new Label { Dock = DockStyle.Fill, ForeColor = Skin.Text, Font = new Font("Segoe UI", 10), AutoSize = false };
+            resultText = new TextBox { Dock = DockStyle.Fill, ForeColor = Skin.Text, BackColor = Skin.Panel, Font = new Font("Segoe UI", 10), Multiline = true, ReadOnly = true, WordWrap = true, BorderStyle = BorderStyle.None, ScrollBars = ScrollBars.Vertical };
             followupBar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 37, WrapContents = true, AutoScroll = true };
             resultPanel.Controls.Add(resultText); resultPanel.Controls.Add(followupBar);
             layout.Controls.Add(resultPanel, 0, 2);
             layout.Controls.Add(output, 0, 3);
             resultPanel.Resize += (s,e) => FitResultPanel();
+            resultText.HandleCreated += (s,e) => { if (result != null) resultText.Text = ResultText(result); };
 
             var bar = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 8, 0, 0), WrapContents = false };
             var bar2 = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0), WrapContents = true };
@@ -740,10 +741,13 @@ namespace RepairToolkit
             int width = Math.Max(120, Math.Max(resultPanel.ClientSize.Width, consoleLayout.ClientSize.Width) - 24);
             int buttons = followupBar.Controls.Cast<Control>().Sum(c => c.Width + c.Margin.Horizontal);
             followupBar.Height = buttons > width ? 72 : 37;
-            int textHeight = TextRenderer.MeasureText(resultText.Text, resultText.Font, new Size(width, 2000), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 10;
+            int textHeight = TextRenderer.MeasureText(ResultText(result), resultText.Font, new Size(width, 2000), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 10;
             float needed = Math.Min(190, Math.Max(100, textHeight + followupBar.Height + 20));
             if (consoleLayout.RowStyles[2].Height != needed) consoleLayout.RowStyles[2].Height = needed;
         }
+
+        static string ResultText(ConsoleFinding finding)
+        { return finding.Message + "\r\n" + GuideCatalog.L("Evidence: ", "Dowód: ") + finding.Evidence; }
 
         void SetResult(ConsoleFinding finding)
         {
@@ -755,7 +759,6 @@ namespace RepairToolkit
                 resultPanel.Visible = false; consoleLayout.RowStyles[2].Height = 0; resultText.Text = "";
                 return;
             }
-            resultText.Text = finding.Message + "\r\n" + GuideCatalog.L("Evidence: ", "Dowód: ") + finding.Evidence;
             resultText.ForeColor = finding.Attention ? Skin.ReadableText(Skin.Amber, Skin.Panel, Skin.Text) : Skin.Text;
             var titles = Catalog.Load().SelectMany(c => c.Entries).ToDictionary(e => e.Title, e => e.Name);
             foreach (string key in finding.Followups)
@@ -770,6 +773,9 @@ namespace RepairToolkit
             FitResultPanel();
             resultPanel.Visible = true;
             FitResultPanel();
+            resultPanel.PerformLayout();
+            resultText.Text = ResultText(finding);
+            resultText.SelectionStart = 0; resultText.SelectionLength = 0;
         }
 
         // Header + output, ready to paste into a ticket.

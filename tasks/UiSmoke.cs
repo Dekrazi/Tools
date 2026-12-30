@@ -204,13 +204,13 @@ static class UiSmoke
         Until(() => fixtureTask.IsCompleted, 15000, "Console summary fixture"); fixtureTask.GetAwaiter().GetResult();
         var summarySnapshot = panel.Snapshot();
         Check(summarySnapshot.Result != null && Field<Panel>(panel, "resultPanel").Visible &&
-              Field<Label>(panel, "resultText").Text.Contains("Spooler Stopped Automatic"),
+              Field<TextBox>(panel, "resultText").Text.Contains("Spooler Stopped Automatic"),
               "Live summary evidence missing. Visible=" + Field<Panel>(panel, "resultPanel").Visible +
               ", finding=" + (summarySnapshot.Result == null ? "(none)" : summarySnapshot.Result.Id) +
               ", state=" + Field<Label>(panel, "state").Text + ", raw fixture output=" + output.Text +
-              ", summary=" + Field<Label>(panel, "resultText").Text);
+              ", summary=" + Field<TextBox>(panel, "resultText").Text);
         panel.Restore(summarySnapshot);
-        Check(Field<Panel>(panel, "resultPanel").Visible, "Summary not restored");
+        Check(Field<Panel>(panel, "resultPanel").Visible && Field<TextBox>(panel, "resultText").Text.Contains("Spooler Stopped Automatic"), "Summary not restored");
         var follow = Field<FlowLayoutPanel>(panel, "followupBar").Controls.Cast<Button>().First();
         Check((string)follow.Tag == "Restart print spooler", "Follow-up target mismatch");
         follow.PerformClick(); Pump();
