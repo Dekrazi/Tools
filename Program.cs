@@ -116,7 +116,7 @@ namespace RepairToolkit
         TextBox detailBox;
         Label detailHeading;
         ComboBox purposeFilter;
-        bool filtering;
+        bool filtering, rebuildingCatalog;
         bool updating;
         Entry selected;
         WorkspaceTabs workspace;
@@ -495,6 +495,7 @@ namespace RepairToolkit
             };
             f.SizeChanged += (s,e) => fitTop();
             p.SizeChanged += (s,e) => fitTop();
+            p.VisibleChanged += (s,e) => { if (p.Visible) fitTop(); };
             return p;
         }
 
@@ -895,7 +896,7 @@ namespace RepairToolkit
             list.Columns[0].Width = 450;
             list.Columns[1].Width = 110;
             list.Columns[2].Width = 230;
-            list.SelectedIndexChanged += (s, e) => { if (list.SelectedItems.Count > 0) ShowEntry((Entry)list.SelectedItems[0].Tag); else if (detailBox != null) ClearToolDetails(); };
+            list.SelectedIndexChanged += (s, e) => { if (rebuildingCatalog) return; if (list.SelectedItems.Count > 0) ShowEntry((Entry)list.SelectedItems[0].Tag); else if (detailBox != null) ClearToolDetails(); };
             list.DoubleClick += async (s, e) => { if (selected != null) await ExecuteEntry(selected); };
             list.KeyDown += async (s, e) =>
             {
@@ -1074,10 +1075,13 @@ namespace RepairToolkit
 
         void PopulateCatalogList(Category c)
         {
-            list.BeginUpdate();
-            list.Items.Clear();
             ClearToolDetails();
-            bool titleMatch = Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl, Query);
+            rebuildingCatalog = true;
+            list.BeginUpdate();
+            try
+            {
+                list.Items.Clear();
+                bool titleMatch = Match(c.Title + " " + c.TitlePl + " " + c.Description + " " + c.DescriptionPl, Query);
             foreach (var e in c.Entries.Where(x => c.Id == "results" || Query.Length == 0 || titleMatch || ToolSearch.Score(x, Query) > 0))
             {
                 if (purposeFilter.SelectedIndex > 0 && ToolPurpose(e) != purposeFilter.SelectedIndex) continue;
@@ -1090,7 +1094,12 @@ namespace RepairToolkit
                 item.ToolTipText = (e.Desc ?? "") + "\n\n" + Skin.OneLine(e.Code);
                 list.Items.Add(item);
             }
-            list.EndUpdate();
+            }
+            finally
+            {
+                list.EndUpdate();
+                rebuildingCatalog = false;
+            }
             if (list.Items.Count > 0) { list.Items[0].Selected = true; ShowEntry((Entry)list.Items[0].Tag); }
             else detailBox.Text = GuideCatalog.L("No commands match this view. Select All tools.", "Brak narzędzi w tym widoku. Wybierz Wszystkie narzędzia.");
         }

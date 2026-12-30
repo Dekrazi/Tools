@@ -334,6 +334,16 @@ static class UiSmoke
             purposes.SelectedIndex = 2; Pump();
             Check(list.Items.Count > 0 && list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == "Restart graphics driver"), "Action filter lost graphics shortcut");
             purposes.SelectedIndex = 0; Pump(); Check(list.Items.Count == all, "All filter lost results");
+            // Exercise the native painting window while the list shrinks and grows.
+            for (int repeat = 0; repeat < 3; repeat++)
+            {
+                search.Text = Loc.Pl ? "czarny ekran" : "black screen";
+                purposes.SelectedIndex = 2; list.Refresh(); Pump();
+                purposes.SelectedIndex = 0; list.Refresh(); Pump();
+                search.Text = "zzzzzzzz-no-match"; list.Refresh(); Pump();
+                search.Text = Loc.Pl ? "czarny ekran" : "black screen"; list.Refresh(); Pump();
+            }
+            Check(list.Items.Count == all, "Repeated filtering lost rows");
             Check(ToolSearch.Normalize("Zażółć gęślą jaźń") == "zazolc gesla jazn", "Polish normalization failed");
             Check(nav.Nodes.Cast<TreeNode>().SelectMany(n => n.Nodes.Cast<TreeNode>()).Any(n => n.Tag is Category && ((Category)n.Tag).Id == "printers"), "Search hid other categories");
             Preview(window, "Tools_7.4.5_Search_fixture.png");

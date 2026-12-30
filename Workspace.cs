@@ -36,11 +36,12 @@ namespace RepairToolkit
     }
     public class BufferedListView : ListView
     {
-        const int WmPaint = 0x000F, LvmGetHeader = 0x101F;
+        const int WmPaint = 0x000F, LvmGetHeader = 0x101F, LvmGetItemCount = 0x1004, LvmGetItemRect = 0x100E;
         [StructLayout(LayoutKind.Sequential)]
         struct NativeRect { public int Left, Top, Right, Bottom; }
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hWnd, out NativeRect rect);
+        [DllImport("user32.dll", EntryPoint = "SendMessageW")] static extern IntPtr GetNativeItemRect(IntPtr hWnd, int msg, IntPtr wParam, ref NativeRect rect);
 
         public BufferedListView() { DoubleBuffered = true; GridLines = false; }
 
@@ -52,7 +53,19 @@ namespace RepairToolkit
             if (m.Msg != WmPaint || View != View.Details || !IsHandleCreated || IsDisposed) return;
             var area = ClientRectangle;
             int bottom = 0;
-            if (Items.Count > 0) bottom = GetItemRect(Items.Count - 1).Bottom;
+            // During a rapid search/filter refresh WinForms can have a managed count
+            // that does not match the native list yet. GetItemRect throws in that window.
+            // Query the live native count/rectangle and skip the cosmetic overlay if
+            // the list is mutating. Never paint across a possibly live row.
+            int managedCount = Items.Count;
+            int nativeCount = SendMessage(Handle, LvmGetItemCount, IntPtr.Zero, IntPtr.Zero).ToInt32();
+            if (nativeCount != managedCount) return;
+            if (nativeCount > 0)
+            {
+                NativeRect item = new NativeRect(); // LVIR_BOUNDS = 0
+                if (GetNativeItemRect(Handle, LvmGetItemRect, new IntPtr(nativeCount - 1), ref item) == IntPtr.Zero) return;
+                bottom = item.Bottom;
+            }
             else
             {
                 NativeRect header;
@@ -60,6 +73,7 @@ namespace RepairToolkit
                 if (handle == IntPtr.Zero || !GetWindowRect(handle, out header)) return;
                 bottom = PointToClient(new Point(header.Right, header.Bottom)).Y;
             }
+            if (SendMessage(Handle, LvmGetItemCount, IntPtr.Zero, IntPtr.Zero).ToInt32() != nativeCount) return;
             bottom = Math.Max(area.Top, bottom);
             if (bottom < area.Bottom)
                 using (var g = Graphics.FromHwnd(Handle))
