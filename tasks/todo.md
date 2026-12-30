@@ -128,3 +128,19 @@ Local verification (Windows 11):
 - Windows repair: keep narrow and full SFC/DISM and Update actions distinct (different effects), keep dedicated diagnostics and recovery. Windows Update is now separate; four activation reads moved to System Information. Cleanup runs measurement list first.
 - Proposed next features (not implemented): session-only printable intake/hand-over summary; explicit comparison of two captured hardware snapshots; read-only laptop battery/charging checklist; compact Dashboard first-view on narrow screens with optional details. Avoid automatic network probes, persistent settings and extra dependencies.
 - Candidate version 7.4.4; CI branch only. Physical Windows 10 and NVMe not verified. Do not equate server CI with client hardware.
+
+# 7.4.5 – approved UI and usability candidate
+- Baseline master 069a388d7639017d80cec6d2842619d1e0d72c08; development branch codex-7.4.5; no release or merge without approval.
+- Keep existing six compact symptom buttons, add fixed quick-access shortcuts; put essential warning and overview data first. Existing deep readings remain available.
+- Global ranked bilingual search, explicit clear, purpose filters (all by default), readable selected-tool panel, adaptive layout. No command deletion or automatic execution.
+- Console: evidence-based summary and explicit follow-up selection for recognized checks only; keep raw output, copy/export/stop. Remove service-session UI and unused session capture/history; recent tools and guided state remain in memory.
+- [x] Source changes, review and static checks passed (0 failures).
+- [ ] WinForms tests for navigation, search, details, narrow layout, summary evidence, links and no service-session controls; both languages and five themes.
+- [ ] Windows CI build and executable verification. Real client and DPI/device testing remain separate.
+
+# 7.4.5 candidate refinement — selected tool panel
+- [x] Replace the catalog-only native header (including its unpainted right margin) with a completely themed header aligned with the actual list columns; leave other grids alone.
+- [x] Give details a distinct border/gutter, readable title, colored headings and concise risk/admin/undo sections; preserve selectable text and narrow layout.
+- [ ] Verify both languages, five themes, empty/long selections, resize, column alignment and painted gutter, without executing tools.
+- [x] Static validation: no failures.
+- [ ] Windows CI; candidate only, no master or release changes. Confirm the reported artifact on client hardware separately.

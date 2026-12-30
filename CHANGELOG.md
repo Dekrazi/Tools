@@ -2,6 +2,14 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.4.5
+
+- Refined the selected-tool card with distinct typography, risk and requirements, and a themed header and gutter instead of the native header corner.
+
+- Compact Dashboard quick access, unchanged symptom button sizes; ranked bilingual search, selected-tool details and optional purpose filter (all tools by default); evidence-based console summaries for spooler, device codes and pending reboot with explicit follow-up selection. Removed service session and its diagnostic capture buttons; console copy/export remain. No automatic repairs or persistence.
+
+**PL:** Dopracowano kartę wybranego narzędzia: wyraźna hierarchia tekstu, ryzyko i wymagania oraz separator i nagłówek w kolorach motywu zamiast natywnego narożnika. Kompaktowe skróty Pulpitu, rozmiary kafelków bez zmian; dwujęzyczne wyszukiwanie według trafności, opis wybranego narzędzia i opcjonalny filtr celu (domyślnie wszystkie). Wnioski konsoli oparte na dowodach dla bufora wydruku, kodów urządzeń i oczekującego restartu, z jawnym wyborem kolejnego narzędzia. Usunięto zlecenie serwisowe i zapis przed/po; kopiowanie i eksport konsoli pozostają. Bez automatycznych napraw i zapisu ustawień.
+
 ## 7.4.4
 
 - Dashboard: show readings as they arrive, bound collection to 45 seconds, preserve partial results and label incomplete checks; PC overview and hardware inventory are accessible before collection finishes.

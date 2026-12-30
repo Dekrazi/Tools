@@ -69,6 +69,38 @@ static class UiSmoke
             bmp.Save(System.IO.Path.Combine(directory, filename), System.Drawing.Imaging.ImageFormat.Png);
         }
     }
+    static void CheckCatalogLayout(MainWindow window, ListView list)
+    {
+        var grid = Field<Panel>(window, "gridPane");
+        var header = Field<Panel>(window, "gridHeader");
+        var details = Field<Panel>(window, "detailPane");
+        var labels = Field<Label[]>(window, "gridHeaderLabels");
+        Check(list.HeaderStyle == ColumnHeaderStyle.None && header.Visible && header.BackColor == Skin.Surface && labels.Length == 3, "Native or unthemed catalog header");
+        Check(list.Columns.Cast<ColumnHeader>().Sum(col => col.Width) <= list.ClientSize.Width, "Horizontal catalog overflow");
+        int x = 0;
+        for (int i = 0; i < labels.Length; i++)
+        {
+            Check(labels[i].Left == x && labels[i].Width == list.Columns[i].Width && labels[i].Text == list.Columns[i].Text,
+                "Catalog header and rows misaligned");
+            x += labels[i].Width;
+        }
+        Check(grid.BackColor == Skin.Bg && details.BackColor == Skin.Panel && details.Padding.Left >= 10, "Details background/gutter not themed");
+        Check(details.Dock == DockStyle.Right ? grid.Padding.Right >= 8 : grid.Padding.Bottom >= 8, "Missing catalog/detail gutter");
+        using (var bmp = new Bitmap(header.Width, header.Height))
+        {
+            header.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+            // No OS-painted header square in the unused trailing area.
+            Color edge = bmp.GetPixel(bmp.Width - 1, 2);
+            Check(edge.ToArgb() == Skin.Surface.ToArgb(), "Unthemed catalog header edge: " + edge);
+        }
+        using (var bmp = new Bitmap(grid.Width, grid.Height))
+        {
+            grid.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+            Color edge = details.Dock == DockStyle.Right ? bmp.GetPixel(bmp.Width - 3, 5) : bmp.GetPixel(5, bmp.Height - 3);
+            Check(edge.ToArgb() == Skin.Bg.ToArgb(), "Unthemed catalog/details separator: " + edge);
+        }
+    }
+
     static void TestDashboard(DashboardView dashboard)
     {
         var canvas = Field<Control>(dashboard, "canvas");
@@ -106,6 +138,10 @@ static class UiSmoke
         var overviewButtons = overview.Controls[0].Controls.Cast<Button>().ToList();
         Check(overview.Visible && overviewButtons.Count == 2 &&
             overviewButtons.Select(b => (string)b.Tag).SequenceEqual(new[] { "PC overview (one screen)", "Hardware inventory (what this PC has)" }), "Overview/inventory shortcuts missing");
+        var access = Field<Panel>(dashboard, "accessPanel");
+        var accessButtons = access.Controls[0].Controls.Cast<Button>().ToList();
+        Check(accessButtons.Select(b => (string)b.Tag).SequenceEqual(new[] { "Device Manager", "Open Windows Update", "Flush DNS cache", "Restart graphics driver" }), "Quick access shortcuts missing");
+        Check(accessButtons.All(b => b.Enabled && b.Right <= access.Controls[0].ClientSize.Width && b.Bottom <= access.Controls[0].ClientSize.Height), "Quick access clipped");
         dashboard.SetLoading();
         dashboard.SetPartialData(DashData.Parse("pc.name\tProgress fixture\n"));
         var partialCards = ((IEnumerable)Field<object>(canvas, "cards")).Cast<object>().ToList();
@@ -116,7 +152,7 @@ static class UiSmoke
         Check(Field<Label>(dashboard, "stamp").Text == Loc.T("Partial snapshot - refresh to retry") && Field<Button>(dashboard, "refresh").Enabled, "Incomplete refresh cannot be retried");
         dashboard.SetData(DashData.Parse(Fixture), DateTime.Now);
         Paint(dashboard);
-        Preview(dashboard, "Tools_7.4.4_Dashboard_fixture.png");
+        Preview(dashboard, "Tools_7.4.5_Dashboard_fixture.png");
     }
 
     static void TestDialog(MainWindow owner)
@@ -141,14 +177,7 @@ static class UiSmoke
             Check(list.Items.Count > 0 && list.Items.Cast<ListViewItem>().All(i => ((DiagnosticFinding)i.Tag).State == FindingState.Information), "Context filter incorrect");
             filter.SelectedIndex = 4; Pump();
             Check(list.Items.Count == DiagnosticEngine.Evaluate(DashData.Parse(Fixture), true).Count, "All results filter incomplete");
-            Check(!Field<Button>(dialog, "useBefore").Enabled && !Field<Button>(dialog, "useAfter").Enabled, "Cached scan must not be captured as a new snapshot");
-            // Simulate the timestamp assigned only by a completed fresh scan, then exercise the actual capture buttons.
-            dialog.GetType().GetField("scanStamp", Inst).SetValue(dialog, (DateTime?)DateTime.Now);
-            Call(dialog, "SetResults", DashData.Parse(Fixture)); Pump();
-            Field<Button>(dialog, "useBefore").PerformClick(); Pump();
-            Field<Button>(dialog, "useAfter").PerformClick(); Pump();
-            Check(Audit.Before.Length > 0 && Audit.After.Length > 0, "In-memory diagnostic snapshots missing");
-            Audit.Before = Audit.After = "";
+            Check(typeof(DiagnosticDialog).GetField("useBefore", Inst) == null && typeof(DiagnosticDialog).GetField("useAfter", Inst) == null, "Removed service capture remains");
             dialog.Close(); Pump();
         }
     }
@@ -175,29 +204,6 @@ static class UiSmoke
             Paint(g); Preview(g, "Tools_7.4.3_Guided_fixture.png"); g.Close(); Pump();
         }
     }
-    static void TestServiceSession(MainWindow owner)
-    {
-        Audit.Add("START", "Synthetic repair check", "SYNTHETIC_RAW_COMMAND_NOT_IN_SESSION_REPORT");
-        Audit.Add("OK", "Synthetic repair check");
-        Audit.Symptom = "Fixture symptom";
-        Audit.Before = "Fixture baseline";
-        Audit.After = "Fixture retest";
-        string text = Audit.Report();
-        Check(text.Contains("Fixture symptom") && text.Contains("Fixture baseline") && text.Contains("Fixture retest"), "Service session notes missing");
-        Check(text.Contains("Synthetic repair check") && !text.Contains("SYNTHETIC_RAW_COMMAND_NOT_IN_SESSION_REPORT"), "Session history missing or includes raw arguments");
-        Check((bool)typeof(MainWindow).GetMethod("HasVolatileSession", Stat).Invoke(null, null), "Session-loss warning would not trigger");
-        Check(text.Contains(Loc.Pl ? "Zakończenie polecenia nie potwierdza naprawy" : "Completion is not proof of repair"), "Service report confuses completion and repair");
-        using (var dialog = new ServiceSessionDialog())
-        {
-            dialog.Show(owner); Pump();
-            Check(Field<TextBox>(dialog, "report").Text.Contains("Fixture retest"), "Service session dialog preview missing");
-            Check(!Field<TextBox>(dialog, "symptom").ReadOnly && !Field<TextBox>(dialog, "before").ReadOnly && !Field<TextBox>(dialog, "after").ReadOnly, "Service notes must be editable");
-            Preview(dialog, "Tools_7.4.3_Service_fixture.png");
-            Paint(dialog);
-            dialog.Close(); Pump();
-        }
-        Audit.Symptom = Audit.Before = Audit.After = "";
-    }
     static void TestConsole(MainWindow window)
     {
         var panel = Field<ExecutionPanel>(window, "execution");
@@ -212,6 +218,40 @@ static class UiSmoke
         var snap = panel.Snapshot();
         panel.Restore(snap);
         Check(output.Text.Contains("QA_TOKEN"), "Console snapshot lost output");
+        Check(!Field<Panel>(panel, "resultPanel").Visible, "Unrecognized output interpreted");
+        var stopped = ConsoleFinding.Evaluate("Print Spooler status", "Name Status StartType\r\nSpooler Stopped Automatic", 0, false);
+        Check(stopped != null && stopped.Id == "spooler.stopped" && stopped.Attention, "Stopped spooler summary missing");
+        Check(ConsoleFinding.Evaluate("Print Spooler status", "\uFEFFSpooler Running Automatic", 0, false).Id == "spooler.running", "Running spooler summary missing");
+        Check(ConsoleFinding.Evaluate("Print Spooler status", "Spooler Stopped Automatic", 1, false) == null &&
+              ConsoleFinding.Evaluate("Print Spooler status", "Spooler Stopped Automatic", 0, true) == null &&
+              ConsoleFinding.Evaluate("Print Spooler status", "The service was not found", 0, false) == null &&
+              ConsoleFinding.Evaluate("Print Spooler status", "Spooler Stopped Automatic\nSpooler Running Automatic", 0, false) == null,
+              "Ambiguous or failed output interpreted");
+        Check(ConsoleFinding.Evaluate("Devices with errors", "Devices with reported errors:\nBluetooth 28", 0, false).Id == "devices.errors", "Device error summary missing");
+        Check(ConsoleFinding.Evaluate("Devices with errors", "Devices with reported errors:\nDisabled (22) or non-present (45) devices (can be intentional):\nDisabled 22", 0, false) == null, "Context device became error");
+        Check(ConsoleFinding.Evaluate("Check for a pending reboot", "Reboot pending: Windows Update", 0, false).Id == "reboot.pending", "Pending restart summary missing");
+        var fixtureEntry = new Entry { Title = "Print Spooler status", TitlePl = "Stan bufora", Risk = "safe", Shell = "PowerShell", Code = "Write-Output 'Spooler Stopped Automatic'" };
+        // Synthetic read-only output is the only command executed here; the follow-up click navigates, never repairs.
+        var fixtureTask = panel.Start(fixtureEntry, fixtureEntry.Code, null, false, null);
+        Until(() => fixtureTask.IsCompleted, 15000, "Console summary fixture"); fixtureTask.GetAwaiter().GetResult();
+        var summarySnapshot = panel.Snapshot();
+        Check(summarySnapshot.Result != null && Field<Panel>(panel, "resultPanel").Visible &&
+              Field<ResultSummaryControl>(panel, "resultText").Summary.Contains("Spooler Stopped Automatic"),
+              "Live summary evidence missing. Visible=" + Field<Panel>(panel, "resultPanel").Visible +
+              ", finding=" + (summarySnapshot.Result == null ? "(none)" : summarySnapshot.Result.Id) +
+              ", state=" + Field<Label>(panel, "state").Text + ", raw fixture output=" + output.Text +
+              ", summary=" + Field<ResultSummaryControl>(panel, "resultText").Summary);
+        panel.Restore(summarySnapshot);
+        Task threadUpdate = Task.Run(() => Call(panel, "SetResult", stopped));
+        Until(() => threadUpdate.IsCompleted, 10000, "Worker-thread summary dispatch"); threadUpdate.GetAwaiter().GetResult();
+        Check(Field<Panel>(panel, "resultPanel").Visible && Field<ResultSummaryControl>(panel, "resultText").Summary.Contains("Spooler Stopped Automatic"), "Summary not restored");
+        Paint(Field<ResultSummaryControl>(panel, "resultText"));
+        var follow = Field<FlowLayoutPanel>(panel, "followupBar").Controls.Cast<Button>().First();
+        Check((string)follow.Tag == "Restart print spooler", "Follow-up target mismatch");
+        follow.PerformClick(); Pump();
+        Check(!panel.Busy && Field<Entry>(window, "selected").Title == "Restart print spooler", "Follow-up did not select tool safely");
+        Field<WorkspaceTabs>(window,"workspace").SelectedTab = Field<WorkspacePage>(window, "consoleTab");
+        Preview(panel, "Tools_7.4.5_Result_fixture.png");
         Paint(panel);
 
         e.Code = "$value = Read-Host 'QA input'; Write-Output ('ROUNDTRIP_' + $value)";
@@ -260,6 +300,7 @@ static class UiSmoke
 
     static void Scenario(Theme theme, bool polish, bool runConsole)
     {
+        Console.WriteLine("START: WinForms scenario " + theme.Id + "/" + (polish ? "PL" : "EN"));
         Skin.Apply(theme); Loc.Pl = polish;
         SetProgram("SavedDash", Fixture); SetProgram("SavedDashStamp", DateTime.Now);
         SetProgram("SavedCategory", null); SetProgram("SavedCatalogCategory", null); SetProgram("SavedTab", 0);
@@ -273,6 +314,7 @@ static class UiSmoke
             var list = Field<ListView>(window,"list");
             Check(nav.Nodes.Count > 1 && ((Category)nav.Nodes[0].Tag).Id == "dashboard", "Dashboard navigation root missing");
             Check(ws.TabPages.Count == 2 && dashboard.Visible, "Incorrect workspace");
+            Console.WriteLine("CHECK: Dashboard");
             TestDashboard(dashboard);
             var overviewPanel = Field<Panel>(dashboard, "overviewPanel");
             foreach (Button b in overviewPanel.Controls[0].Controls)
@@ -289,7 +331,7 @@ static class UiSmoke
                 Check(list.Items.Count == 7 && list.Items.Cast<ListViewItem>().All(item => ((Entry)item.Tag).Title.StartsWith("Windows " + os + ": ")), "Wrong OS setup list");
             }
             Check(!Field<List<Category>>(window, "catalog").Any(c => c.Id == "start" || c.Entries.Any(e => e.Title == "Performance options" || e.Title.StartsWith("Self-test: long command"))), "Removed tool remains in catalog");
-            TestServiceSession(window);
+            Console.WriteLine("CHECK: guided and navigation");
             TestGuided(window);
 
             Call(window, "GoToCategory", "drivers"); Pump();
@@ -323,6 +365,46 @@ static class UiSmoke
             Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == "Restart graphics driver"), "GPU restart missing from catalog");
             const string advancedGpu = "Monitors (manufacturer, model, year)";
             Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Advanced GPU tool missing by default");
+            Console.WriteLine("CHECK: search and selected tool");
+            search.Text = Loc.Pl ? "czarny ekran" : "black screen"; Pump();
+            Check(list.Items.Count > 0 && ((Entry)list.Items[0].Tag).Title == "Restart graphics driver", "Symptom search ranking failed");
+            var detailText = Field<RichTextBox>(window,"detailBox");
+            Check(detailText.Visible && detailText.Text.Contains("Win + Ctrl + Shift + B") && detailText.Text.Contains(((Entry)list.Items[0].Tag).Name), "Selected tool detail missing");
+            Check(detailText.ReadOnly && detailText.WordWrap && detailText.BorderStyle == BorderStyle.None && detailText.BackColor == Skin.Panel, "Selected tool styling is not themed");
+            string section = Loc.Pl ? "CO ZROBI" : "WHAT IT DOES";
+            int sectionAt = detailText.Text.IndexOf(section, StringComparison.Ordinal);
+            Check(sectionAt >= 0, "Details section missing");
+            detailText.Select(sectionAt, section.Length);
+            Check(detailText.SelectionFont.Bold && detailText.SelectionColor.ToArgb() == Skin.ReadableText(Skin.Accent, Skin.Panel, Skin.Text).ToArgb(), "Detail heading contrast/style lost");
+            detailText.Select(0, 0);
+            Check(detailText.SelectionFont.Bold && detailText.SelectionFont.Size >= 12f, "Tool title not prominent");
+            CheckCatalogLayout(window, list);
+            var prior = (Entry)list.Items[0].Tag;
+            var risky = Field<List<Category>>(window, "catalog").SelectMany(c => c.Entries)
+                .First(e => e.Admin && (e.Risk == "danger" || e.Risk == "caution") && !String.IsNullOrEmpty(e.UndoText));
+            Call(window, "ShowEntry", risky); Pump();
+            Check(detailText.Text.Contains(risky.Name) && detailText.Text.Contains(risky.UndoText) &&
+                detailText.Text.Contains(Loc.T("Administrator required")), "Admin/recovery details lost");
+            Call(window, "ShowEntry", prior); Pump();
+            Check(!detailText.Text.Contains(risky.UndoText), "Previous selection leaked into details");
+            var purposes = Field<ComboBox>(window,"purposeFilter");
+            int all = list.Items.Count;
+            purposes.SelectedIndex = 2; Pump();
+            Check(list.Items.Count > 0 && list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == "Restart graphics driver"), "Action filter lost graphics shortcut");
+            purposes.SelectedIndex = 0; Pump(); Check(list.Items.Count == all, "All filter lost results");
+            // Exercise the native painting window while the list shrinks and grows.
+            for (int repeat = 0; repeat < 3; repeat++)
+            {
+                search.Text = Loc.Pl ? "czarny ekran" : "black screen";
+                purposes.SelectedIndex = 2; list.Refresh(); Pump();
+                purposes.SelectedIndex = 0; list.Refresh(); Pump();
+                search.Text = "zzzzzzzz-no-match"; list.Refresh(); Pump();
+                search.Text = Loc.Pl ? "czarny ekran" : "black screen"; list.Refresh(); Pump();
+            }
+            Check(list.Items.Count == all, "Repeated filtering lost rows");
+            Check(ToolSearch.Normalize("Zażółć gęślą jaźń") == "zazolc gesla jazn", "Polish normalization failed");
+            Check(nav.Nodes.Cast<TreeNode>().SelectMany(n => n.Nodes.Cast<TreeNode>()).Any(n => n.Tag is Category && ((Category)n.Tag).Id == "printers"), "Search hid other categories");
+            Preview(window, "Tools_7.4.5_Search_fixture.png");
             search.Text = advancedGpu; Pump();
             Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Search did not find advanced GPU tool");
             search.Clear(); Pump(); Call(window, "GoToCategory", "gpu"); Pump();
@@ -332,11 +414,21 @@ static class UiSmoke
             search.Text = "Device Manager"; Pump();
             Check(list.Items.Count > 0 && list.Items.Cast<ListViewItem>().Any(i => ((Entry)i.Tag).Title == "Device Manager"), "Search did not return expected tool");
             search.Clear(); Pump();
+            Call(window, "GoToCategory", "gpu"); Pump();
+            window.WindowState = FormWindowState.Normal;
+            window.Size = new Size(1000, 620); Pump();
+            var host = Field<Panel>(window, "listHost");
+            var detailsPane = Field<Panel>(window, "detailPane");
+            Check(detailsPane.Visible && (host.ClientSize.Width < 805 ? detailsPane.Dock == DockStyle.Bottom : detailsPane.Dock == DockStyle.Right), "Responsive tool details mode incorrect");
+            CheckCatalogLayout(window, list);
+            window.Size = new Size(1320, 840); Pump();
+            CheckCatalogLayout(window, list);
             Call(window, "GoToCategory", "changelog"); Pump();
             var reference = Field<RichTextBox>(window, "reference");
-            Check(reference.Visible && reference.Text.Contains("7.4.4"), "Versioned changelog missing");
+            Check(reference.Visible && reference.Text.Contains("7.4.5"), "Versioned changelog missing");
             Call(window, "GoToCategory", "dashboard"); Pump();
             Check(dashboard.Visible && ws.SelectedTab == Field<WorkspacePage>(window,"catalogTab"), "Dashboard return failed");
+            Console.WriteLine("CHECK: diagnostic dialog");
             TestDialog(window);
             if (runConsole)
             {
@@ -348,6 +440,7 @@ static class UiSmoke
                 timeoutEntry.Code = "Write-Output (\"pc.name\" + [char]9 + \"QA fixture\"); Write-Output (\"warn.scan\" + [char]9 + \"1\")";
                 string finished = CommandRunner.RunDashboard(timeoutEntry, 15000, System.Threading.CancellationToken.None, null);
                 Check(finished != null && DashData.Parse(finished).Get("warn.scan") == "1" && DashData.Parse(finished).Get("dashboard.incomplete") == "", "Complete reply labelled partial");
+                Console.WriteLine("CHECK: console");
                 TestConsole(window);
                 // Exercise the same link handler used by Dashboard and the Knowledge Base with harmless fixture code.
                 var reportEntry = Field<Entry>(window, "reportEntry");
@@ -396,7 +489,7 @@ static class UiSmoke
         SetProgram("SavedDash", Fixture); SetProgram("SavedDashStamp", DateTime.Now);
         SetProgram("SavedCategory", null); SetProgram("SavedCatalogCategory", null); SetProgram("SavedTab", 0);
         SetProgram("Restart", false);
-        Audit.Symptom = "Fixture notes survive rebuild";
+        var recentKeys = new List<string> { "Device Manager" }; SetProgram("RecentKeys", recentKeys);
         using (var first = new MainWindow())
         {
             first.ShowInTaskbar = false; first.Show(); Pump();
@@ -404,7 +497,7 @@ static class UiSmoke
             Call(first, "SetLang", true); Pump();
             first.ReleaseMenus();
         }
-        Check(Loc.Pl && Audit.Symptom == "Fixture notes survive rebuild", "Language rebuild lost session");
+        Check(Loc.Pl && recentKeys.Contains("Device Manager"), "Language rebuild lost session");
         using (var second = new MainWindow())
         {
             second.ShowInTaskbar = false; second.Show(); Pump();
@@ -415,14 +508,14 @@ static class UiSmoke
             themeMenu.Items[1].PerformClick(); Pump();
             second.ReleaseMenus();
         }
-        Check(Object.ReferenceEquals(Skin.Current, Skin.Themes[1]) && Audit.Symptom == "Fixture notes survive rebuild", "Theme rebuild lost notes or palette");
+        Check(Object.ReferenceEquals(Skin.Current, Skin.Themes[1]) && recentKeys.Contains("Device Manager"), "Theme rebuild lost notes or palette");
         using (var third = new MainWindow())
         {
             third.ShowInTaskbar = false; third.Show(); Pump();
             Check(Field<Category>(third, "current").Id == "gpu", "Theme rebuild lost category");
             third.Close(); Pump(); third.ReleaseMenus();
         }
-        Audit.Symptom = ""; SetProgram("Restart", false);
+        recentKeys.Clear(); SetProgram("Restart", false);
         Console.WriteLine("PASS: actual language and theme rebuild preserve session/category and close menus safely.");
     }
     [STAThread]
@@ -444,6 +537,6 @@ static class UiSmoke
             Console.WriteLine("PASS: 10 live WinForms UI scenarios and safe console execution/cancel.");
             return 0;
         }
-        catch (Exception ex) { Console.Error.WriteLine(ex.ToString()); return 1; }
+        catch (Exception ex) { Console.WriteLine("FAIL: " + ex.ToString()); return 1; }
     }
 }

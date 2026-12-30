@@ -414,8 +414,7 @@ namespace RepairToolkit
         readonly ListView list;
         readonly TextBox details;
         readonly Label summary, status;
-        readonly Button run, cancel, open, export, useBefore, useAfter;
-        DateTime? scanStamp;
+        readonly Button run, cancel, open, export;
         readonly ProgressBar progress;
         readonly ComboBox filter;
         CancellationTokenSource cancellation;
@@ -452,14 +451,14 @@ namespace RepairToolkit
             cancel = Skin.Button(L("Cancel scan", "Anuluj skan")); cancel.Enabled = false;
             open = Skin.Button(L("Open follow-up tool", "Otwórz kolejne narzędzie")); open.Enabled = false;
             export = Skin.Button(L("Export report", "Eksportuj raport")); export.Enabled = false;
-            useBefore = Skin.Button(L("Use as before", "Zapisz jako przed")); useBefore.Enabled = false;
-            useAfter = Skin.Button(L("Use as after", "Zapisz jako po")); useAfter.Enabled = false;
+
+
             run.Click += (s, e) => Scan(); cancel.Click += (s, e) => { if (cancellation != null) cancellation.Cancel(); };
             open.Click += (s, e) => { if (list.SelectedItems.Count == 1) { SelectedCommand = ((DiagnosticFinding)list.SelectedItems[0].Tag).Command; if (SelectedCommand != null) Close(); } };
             export.Click += (s, e) => Export();
-            useBefore.Click += (s,e) => CaptureSessionScan(true);
-            useAfter.Click += (s,e) => CaptureSessionScan(false);
-            buttons.Controls.AddRange(new Control[] { run, cancel, open, export, useBefore, useAfter });
+
+
+            buttons.Controls.AddRange(new Control[] { run, cancel, open, export });
             layout.Controls.Add(summary,0,0); layout.Controls.Add(status,0,1); layout.Controls.Add(filter,0,2); layout.Controls.Add(list,0,3); layout.Controls.Add(details,0,4); layout.Controls.Add(progress,0,5); layout.Controls.Add(buttons,0,6);
             Controls.Add(layout);
             if (cached != null && cached.Get("check.extended") == "1") SetResults(cached);
@@ -470,8 +469,7 @@ namespace RepairToolkit
         {
             if (entry == null || cancellation != null) return;
             cancellation = new CancellationTokenSource(); var token = cancellation.Token;
-            scanStamp = null;
-            run.Enabled = open.Enabled = export.Enabled = filter.Enabled = useBefore.Enabled = useAfter.Enabled = false; cancel.Enabled = true; progress.Visible = true;
+            run.Enabled = open.Enabled = export.Enabled = filter.Enabled = false; cancel.Enabled = true; progress.Visible = true;
             status.Text = L("Collecting read-only evidence (no repairs or network probes)…", "Zbieranie danych tylko do odczytu (bez napraw i sond sieciowych)…");
             string output = null;
             try { output = await Task.Run(() => CommandRunner.RunHidden(entry, 120000, token, true)); }
@@ -486,7 +484,6 @@ namespace RepairToolkit
             }
             var d = DashData.Parse(output);
             if (d.Get("check.extended") != "1") { findings.Clear(); list.Items.Clear(); details.Text = ""; summary.Text = L("No completed scan", "Brak ukończonego skanu"); status.Text = L("Incomplete scan — no complete result reported.", "Nieukończony skan — brak pełnego wyniku."); return; }
-            scanStamp = DateTime.Now;
             SetResults(d); if (completed != null) completed(output);
             status.Text = CommandRunner.IsAdmin() ? L("Scan complete (administrator). Choose a result to inspect evidence and the next step.", "Skan zakończony (administrator). Wybierz wynik, aby sprawdzić dowody i kolejne działanie.") : L("Scan complete (standard user). Some provider checks require administrator rights.", "Skan zakończony (zwykły użytkownik). Część zapytań wymaga uprawnień administratora.");
         }
@@ -505,7 +502,7 @@ namespace RepairToolkit
             filter.SelectedIndex = 0;
             Populate();
             export.Enabled = findings.Count > 0;
-            useBefore.Enabled = useAfter.Enabled = findings.Count > 0 && scanStamp.HasValue;
+
         }
         void Populate()
         {
@@ -545,40 +542,6 @@ namespace RepairToolkit
                 : "";
             open.Enabled = cancellation == null && f != null && f.Command != null;
         }
-        // Explicit snapshot for the in-memory service ticket. No customer files are written.
-        void CaptureSessionScan(bool before)
-        {
-            if (findings.Count == 0 || cancellation != null || !scanStamp.HasValue) return;
-            var lines = new List<string> {
-                L("Diagnostic scan ", "Skan diagnostyczny ") + scanStamp.Value.ToString("yyyy-MM-dd HH:mm"),
-                summary.Text,
-                L("Actionable findings:", "Wyniki wymagające uwagi:")
-            };
-            var actionable = findings.Where(DiagnosticEngine.Actionable).OrderBy(Rank).ToList();
-            if (actionable.Count == 0) lines.Add(L("None found in completed checks (not a health guarantee).", "Brak w wykonanych kontrolach (nie gwarantuje sprawności)."));
-            else foreach (var f in actionable) lines.Add(" - " + f.Title + " [" + DiagnosticEngine.StateName(f.State) + "]");
-            var unverified = findings.Where(DiagnosticEngine.Unverified).ToList();
-            if (unverified.Count > 0)
-            {
-                lines.Add(L("Not verified / unsupported:", "Niezweryfikowane / nieobsługiwane:"));
-                foreach (var f in unverified.Take(12)) lines.Add(" - " + f.Title + " [" + DiagnosticEngine.StateName(f.State) + "]");
-                if (unverified.Count > 12) lines.Add(L("Additional unverified checks: ", "Pozostałe niezweryfikowane kontrole: ") + (unverified.Count - 12));
-            }
-            string summaryText = string.Join("\r\n", lines);
-            if (before)
-            {
-                Audit.Before = (string.IsNullOrWhiteSpace(Audit.Before) ? "" : Audit.Before.TrimEnd() + "\r\n\r\n") + summaryText;
-                useBefore.Enabled = false;
-            }
-            else
-            {
-                Audit.After = (string.IsNullOrWhiteSpace(Audit.After) ? "" : Audit.After.TrimEnd() + "\r\n\r\n") + summaryText;
-                useAfter.Enabled = false;
-            }
-            status.Text = before ? L("Added to service session: Before (memory only).", "Dodano do sesji serwisowej: Przed (tylko pamięć).") :
-                L("Added to service session: After (memory only).", "Dodano do sesji serwisowej: Po (tylko pamięć).");
-        }
-
         void Export()
         {
             if (findings.Count == 0 || cancellation != null) return;

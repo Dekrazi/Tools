@@ -1,4 +1,7 @@
-TOOLS 7.4.4  -  standalone Windows technician toolbox
+TOOLS 7.4.5  -  standalone Windows technician toolbox
+
+  Compact Dashboard quick access, unchanged symptom button sizes; ranked bilingual search, selected-tool details and optional purpose filter (all tools by default); evidence-based console summaries for spooler, device codes and pending reboot with explicit follow-up selection. Removed service session and its diagnostic capture buttons; console copy/export remain. No automatic repairs or persistence.
+  PL: Kompaktowe skróty Pulpitu, rozmiary kafelków bez zmian; dwujęzyczne wyszukiwanie według trafności, opis wybranego narzędzia i opcjonalny filtr celu (domyślnie wszystkie). Wnioski konsoli oparte na dowodach dla bufora wydruku, kodów urządzeń i oczekującego restartu, z jawnym wyborem kolejnego narzędzia. Usunięto zlecenie serwisowe i zapis przed/po; kopiowanie i eksport konsoli pozostają. Bez automatycznych napraw i zapisu ustawień.
 ====================================================
 (see README.md for the GitHub description and CHANGELOG.md / CHANGELOG.txt for the history)
 
@@ -31,8 +34,6 @@ USE
   * Catalog: all tools by default, with search. Recent holds the last commands for this session.
   * Selective backup: choose paths, preview size and destination, then explicitly confirm.
     PL: Wybiórcza kopia danych; brak automatycznego kopiowania.
-  * Service session: symptom, before/after notes and action history in memory; copy on request.
-    PL: Zlecenie serwisowe tylko w pamięci, raport kopiowany na żądanie.
   * Left tree: DIAGNOSTICS, REPAIR, MAINTENANCE, WORKSTATION SETUP and KNOWLEDGE BASE; Setup and Knowledge Base start collapsed.
   * Ctrl+F searches every command by name, code or symptom (slow, no internet, blue screen, will not boot, printer...);
     a "Search results" group gathers all matches in one list. Esc clears. F1 opens "Using Tools".

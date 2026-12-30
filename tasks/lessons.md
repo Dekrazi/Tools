@@ -17,3 +17,9 @@
 
 - **Window rebuilds and background reads:** cancel the per-window Dashboard collector on FormClosed; do not start an overlapping old collector on language/theme rebuild. Test with a synthetic slow child process and verify prompt cancellation.
 - **Hidden command links:** route links to the hidden report through explicit execution; ordinary catalog tools remain selected without automatic execution.
+
+- **Console interpretation:** parse only known command stdout (never the displayed command itself), require successful completion and no stderr/truncation, retain raw output, and select follow-up tools without executing them. Unknown or contradictory data produces no inferred result.
+
+- **Native grid repaint during a search/filter:** managed item count can be ahead of the actual list-view. Only cover empty client area when native count and managed count agree and the native rectangle lookup succeeds; otherwise leave the paint untouched. Suppress selection/detail updates during replacement and test repeated shrinking/growing lists.
+
+- **Worker completion and UI ownership:** marshal result-panel updates (including creation/disposal of follow-up buttons) to the execution panel's UI thread. Even when simple property access appears to work, native child controls created by a PowerShell continuation can have the wrong HWND owner. Exercise a worker-thread callback and restoration in the actual WinForms test.
