@@ -563,7 +563,7 @@ namespace RepairToolkit
         public static ConsoleFinding Evaluate(string title, string stdout, int exit, bool failedOrPartial)
         {
             if (exit != 0 || failedOrPartial || string.IsNullOrWhiteSpace(stdout)) return null;
-            var lines = stdout.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToArray();
+            var lines = stdout.Replace("\0", "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim().TrimStart('\uFEFF').Trim()).ToArray();
             if (title == "Print Spooler status")
             {
                 var rows = lines.Where(x => System.Text.RegularExpressions.Regex.IsMatch(x, @"^Spooler\s+(Running|Stopped)(\s+\S+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToArray();
@@ -737,10 +737,10 @@ namespace RepairToolkit
         void FitResultPanel()
         {
             if (result == null || consoleLayout == null) return;
-            int width = Math.Max(120, resultPanel.ClientSize.Width - 20);
+            int width = Math.Max(120, Math.Max(resultPanel.ClientSize.Width, consoleLayout.ClientSize.Width) - 24);
             int buttons = followupBar.Controls.Cast<Control>().Sum(c => c.Width + c.Margin.Horizontal);
             followupBar.Height = buttons > width ? 72 : 37;
-            int textHeight = TextRenderer.MeasureText(resultText.Text, resultText.Font, new Size(width, 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 10;
+            int textHeight = TextRenderer.MeasureText(resultText.Text, resultText.Font, new Size(width, 2000), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 10;
             float needed = Math.Min(190, Math.Max(100, textHeight + followupBar.Height + 20));
             if (consoleLayout.RowStyles[2].Height != needed) consoleLayout.RowStyles[2].Height = needed;
         }
@@ -767,6 +767,7 @@ namespace RepairToolkit
                 button.Click += (s,e) => { var h = FollowupRequested; if (h != null && !Busy) h(target); };
                 followupBar.Controls.Add(button);
             }
+            FitResultPanel();
             resultPanel.Visible = true;
             FitResultPanel();
         }

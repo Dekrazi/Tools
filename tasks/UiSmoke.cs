@@ -189,7 +189,7 @@ static class UiSmoke
         Check(!Field<Panel>(panel, "resultPanel").Visible, "Unrecognized output interpreted");
         var stopped = ConsoleFinding.Evaluate("Print Spooler status", "Name Status StartType\r\nSpooler Stopped Automatic", 0, false);
         Check(stopped != null && stopped.Id == "spooler.stopped" && stopped.Attention, "Stopped spooler summary missing");
-        Check(ConsoleFinding.Evaluate("Print Spooler status", "Spooler Running Automatic", 0, false).Id == "spooler.running", "Running spooler summary missing");
+        Check(ConsoleFinding.Evaluate("Print Spooler status", "\uFEFFSpooler Running Automatic", 0, false).Id == "spooler.running", "Running spooler summary missing");
         Check(ConsoleFinding.Evaluate("Print Spooler status", "Spooler Stopped Automatic", 1, false) == null &&
               ConsoleFinding.Evaluate("Print Spooler status", "Spooler Stopped Automatic", 0, true) == null &&
               ConsoleFinding.Evaluate("Print Spooler status", "The service was not found", 0, false) == null &&
@@ -202,8 +202,13 @@ static class UiSmoke
         // Synthetic read-only output is the only command executed here; the follow-up click navigates, never repairs.
         var fixtureTask = panel.Start(fixtureEntry, fixtureEntry.Code, null, false, null);
         Until(() => fixtureTask.IsCompleted, 15000, "Console summary fixture"); fixtureTask.GetAwaiter().GetResult();
-        Check(Field<Panel>(panel, "resultPanel").Visible && Field<Label>(panel, "resultText").Text.Contains("Spooler Stopped Automatic"), "Live summary evidence missing");
-        var summarySnapshot = panel.Snapshot(); Check(summarySnapshot.Result != null, "Summary snapshot lost");
+        var summarySnapshot = panel.Snapshot();
+        Check(summarySnapshot.Result != null && Field<Panel>(panel, "resultPanel").Visible &&
+              Field<Label>(panel, "resultText").Text.Contains("Spooler Stopped Automatic"),
+              "Live summary evidence missing. Visible=" + Field<Panel>(panel, "resultPanel").Visible +
+              ", finding=" + (summarySnapshot.Result == null ? "(none)" : summarySnapshot.Result.Id) +
+              ", state=" + Field<Label>(panel, "state").Text + ", raw fixture output=" + output.Text +
+              ", summary=" + Field<Label>(panel, "resultText").Text);
         panel.Restore(summarySnapshot);
         Check(Field<Panel>(panel, "resultPanel").Visible, "Summary not restored");
         var follow = Field<FlowLayoutPanel>(panel, "followupBar").Controls.Cast<Button>().First();
