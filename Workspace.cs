@@ -106,6 +106,8 @@ namespace RepairToolkit
     {
         public string Id, Name, NamePl;
         public Color Accent, Bg, Surface, Panel, Line, Hover, Sel, Text, Muted, ConsoleBg, AccentDim, AccentBg, RowAlt;
+        public Color Ok, Blue, Amber, Red;
+        public bool IsLight;
         public string Label { get { return Loc.Pl ? NamePl : Name; } }
     }
 
@@ -113,11 +115,9 @@ namespace RepairToolkit
     {
         public static Color Bg, Surface, Panel, Line, Hover, Sel, Text, Muted, Accent, AccentDim, AccentBg, RowAlt, ConsoleBg;
 
-        // Semantic colors stay the same in every theme: Ok = success / safe, Blue = info, Amber = caution, Red = error / danger.
-        public static readonly Color Ok = Color.FromArgb(74, 222, 128),
-            Blue = Color.FromArgb(110, 170, 255),
-            Amber = Color.FromArgb(245, 166, 35),
-            Red = Color.FromArgb(255, 99, 99);
+        // Semantic meanings stay constant; light surfaces require darker ink.
+        public static Color Ok, Blue, Amber, Red;
+        public static bool IsLight { get { return Current.IsLight; } }
 
         public static Color Mix(Color a, Color b, double t)
         {
@@ -166,12 +166,17 @@ namespace RepairToolkit
                 foreach (Theme theme in Themes)
                 {
                     Apply(theme);
-                    foreach (Color background in new[] { Panel, Hover, Sel, Surface, ConsoleBg })
+                    foreach (Color background in new[] { Bg, Panel, Hover, Sel, Surface, AccentBg, ConsoleBg })
                         foreach (Color requested in new[] { Color.Empty, Color.Black, SystemColors.WindowText, Text, Muted, Accent, Ok, Blue, Amber, Red })
                         {
                             Color actual = ReadableText(requested, background, Text);
-                            if (Contrast(actual, background) < 4.5 || actual.ToArgb() == Color.Black.ToArgb()) return 1;
+                            if (Contrast(actual, background) < 4.5 || (!IsLight && actual.ToArgb() == Color.Black.ToArgb())) return 1;
                         }
+                    foreach (Color background in new[] { Bg, Surface, Panel, Hover, Sel, AccentBg, ConsoleBg })
+                        foreach (Color ink in new[] { Text, Muted, Accent, Ok, Blue, Amber, Red })
+                            if (Contrast(ink, background) < 4.5 && IsLight) return 3;
+                    if (Contrast(Bg, Accent) < 4.5) return 4;
+                    if (IsLight != (Luminance(Bg) > 0.5)) return 5;
                     foreach (Color dot in new[] { Ok, Blue, Amber, Red })
                     {
                         Color pill = Mix(Panel, dot, 0.10);
@@ -183,7 +188,7 @@ namespace RepairToolkit
             finally { Apply(original); }
         }
 
-        // Every theme shares the same dark technical base; only the accent (and the tints derived from it) changes.
+        // Preserve the five original dark technical palettes.
         static Theme MakeTheme(string id, string name, string namePl, Color accent)
         {
             Color bg = Color.FromArgb(14, 19, 22), surface = Color.FromArgb(18, 24, 27), panel = Color.FromArgb(23, 30, 34);
@@ -192,7 +197,26 @@ namespace RepairToolkit
                 Id = id, Name = name, NamePl = namePl, Accent = accent, Bg = bg, Surface = surface, Panel = panel,
                 Line = Color.FromArgb(38, 49, 55), Hover = Mix(panel, accent, 0.06), Sel = Mix(panel, accent, 0.14),
                 Text = Color.FromArgb(224, 231, 234), Muted = Color.FromArgb(165, 178, 184), ConsoleBg = Color.FromArgb(11, 14, 16),
+                Ok = Color.FromArgb(74, 222, 128), Blue = Color.FromArgb(110, 170, 255),
+                Amber = Color.FromArgb(245, 166, 35), Red = Color.FromArgb(255, 99, 99),
                 AccentDim = Mix(bg, accent, 0.5), AccentBg = Mix(surface, accent, 0.08), RowAlt = Mix(panel, bg, 0.25)
+            };
+        }
+
+        static Theme MakeLightTheme()
+        {
+            Color bg = Color.FromArgb(239, 243, 246), surface = Color.FromArgb(231, 237, 241),
+                panel = Color.FromArgb(255, 255, 255), accent = Color.FromArgb(0, 84, 105);
+            return new Theme
+            {
+                Id = "light", Name = "Light", NamePl = "Jasny", IsLight = true,
+                Accent = accent, Bg = bg, Surface = surface, Panel = panel,
+                Line = Color.FromArgb(190, 202, 212), Hover = Mix(panel, accent, 0.06), Sel = Mix(panel, accent, 0.14),
+                Text = Color.FromArgb(23, 44, 55), Muted = Color.FromArgb(56, 76, 91),
+                ConsoleBg = Color.FromArgb(249, 251, 252), AccentDim = Mix(bg, accent, 0.5),
+                AccentBg = Mix(surface, accent, 0.08), RowAlt = Mix(panel, bg, 0.25),
+                Ok = Color.FromArgb(18, 91, 47), Blue = Color.FromArgb(24, 67, 144),
+                Amber = Color.FromArgb(112, 67, 0), Red = Color.FromArgb(150, 30, 43)
             };
         }
 
@@ -202,7 +226,8 @@ namespace RepairToolkit
             MakeTheme("magenta", "Magenta", "Magenta", Color.FromArgb(255, 95, 230)),
             MakeTheme("cyan", "Cyan", "Cyjan", Color.FromArgb(64, 223, 255)),
             MakeTheme("red", "Red", "Czerwony", Color.FromArgb(255, 92, 92)),
-            MakeTheme("white", "White", "Biały", Color.FromArgb(232, 238, 242))
+            MakeTheme("white", "White", "Biały", Color.FromArgb(232, 238, 242)),
+            MakeLightTheme()
         };
 
         public static Theme Current;
@@ -215,6 +240,7 @@ namespace RepairToolkit
             Current = t;
             Bg = t.Bg; Surface = t.Surface; Panel = t.Panel; Line = t.Line; Hover = t.Hover; Sel = t.Sel; Text = t.Text; Muted = t.Muted;
             Accent = t.Accent; AccentDim = t.AccentDim; AccentBg = t.AccentBg; RowAlt = t.RowAlt; ConsoleBg = t.ConsoleBg;
+            Ok = t.Ok; Blue = t.Blue; Amber = t.Amber; Red = t.Red;
         }
 
         // primary = filled accent (the main action); accentText = subtle border with an accent label; otherwise a quiet secondary button.
@@ -237,8 +263,8 @@ namespace RepairToolkit
             };
             b.FlatAppearance.BorderSize = primary ? 0 : 1;
             b.FlatAppearance.BorderColor = Line;
-            b.FlatAppearance.MouseOverBackColor = primary ? Mix(Accent, Color.White, 0.18) : Hover;
-            b.FlatAppearance.MouseDownBackColor = primary ? Mix(Accent, Color.Black, 0.15) : Sel;
+            b.FlatAppearance.MouseOverBackColor = primary ? Mix(Accent, IsLight ? Color.Black : Color.White, 0.12) : Hover;
+            b.FlatAppearance.MouseDownBackColor = primary ? Mix(Accent, Color.Black, IsLight ? 0.23 : 0.15) : Sel;
             if (primary)
             {
                 b.EnabledChanged += (s, e) =>
@@ -303,9 +329,65 @@ namespace RepairToolkit
         // Asks Windows for the dark scrollbar style on a native control (Windows 10 1809 and later; harmless where it is not available).
         public static void DarkScroll(Control c)
         {
-            EventHandler apply = (s, e) => { try { SetWindowTheme(c.Handle, "DarkMode_Explorer", null); } catch (Exception) { } };
+            string style = IsLight ? "Explorer" : "DarkMode_Explorer";
+            EventHandler apply = (s, e) => { try { SetWindowTheme(c.Handle, style, null); } catch (Exception) { } };
             c.HandleCreated += apply;
             if (c.IsHandleCreated) apply(c, EventArgs.Empty);
+        }
+
+        // Microsoft DWM attributes: exact caption colors are supported on Windows 11
+        // build 22000 and later. Unsupported calls leave the native frame intact.
+        // https://learn.microsoft.com/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute
+        const int DwmDarkMode = 20, DwmBorderColor = 34, DwmCaptionColor = 35, DwmTextColor = 36;
+        const int DwmColorDefault = unchecked((int)0xffffffff);
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        public static int CaptionColorRef(Color color) { return color.R | (color.G << 8) | (color.B << 16); }
+
+        static bool TryCaptionAttribute(IntPtr hwnd, int attribute, int value)
+        {
+            try { return DwmSetWindowAttribute(hwnd, attribute, ref value, sizeof(int)) == 0; }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+
+        public static bool ApplyNativeCaption(Form form, Theme theme, bool active)
+        {
+            if (form == null || !form.IsHandleCreated || form.IsDisposed) return false;
+            IntPtr hwnd = form.Handle;
+            // Do not impose custom colors over accessibility system themes.
+            if (SystemInformation.HighContrast)
+            {
+                TryCaptionAttribute(hwnd, DwmDarkMode, 0);
+                TryCaptionAttribute(hwnd, DwmCaptionColor, DwmColorDefault);
+                TryCaptionAttribute(hwnd, DwmTextColor, DwmColorDefault);
+                TryCaptionAttribute(hwnd, DwmBorderColor, DwmColorDefault);
+                return false;
+            }
+            TryCaptionAttribute(hwnd, DwmDarkMode, theme.IsLight ? 0 : 1);
+            Color caption = active ? theme.Surface : theme.Bg;
+            Color ink = ReadableText(active ? theme.Text : theme.Muted, caption, theme.Text);
+            bool backgroundSet = TryCaptionAttribute(hwnd, DwmCaptionColor, CaptionColorRef(caption));
+            bool textSet = TryCaptionAttribute(hwnd, DwmTextColor, CaptionColorRef(ink));
+            if (!backgroundSet || !textSet)
+            {
+                // Older Windows: no partially applied mismatched text/background.
+                TryCaptionAttribute(hwnd, DwmCaptionColor, DwmColorDefault);
+                TryCaptionAttribute(hwnd, DwmTextColor, DwmColorDefault);
+                TryCaptionAttribute(hwnd, DwmBorderColor, DwmColorDefault);
+                return false;
+            }
+            TryCaptionAttribute(hwnd, DwmBorderColor, CaptionColorRef(active ? theme.AccentDim : theme.Line));
+            return true;
+        }
+
+        public static void ThemeCaption(Form form)
+        {
+            Theme theme = Current; // window rebuild creates a new native HWND
+            form.HandleCreated += (s,e) => ApplyNativeCaption(form, theme, false);
+            form.Activated += (s,e) => ApplyNativeCaption(form, theme, true);
+            form.Deactivate += (s,e) => ApplyNativeCaption(form, theme, false);
+            if (form.IsHandleCreated) ApplyNativeCaption(form, theme, form.ContainsFocus);
         }
 
         public const int RowHeight = 36;
@@ -824,16 +906,43 @@ namespace RepairToolkit
         }
 
         // The console text is carried over when the window is rebuilt (language / color change).
-        public class ConsoleSnapshot { public string Rtf, Title, State; public bool CanRunAgain; public ConsoleFinding Result; }
+        public class ConsoleSnapshot { public string Rtf, Title, State; public bool CanRunAgain; public ConsoleFinding Result; public Theme Palette; }
+        readonly Theme consolePalette = Skin.Current;
 
         public ConsoleSnapshot Snapshot()
         {
-            return new ConsoleSnapshot { Rtf = output.Rtf, Title = title.Text, State = state.Text, CanRunAgain = runAgain.Enabled, Result = result };
+            return new ConsoleSnapshot { Rtf = output.Rtf, Title = title.Text, State = state.Text, CanRunAgain = runAgain.Enabled, Result = result, Palette = consolePalette };
+        }
+
+        static Color TranslateConsoleColor(Color old, Theme from, Theme to)
+        {
+            if (old.ToArgb() == from.ConsoleBg.ToArgb()) return to.ConsoleBg;
+            Color[] before = { from.Text, from.Muted, from.Ok, from.Blue, from.Amber, from.Red, from.Accent };
+            Color[] after = { to.Text, to.Muted, to.Ok, to.Blue, to.Amber, to.Red, to.Accent };
+            for (int i = 0; i < before.Length; i++)
+                if (old.ToArgb() == before[i].ToArgb() ||
+                    old.ToArgb() == Skin.ReadableText(before[i], from.ConsoleBg, from.Text).ToArgb())
+                    return Skin.ReadableText(after[i], to.ConsoleBg, to.Text);
+            return Skin.ReadableText(old, to.ConsoleBg, to.Text);
+        }
+
+        public static string RecolorConsoleRtf(string rtf, Theme from, Theme to)
+        {
+            if (String.IsNullOrEmpty(rtf) || from == null || from == to) return rtf;
+            // Restrict replacement to the RTF color table; never alter output text.
+            return System.Text.RegularExpressions.Regex.Replace(rtf, @"\{\\colortbl[^}]*\}", table =>
+                System.Text.RegularExpressions.Regex.Replace(table.Value, @"\\red(\d+)\\green(\d+)\\blue(\d+)", color =>
+                {
+                    Color old = Color.FromArgb(Int32.Parse(color.Groups[1].Value), Int32.Parse(color.Groups[2].Value), Int32.Parse(color.Groups[3].Value));
+                    Color next = TranslateConsoleColor(old, from, to);
+                    return @"\red" + next.R + @"\green" + next.G + @"\blue" + next.B;
+                }), System.Text.RegularExpressions.RegexOptions.CultureInvariant);
         }
 
         public void Restore(ConsoleSnapshot snap)
         {
-            try { output.Rtf = snap.Rtf; } catch (Exception) { }
+            try { output.Rtf = RecolorConsoleRtf(snap.Rtf, snap.Palette, consolePalette); } catch (Exception) { }
+            output.BackColor = Skin.ConsoleBg;
             title.Text = snap.Title;
             state.Text = snap.State;
             state.ForeColor = Skin.Muted;

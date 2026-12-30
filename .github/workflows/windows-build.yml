@@ -27,7 +27,12 @@ jobs:
 
       - name: Parse PowerShell, compile, and verify embedded catalog
         shell: powershell
-        run: ./tasks/verify_windows.ps1 -ArtifactDirectory "$env:RUNNER_TEMP\ToolsArtifact"
+        run: |
+          if ('${{ matrix.os }}' -eq 'windows-2025') {
+            $env:TOOLS_QA_PREVIEW_DIR = "$env:RUNNER_TEMP\ToolsPreview"
+            New-Item -ItemType Directory -Force -Path $env:TOOLS_QA_PREVIEW_DIR | Out-Null
+          }
+          ./tasks/verify_windows.ps1 -ArtifactDirectory "$env:RUNNER_TEMP\ToolsArtifact"
 
       - name: Upload canonical verified portable executable
         if: matrix.os == 'windows-2022'
@@ -35,5 +40,14 @@ jobs:
         with:
           name: PCRepairToolkit-Windows
           path: ${{ runner.temp }}/ToolsArtifact/PCRepairToolkit_*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload fixture UI previews
+        if: matrix.os == 'windows-2025'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Tools-UI-Fixtures
+          path: ${{ runner.temp }}/ToolsPreview/*.png
           if-no-files-found: error
           retention-days: 14

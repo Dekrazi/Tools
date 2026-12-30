@@ -1,3 +1,8 @@
+TOOLS 7.4.6 - changelog (vs 7.4.5)
+
+EN: True light theme, readable semantic colors, session-only switch with console history and colors intact; native DWM title bars follow the palette where supported, with the system frame as fallback.
+PL: Pełny jasny motyw, czytelne stany i ryzyko, zmiana w pamięci sesji bez utraty tekstu ani kolorów konsoli; natywne paski tytułowe w kolorach palety tam, gdzie DWM to obsługuje, z ramką systemową jako fallback.
+
 TOOLS 7.4.5 - changelog (vs 7.4.4)
 
 EN: Refined the selected-tool card with distinct typography, risk and requirements, and a themed header and gutter instead of the native header corner.

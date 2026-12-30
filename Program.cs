@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Tools")]
-[assembly: AssemblyVersion("7.4.5.0")]
+[assembly: AssemblyVersion("7.4.6.0")]
 [assembly: AssemblyDescription("Windows service commands and diagnostic tools")]
 namespace RepairToolkit
 {
@@ -163,6 +163,7 @@ namespace RepairToolkit
             AutoScaleDimensions = new SizeF(96f, 96f);
             AutoScaleMode = AutoScaleMode.Dpi;
             Text = "Tools";
+            Skin.ThemeCaption(this);
             try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
             MinimumSize = new Size(850, 480);
             Rectangle work = Screen.PrimaryScreen.WorkingArea;
@@ -415,7 +416,7 @@ namespace RepairToolkit
             finally { execution.BusyChanged -= observer; }
             if (!started || IsDisposed) return null;
             var snapshot = execution.Snapshot();
-            return new GuideRunResult(snapshot.Rtf, snapshot.State, execution.LastRunCompleted);
+            return new GuideRunResult(snapshot.Rtf, snapshot.State, execution.LastRunCompleted, snapshot.Palette);
         }
 
         WorkspacePage Page(string title)
@@ -1574,7 +1575,15 @@ namespace RepairToolkit
             {
                 Theme th = t;
                 var swatch = new Bitmap(16, 16);
-                using (var g = Graphics.FromImage(swatch)) g.Clear(th.Accent);
+                using (var g = Graphics.FromImage(swatch))
+                {
+                    g.Clear(th.IsLight ? th.Panel : th.Accent);
+                    if (th.IsLight)
+                    {
+                        using (var ink = new SolidBrush(th.Accent)) g.FillRectangle(ink, 3, 10, 10, 3);
+                        using (var pen = new Pen(th.Line)) g.DrawRectangle(pen, 0, 0, 15, 15);
+                    }
+                }
                 var mi = new ToolStripMenuItem(th.Label, swatch) { BackColor = surface, ForeColor = text, Checked = th == Skin.Current };
                 mi.Click += (s, e) => SetTheme(th);
                 m.Items.Add(mi);
@@ -1590,8 +1599,8 @@ namespace RepairToolkit
                 MessageBox.Show(this, Loc.T("An operation is still running. Stop it or wait for it to finish before closing."), Loc.T("Busy"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+            PrepareRestart(); // capture the old palette before switching its colors
             Skin.Apply(t);
-            PrepareRestart();
             Close();
         }
 
@@ -1600,6 +1609,7 @@ namespace RepairToolkit
             using (var f = new Form())
             {
                 f.Text = Loc.T("Input needed");
+                Skin.ThemeCaption(f);
                 f.FormBorderStyle = FormBorderStyle.FixedDialog;
                 f.StartPosition = FormStartPosition.CenterParent;
                 f.MaximizeBox = false;

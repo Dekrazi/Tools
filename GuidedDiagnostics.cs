@@ -189,8 +189,9 @@ namespace RepairToolkit
     public sealed class GuideRunResult
     {
         public readonly string Rtf, Status;
+        public readonly Theme Palette;
         public readonly bool Completed;
-        public GuideRunResult(string rtf, string status, bool completed) { Rtf = rtf; Status = status; Completed = completed; }
+        public GuideRunResult(string rtf, string status, bool completed, Theme palette = null) { Rtf = rtf; Status = status; Completed = completed; Palette = palette ?? Skin.Current; }
     }
 
     public sealed class GuideDecision
@@ -262,6 +263,7 @@ namespace RepairToolkit
             AutoScaleDimensions = new SizeF(96f, 96f); AutoScaleMode = AutoScaleMode.Dpi;
             Size = new Size(940, 680); MinimumSize = new Size(660, 540);
             BackColor = Skin.Bg; ForeColor = Skin.Text;
+            Skin.ThemeCaption(this);
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7, Padding = new Padding(14), BackColor = Skin.Bg, Margin = Padding.Empty };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 39));
@@ -352,7 +354,8 @@ namespace RepairToolkit
                     state.Text = Session.Result.Status + "\r\n" + (Session.Result.Completed
                         ? L("Review the actual result, then choose an observation.", "Sprawdź rzeczywisty wynik i wybierz obserwację.")
                         : L("Test not completed. Retry or mark not verified.", "Test nieukończony. Ponów lub oznacz jako niezweryfikowany."));
-                    try { output.Rtf = Session.Result.Rtf; } catch { output.Text = Session.Result.Status; }
+                    try { output.Rtf = ExecutionPanel.RecolorConsoleRtf(Session.Result.Rtf, Session.Result.Palette, Skin.Current); } catch { output.Text = Session.Result.Status; }
+                    output.BackColor = Skin.ConsoleBg;
                     output.SelectionStart = 0; output.ScrollToCaret();
                 }
                 else
