@@ -126,11 +126,11 @@ try {
     finally { $ErrorActionPreference = $previousPreference }
     $uiLog | ForEach-Object { Write-Host ([string]$_) }
     if ($uiExit -ne 0) { throw "WinForms smoke test failed: $uiExit" }
-    if (@($uiLog | Where-Object { $_ -match '^PASS: actual WinForms scenario ' }).Count -ne 10 -or
-        -not ($uiLog -contains 'PASS: 10 live WinForms UI scenarios and safe console execution/cancel.')) {
-        throw 'WinForms smoke test did not report all ten scenarios.'
+    if (@($uiLog | Where-Object { $_ -match '^PASS: actual WinForms scenario ' }).Count -ne 12 -or
+        -not ($uiLog -contains 'PASS: 12 live WinForms UI scenarios and safe console execution/cancel.')) {
+        throw 'WinForms smoke test did not report all twelve scenarios.'
     }
-    Write-Host 'PASS: actual WinForms controls on the Windows test host with fixture data, two languages, five themes, safe console and cancellation.'
+    Write-Host 'PASS: actual WinForms controls on the Windows test host with fixture data, two languages, six themes, safe console and cancellation.'
 
 
     if ($ArtifactDirectory) {

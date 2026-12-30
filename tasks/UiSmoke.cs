@@ -69,6 +69,50 @@ static class UiSmoke
             bmp.Save(System.IO.Path.Combine(directory, filename), System.Drawing.Imaging.ImageFormat.Png);
         }
     }
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
+
+    static void CheckCaption(Form window, Theme theme)
+    {
+        Check(window.ControlBox && window.FormBorderStyle != FormBorderStyle.None, "Native window chrome removed");
+        Check(Skin.CaptionColorRef(Color.FromArgb(0x12, 0x34, 0x56)) == 0x563412, "DWM COLORREF channel order");
+        bool active = Skin.ApplyNativeCaption(window, theme, true);
+        bool inactive = Skin.ApplyNativeCaption(window, theme, false);
+        if (active && inactive)
+        {
+            int value;
+            if (DwmGetWindowAttribute(window.Handle, 35, out value, 4) == 0)
+                Check(value == Skin.CaptionColorRef(theme.Bg), "Inactive caption color mismatch");
+            Check(Skin.ApplyNativeCaption(window, theme, true), "Caption refresh failed");
+            if (DwmGetWindowAttribute(window.Handle, 35, out value, 4) == 0)
+                Check(value == Skin.CaptionColorRef(theme.Surface), "Active caption color mismatch");
+            Console.WriteLine("CHECK: native DWM caption attributes accepted " + theme.Id);
+        }
+        else Console.WriteLine("CHECK: native frame fallback " + theme.Id);
+    }
+
+    static void CheckConsoleColors(MainWindow window)
+    {
+        var panel = Field<ExecutionPanel>(window, "execution");
+        var output = Field<RichTextBox>(panel, "output");
+        Check(output.BackColor.ToArgb() == Skin.ConsoleBg.ToArgb(), "Console background not themed");
+        foreach (var spec in new[] {
+            new { Text = "QA_THEME_NORMAL", Color = Skin.Text },
+            new { Text = "QA_THEME_ERROR", Color = Skin.Red },
+            new { Text = "QA_THEME_OK", Color = Skin.Ok },
+            new { Text = "QA_THEME_WARNING", Color = Skin.Amber },
+            new { Text = "QA_THEME_MUTED", Color = Skin.Muted } })
+        {
+            int offset = output.Text.IndexOf(spec.Text, StringComparison.Ordinal);
+            Check(offset >= 0, "Console history lost: " + spec.Text);
+            output.Select(offset, spec.Text.Length);
+            Check(output.SelectionColor.ToArgb() == Skin.ReadableText(spec.Color, Skin.ConsoleBg, Skin.Text).ToArgb()
+                && Skin.Contrast(output.SelectionColor, output.BackColor) >= 4.5,
+                "Console palette not translated: " + spec.Text + " " + output.SelectionColor);
+        }
+        output.Select(output.TextLength, 0);
+    }
+
     static void CheckCatalogLayout(MainWindow window, ListView list)
     {
         var grid = Field<Panel>(window, "gridPane");
@@ -152,7 +196,7 @@ static class UiSmoke
         Check(Field<Label>(dashboard, "stamp").Text == Loc.T("Partial snapshot - refresh to retry") && Field<Button>(dashboard, "refresh").Enabled, "Incomplete refresh cannot be retried");
         dashboard.SetData(DashData.Parse(Fixture), DateTime.Now);
         Paint(dashboard);
-        Preview(dashboard, "Tools_7.4.5_Dashboard_fixture.png");
+        Preview(dashboard, "Tools_7.4.6_" + (Skin.IsLight ? "Light" : "Dark") + "_Dashboard_fixture.png");
     }
 
     static void TestDialog(MainWindow owner)
@@ -160,6 +204,8 @@ static class UiSmoke
         using (var dialog = new DiagnosticDialog(null, null, DashData.Parse(Fixture)))
         {
             dialog.Show(owner); Pump();
+            Check(dialog.BackColor == Skin.Bg && dialog.ForeColor == Skin.Text, "Diagnostic dialog palette mismatch");
+            CheckCaption(dialog, Skin.Current);
             var list = Field<ListView>(dialog, "list");
             var filter = Field<ComboBox>(dialog, "filter");
             var details = Field<TextBox>(dialog, "details");
@@ -190,6 +236,8 @@ static class UiSmoke
             t => Task.FromResult(new GuideRunResult(@"{\rtf1\ansi QA_GUIDE}", "Synthetic test status", true)), null))
         {
             g.Show(owner); Pump();
+            CheckCaption(g, Skin.Current);
+            Check(g.BackColor == Skin.Bg && Field<RichTextBox>(g, "output").BackColor == Skin.ConsoleBg, "Guide palette mismatch");
             var run = Field<Button>(g, "run");
             var expected = Field<Button>(g, "expected");
             var problem = Field<Button>(g, "problem");
@@ -201,7 +249,7 @@ static class UiSmoke
             Check(session.Current.Id == "device" && session.Decisions.Count == 1, "Adaptive branch");
             Field<Button>(g, "back").PerformClick(); Pump();
             Check(session.Current.Id == "adapter" && !expected.Enabled, "Back resets evidence");
-            Paint(g); Preview(g, "Tools_7.4.3_Guided_fixture.png"); g.Close(); Pump();
+            Paint(g); Preview(g, "Tools_7.4.6_" + (Skin.IsLight ? "Light" : "Dark") + "_Guided_fixture.png"); g.Close(); Pump();
         }
     }
     static void TestConsole(MainWindow window)
@@ -251,7 +299,7 @@ static class UiSmoke
         follow.PerformClick(); Pump();
         Check(!panel.Busy && Field<Entry>(window, "selected").Title == "Restart print spooler", "Follow-up did not select tool safely");
         Field<WorkspaceTabs>(window,"workspace").SelectedTab = Field<WorkspacePage>(window, "consoleTab");
-        Preview(panel, "Tools_7.4.5_Result_fixture.png");
+        Preview(panel, "Tools_7.4.6_" + (Skin.IsLight ? "Light" : "Dark") + "_Result_fixture.png");
         Paint(panel);
 
         e.Code = "$value = Read-Host 'QA input'; Write-Output ('ROUNDTRIP_' + $value)";
@@ -307,6 +355,10 @@ static class UiSmoke
         using (var window = new MainWindow())
         {
             window.ShowInTaskbar = false; window.Show(); Pump();
+            Check(window.MaximizeBox && window.MinimizeBox, "Native maximize/minimize disabled");
+            CheckCaption(window, theme);
+            Check(window.BackColor == theme.Bg && window.ForeColor == theme.Text, "Main window palette mismatch");
+            Check(Skin.IsLight == (theme.Id == "light"), "Light theme not a distinct palette");
             var nav = Field<TreeView>(window,"nav");
             var ws = Field<WorkspaceTabs>(window,"workspace");
             var dashboard = Field<DashboardView>(window,"dashboard");
@@ -404,7 +456,7 @@ static class UiSmoke
             Check(list.Items.Count == all, "Repeated filtering lost rows");
             Check(ToolSearch.Normalize("Zażółć gęślą jaźń") == "zazolc gesla jazn", "Polish normalization failed");
             Check(nav.Nodes.Cast<TreeNode>().SelectMany(n => n.Nodes.Cast<TreeNode>()).Any(n => n.Tag is Category && ((Category)n.Tag).Id == "printers"), "Search hid other categories");
-            Preview(window, "Tools_7.4.5_Search_fixture.png");
+            Preview(window, "Tools_7.4.6_" + (theme.IsLight ? "Light" : "Dark") + "_Search_fixture.png");
             search.Text = advancedGpu; Pump();
             Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Search did not find advanced GPU tool");
             search.Clear(); Pump(); Call(window, "GoToCategory", "gpu"); Pump();
@@ -425,7 +477,7 @@ static class UiSmoke
             CheckCatalogLayout(window, list);
             Call(window, "GoToCategory", "changelog"); Pump();
             var reference = Field<RichTextBox>(window, "reference");
-            Check(reference.Visible && reference.Text.Contains("7.4.5"), "Versioned changelog missing");
+            Check(reference.Visible && reference.Text.Contains("7.4.6"), "Versioned changelog missing");
             Call(window, "GoToCategory", "dashboard"); Pump();
             Check(dashboard.Visible && ws.SelectedTab == Field<WorkspacePage>(window,"catalogTab"), "Dashboard return failed");
             Console.WriteLine("CHECK: diagnostic dialog");
@@ -494,6 +546,13 @@ static class UiSmoke
         {
             first.ShowInTaskbar = false; first.Show(); Pump();
             Call(first, "GoToCategory", "gpu"); Pump();
+            var execution = Field<ExecutionPanel>(first, "execution");
+            Call(execution, "AppendColored", "\nQA_THEME_NORMAL\n", Skin.Text);
+            Call(execution, "AppendColored", "QA_THEME_ERROR\n", Skin.Red);
+            Call(execution, "AppendColored", "QA_THEME_OK\n", Skin.Ok);
+            Call(execution, "AppendColored", "QA_THEME_WARNING\n", Skin.Amber);
+            Call(execution, "AppendColored", "QA_THEME_MUTED\n", Skin.Muted);
+            CheckConsoleColors(first);
             Call(first, "SetLang", true); Pump();
             first.ReleaseMenus();
         }
@@ -505,15 +564,26 @@ static class UiSmoke
             Call(second, "ShowThemeMenu"); Pump();
             var themeMenu = Field<ContextMenuStrip>(second, "menuTheme");
             Check(themeMenu.Visible && themeMenu.Items.Count == Skin.Themes.Length, "Theme menu failed");
-            themeMenu.Items[1].PerformClick(); Pump();
+            themeMenu.Items[Skin.Themes.Length - 1].PerformClick(); Pump();
             second.ReleaseMenus();
         }
-        Check(Object.ReferenceEquals(Skin.Current, Skin.Themes[1]) && recentKeys.Contains("Device Manager"), "Theme rebuild lost notes or palette");
+        Check(Skin.IsLight && recentKeys.Contains("Device Manager"), "Light theme rebuild lost notes or palette");
         using (var third = new MainWindow())
         {
             third.ShowInTaskbar = false; third.Show(); Pump();
             Check(Field<Category>(third, "current").Id == "gpu", "Theme rebuild lost category");
-            third.Close(); Pump(); third.ReleaseMenus();
+            CheckConsoleColors(third);
+            CheckCaption(third, Skin.Current);
+            Call(third, "ShowThemeMenu"); Pump();
+            Field<ContextMenuStrip>(third, "menuTheme").Items[1].PerformClick(); Pump(); third.ReleaseMenus();
+        }
+        Check(!Skin.IsLight && Skin.Current.Id == "magenta", "Could not return from light to dark");
+        using (var fourth = new MainWindow())
+        {
+            fourth.ShowInTaskbar = false; fourth.Show(); Pump();
+            CheckConsoleColors(fourth);
+            CheckCaption(fourth, Skin.Current);
+            fourth.Close(); Pump(); fourth.ReleaseMenus();
         }
         recentKeys.Clear(); SetProgram("Restart", false);
         Console.WriteLine("PASS: actual language and theme rebuild preserve session/category and close menus safely.");
@@ -530,11 +600,11 @@ static class UiSmoke
             foreach (Theme theme in Skin.Themes)
                 foreach (bool polish in new[] { false, true })
                 {
-                    Scenario(theme, polish, first);
+                    Scenario(theme, polish, first || (theme.IsLight && !polish));
                     first = false;
                 }
             TestRebuild();
-            Console.WriteLine("PASS: 10 live WinForms UI scenarios and safe console execution/cancel.");
+            Console.WriteLine("PASS: 12 live WinForms UI scenarios and safe console execution/cancel.");
             return 0;
         }
         catch (Exception ex) { Console.WriteLine("FAIL: " + ex.ToString()); return 1; }

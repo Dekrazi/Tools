@@ -428,6 +428,7 @@ namespace RepairToolkit
             Text = L("Diagnostic Intelligence", "Inteligentna diagnostyka");
             StartPosition = FormStartPosition.CenterParent;
             BackColor = Skin.Bg; ForeColor = Skin.Text;
+            Skin.ThemeCaption(this);
             Size = new Size(920, 680); MinimumSize = new Size(600, 440); ShowInTaskbar = false;
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7, Padding = new Padding(12), BackColor = Skin.Bg };
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));

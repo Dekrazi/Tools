@@ -183,12 +183,16 @@ def verify(baseline=None):
            "Restart print spooler", "List queued print jobs", "Printer ports (USB, network, IP)"]),
           "Quick access and interpreted-result targets resolve to existing commands")
     # Font fallback uses a measured contrast threshold; the Windows executable tests
-    # actual System.Drawing colors for all five themes.
+    # actual System.Drawing colors for all six themes.
     skin = source["Workspace.cs"]
     check("Color color = e.ColumnIndex == 0 ? Text" in skin and "ReadableText(color, back, Text)" in skin,
           "Generic grid first column and inherited colors cannot fall back to black")
     check("--selftest-colors" in program and "--selftest-colors" in verifier and "Contrast(actual, background) < 4.5" in skin,
           "Theme contrast regression test is called by Windows CI")
+    check("MakeLightTheme()" in skin and 'Id = "light"' in skin and "ThemeCaption(this)" in program
+          and "DwmSetWindowAttribute" in skin and "PrepareRestart(); // capture the old palette" in program
+          and "RecolorConsoleRtf" in skin and "12 live WinForms UI scenarios" in verifier,
+          "Light palette, native title bar, session color remapping and 12-scenario QA")
     quick = {"Flush DNS cache", "Restart a network adapter", "Restart print spooler", "Device Manager", "Open Windows Update"}
     check(quick <= title_set and all('"' + t + '"' in source["Dashboard.cs"] for t in quick),
           "Requested Dashboard quick action links resolve without executing repairs")

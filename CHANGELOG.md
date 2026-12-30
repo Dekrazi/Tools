@@ -2,6 +2,13 @@
 
 All notable changes to **Tools** (formerly PC Repair Toolkit). Newest first. The same history is built into the app (Knowledge Base > Changelog).
 
+## 7.4.6
+
+- Added a true light theme alongside five existing dark accents, with readable status and risk colors, session-only switching, and preserved console text and colors.
+- Native Windows title bars now follow the palette where DWM supports caption colors; older Windows keeps the system frame when attributes are unsupported. Standard caption controls and Snap behavior are retained.
+
+**PL:** Dodano pełny jasny motyw obok pięciu ciemnych palet, czytelne oznaczenia ryzyka, zmianę w pamięci sesji i zachowanie tekstu oraz kolorów konsoli. Natywne paski tytułowe są dopasowane do palety tam, gdzie DWM obsługuje kolory; starszy Windows zachowuje ramkę systemową. Standardowe przyciski i obsługa okna pozostają bez zmian.
+
 ## 7.4.5
 
 - Refined the selected-tool card with distinct typography, risk and requirements, and a themed header and gutter instead of the native header corner.

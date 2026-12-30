@@ -144,3 +144,11 @@ Local verification (Windows 11):
 - [ ] Verify both languages, five themes, empty/long selections, resize, column alignment and painted gutter, without executing tools.
 - [x] Static validation: no failures.
 - [ ] Windows CI; candidate only, no master or release changes. Confirm the reported artifact on client hardware separately.
+
+# 7.4.6 — approved FEAT-010 and FEAT-011
+- Baseline candidate codex-7.4.5: remote af45285c97256a1d40409a94cf3bbb8efeba9e81, tree d7c72a2922d085f0c77b0b1aa3182b04723c3e84; both CI jobs passed. Master/release unchanged.
+- [ ] Add a true light palette with dark semantic colors and test every UI surface; preserve all five previous dark palettes and the session-only choice.
+- [ ] Native DWM title bar: matching caption, text and active/inactive border on supported Windows; best-effort native dark/light frame, then default on older systems. No global setting, no custom non-client frame. Main window and app-owned dialogs.
+- [ ] Preserve console contents and semantic colors across dark/light rebuild, preserve language/session and existing tool behavior.
+- [ ] Extend headless contrast and live Windows UI coverage to six palettes x two languages, check native frame controls, light/dark rebuild, console, high contrast and safe fallback. Physical Windows client, per-monitor DPI/Snap are separate manual validation.
+- [ ] New assembly/manifest, bilingual changelog/README, static checks, candidate CI and matching source + one verified portable EXE on GitHub development branch only.

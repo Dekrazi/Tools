@@ -3091,7 +3091,7 @@ if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: 
       <block kind="text">Undo — Caution and High commands show a short "how to undo" note in the confirmation, in the list and at the top of the console.</block>
       <block kind="text">Open — entries marked Open start a normal Windows tool; copy-only entries (Windows Recovery) only copy the command.</block>
       <block kind="heading">Appearance and language</block>
-      <block kind="text">Color — green, magenta, cyan, red or white. EN / PL switches the language. Nothing is saved: the app starts in English with cyan.</block>
+      <block kind="text">Color — five dark themes (green, magenta, cyan, red, white accent) and a full light theme. EN / PL switches the language. Nothing is saved: the app starts in English with dark cyan.</block>
       <block kind="heading">Command line</block>
       <block kind="mono">Tools.exe --run "Ping a host" --param 8.8.8.8 --out result.txt
 Tools.exe --list --out commands.txt</block>
@@ -3124,7 +3124,7 @@ Tools.exe --list --out commands.txt</block>
       <block kind="text">Cofanie — polecenia Uwaga i Wysokie pokazują krótką wskazówkę, jak cofnąć zmianę, w potwierdzeniu, na liście i na początku konsoli.</block>
       <block kind="text">Otwórz — wpisy oznaczone Otwórz uruchamiają zwykłe narzędzie Windows; wpisy tylko do kopiowania (Środowisko odzyskiwania) kopiują samo polecenie.</block>
       <block kind="heading">Wygląd i język</block>
-      <block kind="text">Kolor — zielony, magenta, cyjan, czerwony lub biały. EN / PL przełącza język. Nic nie jest zapisywane: aplikacja startuje po angielsku w kolorze cyjan.</block>
+      <block kind="text">Kolor — pięć ciemnych motywów (zielony, magenta, cyjan, czerwony, biały akcent) i pełny jasny motyw. EN / PL przełącza język. Nic nie jest zapisywane: aplikacja startuje po angielsku w ciemnym motywie cyjan.</block>
       <block kind="heading">Wiersz poleceń</block>
       <block kind="mono">Tools.exe --run "Ping a host" --param 8.8.8.8 --out result.txt
 Tools.exe --list --out commands.txt</block>
@@ -4379,6 +4379,8 @@ Win+.                     Wybór emoji</block>
   </category>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
+      <block kind="heading">7.4.6</block>
+      <block kind="text">True light theme alongside the five existing dark palettes, readable state and risk colors, and session-only switching with console text and colors preserved. Native DWM title bars follow the palette on supported systems; older Windows retains the system frame.</block>
       <block kind="heading">7.4.5</block>
       <block kind="text">Refined the selected-tool card with distinct typography, risk and requirements, and a themed header and gutter instead of the native header corner.</block>
       <block kind="text">Compact Dashboard quick access, unchanged symptom button sizes; ranked bilingual search, selected-tool details and optional purpose filter (all tools by default); evidence-based console summaries for spooler, device codes and pending reboot with explicit follow-up selection. Removed service session and its diagnostic capture buttons; console copy/export remain. No automatic repairs or persistence.</block>
@@ -4489,6 +4491,8 @@ Win+.                     Wybór emoji</block>
       <block kind="text">Base — tabbed catalog, console with UAC helper, English and Polish</block>
     </reference>
     <reference lang="pl">
+      <block kind="heading">7.4.6</block>
+      <block kind="text">Pełny jasny motyw obok pięciu ciemnych palet, czytelne stany i ryzyko, zmiana w pamięci sesji z zachowaniem tekstu i kolorów konsoli. Natywne paski tytułowe dopasowane do palety tam, gdzie DWM to obsługuje; na starszych systemach zachowana ramka systemowa.</block>
       <block kind="heading">7.4.5</block>
       <block kind="text">Dopracowano kartę wybranego narzędzia: wyraźna hierarchia tekstu, ryzyko i wymagania oraz separator i nagłówek w kolorach motywu zamiast natywnego narożnika.</block>
       <block kind="text">Kompaktowe skróty Pulpitu, rozmiary kafelków bez zmian; dwujęzyczne wyszukiwanie według trafności, opis wybranego narzędzia i opcjonalny filtr celu (domyślnie wszystkie). Wnioski konsoli oparte na dowodach dla bufora wydruku, kodów urządzeń i oczekującego restartu, z jawnym wyborem kolejnego narzędzia. Usunięto zlecenie serwisowe i zapis przed/po; kopiowanie i eksport konsoli pozostają. Bez automatycznych napraw i zapisu ustawień.</block>

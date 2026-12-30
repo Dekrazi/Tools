@@ -23,6 +23,7 @@ The interface is available in **English and Polish** (titles, descriptions, tool
 - **Guided troubleshooting (7.4)** — choose a symptom on Dashboard, run an explicit suggested test, read the output, record the result and continue. Network, printer, performance, Windows Update, crashes and storage. No automatic repairs or background probes. / PL: Wybierz objaw na Pulpicie, uruchom test, oceń wynik i przejdź dalej; brak automatycznych napraw.
 - **Selective data backup (7.4)** — choose specific paths, review size and destination, then explicitly confirm copying. No blanket Program Files copy. / PL: Wybiórcza kopia danych z podglądem rozmiaru i potwierdzeniem.
 - **Hardware inventory** - the key hardware in one short list: motherboard, processor, memory, graphics and storage.
+- **Themes (7.4.6)** — full light mode plus five dark palettes, native caption colors where DWM supports them, and session-only switching without files. Console history stays readable. / PL: Jasny i pięć ciemnych motywów, natywne paski tytułowe tam, gdzie obsługuje je DWM, zmiana bez zapisu plików.
 - **Quick access (7.4.5)** — compact Dashboard shortcuts select Device Manager, Windows Update, DNS flush and graphics driver restart; no extra-large tiles or automatic repair.
 - **Visible tool details (7.4.5)** — description, action, risk, admin and undo guidance; optional purpose filter, all tools by default. Console summaries use recognized read-only command evidence only, with follow-up tools selected rather than executed. / PL: Widoczny opis i dowody z konsoli, kolejne narzędzia wybierane jawnie.
 - **Search understands symptoms** - type *slow*, *no internet*, *blue screen*, *will not boot* or *printer* and get the commands that help (English and Polish keywords).
@@ -31,7 +32,7 @@ The interface is available in **English and Polish** (titles, descriptions, tool
 - **Workstation Setup** - a numbered, repeatable procedure for preparing every new PC the same way, as two separate sets (Windows 11 and Windows 10), with backup and restore (see below).
 - **Knowledge base** with clickable troubleshooting playbooks, event IDs, error codes, BIOS/boot keys, hardware bench runbook, ports and IP ranges, tool licences, Windows 11 setup without a Microsoft account, an intake and hand-over checklist, and a changelog. The group starts collapsed; click its header to open it.
 - **Command-line mode** for unattended use: `Tools.exe --run "Ping a host" --param 8.8.8.8 --out result.txt`.
-- **Five color themes** (cyan by default, green, magenta, red, white) and a language switch; nothing is stored between runs.
+- **Six color themes** (five dark palettes: cyan by default, green, magenta, red, white; plus a full light palette) and a language switch; nothing is stored between runs.
 - **The app itself never downloads anything.** The only web links are search links and official vendor pages that *you* open (commands you run may of course use the network, for example ping or Windows Update).
 
 ## Install
@@ -46,7 +47,7 @@ The exe is not code-signed, so Windows SmartScreen or an antivirus may warn abou
 
 ## Development
 
-See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.4.5 source continues to require device/OS-specific validation; existing 7.1 preview images are historical.
+See [Codex development setup](docs/codex.md), [engineering rules](AGENTS.md), and [verification status](tasks/verification.md). The 7.4.6 source continues to require device/OS-specific validation; existing 7.1 preview images are historical.
 
 ## Build from source
 

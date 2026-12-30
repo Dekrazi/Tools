@@ -1,4 +1,4 @@
-TOOLS 7.4.5  -  standalone Windows technician toolbox
+TOOLS 7.4.6  -  standalone Windows technician toolbox
 
   Compact Dashboard quick access, unchanged symptom button sizes; ranked bilingual search, selected-tool details and optional purpose filter (all tools by default); evidence-based console summaries for spooler, device codes and pending reboot with explicit follow-up selection. Removed service session and its diagnostic capture buttons; console copy/export remain. No automatic repairs or persistence.
   PL: Kompaktowe skróty Pulpitu, rozmiary kafelków bez zmian; dwujęzyczne wyszukiwanie według trafności, opis wybranego narzędzia i opcjonalny filtr celu (domyślnie wszystkie). Wnioski konsoli oparte na dowodach dla bufora wydruku, kodów urządzeń i oczekującego restartu, z jawnym wyborem kolejnego narzędzia. Usunięto zlecenie serwisowe i zapis przed/po; kopiowanie i eksport konsoli pozostają. Bez automatycznych napraw i zapisu ustawień.
@@ -16,7 +16,7 @@ BUILD (one time, nothing to install)
 
 NOTHING IS LEFT ON THE PC
   No settings, no log. It always starts in English with the cyan color; the EN / PL buttons and the Color menu
-  (green, magenta, cyan, red, white) change language and color for the current run only. The only files it ever creates
+  (green, magenta, cyan, red, white and full light) change language and color for the current run only. The only files it ever creates
   are the ones you explicitly request (reports, support bundle, selected-data backup) and the two Workstation Setup backups made when you run setup.
 
 USE
