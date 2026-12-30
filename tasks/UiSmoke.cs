@@ -462,6 +462,6 @@ static class UiSmoke
             Console.WriteLine("PASS: 10 live WinForms UI scenarios and safe console execution/cancel.");
             return 0;
         }
-        catch (Exception ex) { Console.Error.WriteLine(ex.ToString()); return 1; }
+        catch (Exception ex) { Console.WriteLine("FAIL: " + ex.ToString()); return 1; }
     }
 }
