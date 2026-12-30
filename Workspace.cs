@@ -603,12 +603,38 @@ namespace RepairToolkit
         }
     }
 
+    // The result text has a managed source of truth independent of the native
+    // window handle. Rebuilding/laying out controls must not erase the summary.
+    public sealed class ResultSummaryControl : Control
+    {
+        string summary = "";
+        public string Summary { get { return summary; } }
+        public ResultSummaryControl()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            AccessibleRole = AccessibleRole.StaticText;
+        }
+        public void SetSummary(string value)
+        {
+            summary = value ?? "";
+            AccessibleName = summary;
+            Invalidate();
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            TextRenderer.DrawText(e.Graphics, summary, Font, ClientRectangle,
+                Skin.ReadableText(ForeColor, BackColor, Skin.Text),
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.Top | TextFormatFlags.Left);
+        }
+    }
+
     public class ExecutionPanel : UserControl
     {
         RichTextBox output;
         TextBox input;
         Label title, state;
-        TextBox resultText;
+        ResultSummaryControl resultText;
         Panel resultPanel;
         FlowLayoutPanel followupBar;
         TableLayoutPanel consoleLayout;
@@ -678,13 +704,12 @@ namespace RepairToolkit
             layout.Controls.Add(title, 0, 0);
             layout.Controls.Add(state, 0, 1);
             resultPanel = new Panel { Dock = DockStyle.Fill, BackColor = Skin.Panel, Padding = new Padding(8), Visible = false, Name = "InterpretedResult" };
-            resultText = new TextBox { Dock = DockStyle.Fill, ForeColor = Skin.Text, BackColor = Skin.Panel, Font = new Font("Segoe UI", 10), Multiline = true, ReadOnly = true, WordWrap = true, BorderStyle = BorderStyle.None, ScrollBars = ScrollBars.Vertical };
+            resultText = new ResultSummaryControl { Dock = DockStyle.Fill, ForeColor = Skin.Text, BackColor = Skin.Panel, Font = new Font("Segoe UI", 10) };
             followupBar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 37, WrapContents = true, AutoScroll = true };
             resultPanel.Controls.Add(resultText); resultPanel.Controls.Add(followupBar);
             layout.Controls.Add(resultPanel, 0, 2);
             layout.Controls.Add(output, 0, 3);
             resultPanel.Resize += (s,e) => FitResultPanel();
-            resultText.HandleCreated += (s,e) => { if (result != null) resultText.Text = ResultText(result); };
 
             var bar = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 8, 0, 0), WrapContents = false };
             var bar2 = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0), WrapContents = true };
@@ -756,9 +781,10 @@ namespace RepairToolkit
             followupBar.Controls.Clear();
             if (finding == null)
             {
-                resultPanel.Visible = false; consoleLayout.RowStyles[2].Height = 0; resultText.Text = "";
+                resultPanel.Visible = false; consoleLayout.RowStyles[2].Height = 0; resultText.SetSummary("");
                 return;
             }
+            resultText.SetSummary(ResultText(finding));
             resultText.ForeColor = finding.Attention ? Skin.ReadableText(Skin.Amber, Skin.Panel, Skin.Text) : Skin.Text;
             var titles = Catalog.Load().SelectMany(c => c.Entries).ToDictionary(e => e.Title, e => e.Name);
             foreach (string key in finding.Followups)
@@ -774,8 +800,7 @@ namespace RepairToolkit
             resultPanel.Visible = true;
             FitResultPanel();
             resultPanel.PerformLayout();
-            resultText.Text = ResultText(finding);
-            resultText.SelectionStart = 0; resultText.SelectionLength = 0;
+            resultText.Invalidate();
         }
 
         // Header + output, ready to paste into a ticket.
