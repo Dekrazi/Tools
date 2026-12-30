@@ -115,9 +115,16 @@ try {
     finally { Pop-Location }
     # UiSmoke is a console executable. Invoke it synchronously so PowerShell records
     # the native exit status rather than relying on Start-Process's redirected handle.
-    $uiLog = @(& $ui 2>&1)
-    $uiExit = $LASTEXITCODE
-    $uiLog | Write-Host
+    # Native stderr is useful evidence, not a PowerShell terminating error.
+    # Preserve the actual process exit code and print both streams before failing.
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $uiLog = @(& $ui 2>&1)
+        $uiExit = $LASTEXITCODE
+    }
+    finally { $ErrorActionPreference = $previousPreference }
+    $uiLog | ForEach-Object { Write-Host ([string]$_) }
     if ($uiExit -ne 0) { throw "WinForms smoke test failed: $uiExit" }
     if (@($uiLog | Where-Object { $_ -match '^PASS: actual WinForms scenario ' }).Count -ne 10 -or
         -not ($uiLog -contains 'PASS: 10 live WinForms UI scenarios and safe console execution/cancel.')) {

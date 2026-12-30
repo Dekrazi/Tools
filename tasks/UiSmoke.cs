@@ -260,6 +260,7 @@ static class UiSmoke
 
     static void Scenario(Theme theme, bool polish, bool runConsole)
     {
+        Console.WriteLine("START: WinForms scenario " + theme.Id + "/" + (polish ? "PL" : "EN"));
         Skin.Apply(theme); Loc.Pl = polish;
         SetProgram("SavedDash", Fixture); SetProgram("SavedDashStamp", DateTime.Now);
         SetProgram("SavedCategory", null); SetProgram("SavedCatalogCategory", null); SetProgram("SavedTab", 0);
@@ -273,6 +274,7 @@ static class UiSmoke
             var list = Field<ListView>(window,"list");
             Check(nav.Nodes.Count > 1 && ((Category)nav.Nodes[0].Tag).Id == "dashboard", "Dashboard navigation root missing");
             Check(ws.TabPages.Count == 2 && dashboard.Visible, "Incorrect workspace");
+            Console.WriteLine("CHECK: Dashboard");
             TestDashboard(dashboard);
             var overviewPanel = Field<Panel>(dashboard, "overviewPanel");
             foreach (Button b in overviewPanel.Controls[0].Controls)
@@ -289,6 +291,7 @@ static class UiSmoke
                 Check(list.Items.Count == 7 && list.Items.Cast<ListViewItem>().All(item => ((Entry)item.Tag).Title.StartsWith("Windows " + os + ": ")), "Wrong OS setup list");
             }
             Check(!Field<List<Category>>(window, "catalog").Any(c => c.Id == "start" || c.Entries.Any(e => e.Title == "Performance options" || e.Title.StartsWith("Self-test: long command"))), "Removed tool remains in catalog");
+            Console.WriteLine("CHECK: guided and navigation");
             TestGuided(window);
 
             Call(window, "GoToCategory", "drivers"); Pump();
@@ -322,6 +325,7 @@ static class UiSmoke
             Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == "Restart graphics driver"), "GPU restart missing from catalog");
             const string advancedGpu = "Monitors (manufacturer, model, year)";
             Check(list.Items.Cast<ListViewItem>().Any(item => ((Entry)item.Tag).Title == advancedGpu), "Advanced GPU tool missing by default");
+            Console.WriteLine("CHECK: search and selected tool");
             search.Text = Loc.Pl ? "czarny ekran" : "black screen"; Pump();
             Check(list.Items.Count > 0 && ((Entry)list.Items[0].Tag).Title == "Restart graphics driver", "Symptom search ranking failed");
             Check(Field<TextBox>(window,"detailBox").Visible && Field<TextBox>(window,"detailBox").Text.Contains("Win + Ctrl + Shift + B"), "Selected tool detail missing");
@@ -355,6 +359,7 @@ static class UiSmoke
             Check(reference.Visible && reference.Text.Contains("7.4.5"), "Versioned changelog missing");
             Call(window, "GoToCategory", "dashboard"); Pump();
             Check(dashboard.Visible && ws.SelectedTab == Field<WorkspacePage>(window,"catalogTab"), "Dashboard return failed");
+            Console.WriteLine("CHECK: diagnostic dialog");
             TestDialog(window);
             if (runConsole)
             {
@@ -366,6 +371,7 @@ static class UiSmoke
                 timeoutEntry.Code = "Write-Output (\"pc.name\" + [char]9 + \"QA fixture\"); Write-Output (\"warn.scan\" + [char]9 + \"1\")";
                 string finished = CommandRunner.RunDashboard(timeoutEntry, 15000, System.Threading.CancellationToken.None, null);
                 Check(finished != null && DashData.Parse(finished).Get("warn.scan") == "1" && DashData.Parse(finished).Get("dashboard.incomplete") == "", "Complete reply labelled partial");
+                Console.WriteLine("CHECK: console");
                 TestConsole(window);
                 // Exercise the same link handler used by Dashboard and the Knowledge Base with harmless fixture code.
                 var reportEntry = Field<Entry>(window, "reportEntry");
