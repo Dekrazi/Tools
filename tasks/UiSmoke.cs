@@ -69,6 +69,38 @@ static class UiSmoke
             bmp.Save(System.IO.Path.Combine(directory, filename), System.Drawing.Imaging.ImageFormat.Png);
         }
     }
+    static void CheckCatalogLayout(MainWindow window, ListView list)
+    {
+        var grid = Field<Panel>(window, "gridPane");
+        var header = Field<Panel>(window, "gridHeader");
+        var details = Field<Panel>(window, "detailPane");
+        var labels = Field<Label[]>(window, "gridHeaderLabels");
+        Check(list.HeaderStyle == ColumnHeaderStyle.None && header.Visible && header.BackColor == Skin.Surface && labels.Length == 3, "Native or unthemed catalog header");
+        Check(list.Columns.Cast<ColumnHeader>().Sum(col => col.Width) <= list.ClientSize.Width, "Horizontal catalog overflow");
+        int x = 0;
+        for (int i = 0; i < labels.Length; i++)
+        {
+            Check(labels[i].Left == x && labels[i].Width == list.Columns[i].Width && labels[i].Text == list.Columns[i].Text,
+                "Catalog header and rows misaligned");
+            x += labels[i].Width;
+        }
+        Check(grid.BackColor == Skin.Bg && details.BackColor == Skin.Panel && details.Padding.Left >= 10, "Details background/gutter not themed");
+        Check(details.Dock == DockStyle.Right ? grid.Padding.Right >= 8 : grid.Padding.Bottom >= 8, "Missing catalog/detail gutter");
+        using (var bmp = new Bitmap(header.Width, header.Height))
+        {
+            header.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+            // No OS-painted header square in the unused trailing area.
+            Color edge = bmp.GetPixel(bmp.Width - 1, 2);
+            Check(edge.ToArgb() == Skin.Surface.ToArgb(), "Unthemed catalog header edge: " + edge);
+        }
+        using (var bmp = new Bitmap(grid.Width, grid.Height))
+        {
+            grid.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+            Color edge = details.Dock == DockStyle.Right ? bmp.GetPixel(bmp.Width - 3, 5) : bmp.GetPixel(5, bmp.Height - 3);
+            Check(edge.ToArgb() == Skin.Bg.ToArgb(), "Unthemed catalog/details separator: " + edge);
+        }
+    }
+
     static void TestDashboard(DashboardView dashboard)
     {
         var canvas = Field<Control>(dashboard, "canvas");
@@ -336,7 +368,25 @@ static class UiSmoke
             Console.WriteLine("CHECK: search and selected tool");
             search.Text = Loc.Pl ? "czarny ekran" : "black screen"; Pump();
             Check(list.Items.Count > 0 && ((Entry)list.Items[0].Tag).Title == "Restart graphics driver", "Symptom search ranking failed");
-            Check(Field<TextBox>(window,"detailBox").Visible && Field<TextBox>(window,"detailBox").Text.Contains("Win + Ctrl + Shift + B"), "Selected tool detail missing");
+            var detailText = Field<RichTextBox>(window,"detailBox");
+            Check(detailText.Visible && detailText.Text.Contains("Win + Ctrl + Shift + B") && detailText.Text.Contains(((Entry)list.Items[0].Tag).Name), "Selected tool detail missing");
+            Check(detailText.ReadOnly && detailText.WordWrap && detailText.BorderStyle == BorderStyle.None && detailText.BackColor == Skin.Panel, "Selected tool styling is not themed");
+            string section = Loc.Pl ? "CO ZROBI" : "WHAT IT DOES";
+            int sectionAt = detailText.Text.IndexOf(section, StringComparison.Ordinal);
+            Check(sectionAt >= 0, "Details section missing");
+            detailText.Select(sectionAt, section.Length);
+            Check(detailText.SelectionFont.Bold && detailText.SelectionColor.ToArgb() == Skin.ReadableText(Skin.Accent, Skin.Panel, Skin.Text).ToArgb(), "Detail heading contrast/style lost");
+            detailText.Select(0, 0);
+            Check(detailText.SelectionFont.Bold && detailText.SelectionFont.Size >= 12f, "Tool title not prominent");
+            CheckCatalogLayout(window, list);
+            var prior = (Entry)list.Items[0].Tag;
+            var risky = Field<List<Category>>(window, "catalog").SelectMany(c => c.Entries)
+                .First(e => e.Admin && (e.Risk == "danger" || e.Risk == "caution") && !String.IsNullOrEmpty(e.UndoText));
+            Call(window, "ShowEntry", risky); Pump();
+            Check(detailText.Text.Contains(risky.Name) && detailText.Text.Contains(risky.UndoText) &&
+                detailText.Text.Contains(Loc.T("Administrator required")), "Admin/recovery details lost");
+            Call(window, "ShowEntry", prior); Pump();
+            Check(!detailText.Text.Contains(risky.UndoText), "Previous selection leaked into details");
             var purposes = Field<ComboBox>(window,"purposeFilter");
             int all = list.Items.Count;
             purposes.SelectedIndex = 2; Pump();
@@ -370,8 +420,9 @@ static class UiSmoke
             var host = Field<Panel>(window, "listHost");
             var detailsPane = Field<Panel>(window, "detailPane");
             Check(detailsPane.Visible && (host.ClientSize.Width < 805 ? detailsPane.Dock == DockStyle.Bottom : detailsPane.Dock == DockStyle.Right), "Responsive tool details mode incorrect");
-            Check(list.Columns.Cast<ColumnHeader>().Sum(col => col.Width) <= list.ClientSize.Width, "Horizontal catalog overflow");
+            CheckCatalogLayout(window, list);
             window.Size = new Size(1320, 840); Pump();
+            CheckCatalogLayout(window, list);
             Call(window, "GoToCategory", "changelog"); Pump();
             var reference = Field<RichTextBox>(window, "reference");
             Check(reference.Visible && reference.Text.Contains("7.4.5"), "Versioned changelog missing");

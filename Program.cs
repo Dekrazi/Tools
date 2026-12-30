@@ -99,6 +99,7 @@ namespace RepairToolkit
     public class MainWindow : Form
     {
         readonly Color bg = Skin.Bg, surface = Skin.Surface, text = Skin.Text, muted = Skin.Muted, accent = Skin.Accent;
+        static readonly Font fDetailTitle = new Font("Segoe UI", 13, FontStyle.Bold), fDetailSection = new Font("Segoe UI", 9, FontStyle.Bold);
         static readonly Font fHead = new Font("Segoe UI", 11, FontStyle.Bold), fBold = new Font("Segoe UI", 10, FontStyle.Bold),
             fNorm = new Font("Segoe UI", 10), fMono = new Font("Consolas", 10);
         List<Category> catalog;
@@ -112,8 +113,9 @@ namespace RepairToolkit
         LinkLabel linkAdmin;
         Button copy, open, run, btnEn, btnPl;
         SplitContainer split;
-        Panel content, toolbar, listHost, detailPane;
-        TextBox detailBox;
+        Panel content, toolbar, listHost, detailPane, gridPane, gridHeader;
+        Label[] gridHeaderLabels;
+        RichTextBox detailBox;
         Label detailHeading;
         ComboBox purposeFilter;
         bool filtering, rebuildingCatalog;
@@ -804,7 +806,7 @@ namespace RepairToolkit
                 open.Visible = false;
                 list.Visible = false;
                 listHost.Visible = false;
-                detailBox.Clear();
+                SetDetailMessage(GuideCatalog.L("No matching tools.", "Brak pasujących narzędzi."));
                 purposeFilter.Enabled = false;
                 toolbar.Visible = false;
                 reference.Visible = false;
@@ -892,6 +894,10 @@ namespace RepairToolkit
             content.Controls.Add(listHost);
 
             list = Skin.Grid(Loc.T("Command / tool"), Loc.T("Risk"), GuideCatalog.L("Action / requirements", "Działanie / wymagania"));
+            // The native header leaves an OS-painted corner at the far right on
+            // some dark Windows themes. The catalog owns its entire header instead.
+            list.HeaderStyle = ColumnHeaderStyle.None;
+            list.AccessibleName = Loc.T("Tool catalog");
             list.ShowItemToolTips = true;
             list.Columns[0].Width = 450;
             list.Columns[1].Width = 110;
@@ -903,23 +909,41 @@ namespace RepairToolkit
                 if (e.KeyCode == Keys.Enter && selected != null) { e.SuppressKeyPress = true; await ExecuteEntry(selected); }
                 else if (e.Control && e.KeyCode == Keys.C) { e.SuppressKeyPress = true; Copy(); }
             };
-            list.Resize += (s, e) =>
-            {
-                int width = Math.Max(1, list.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - 3);
-                list.Columns[0].Width = (int)(width * 0.52);
-                list.Columns[1].Width = (int)(width * 0.14);
-                list.Columns[2].Width = width - list.Columns[0].Width - list.Columns[1].Width;
-            };
             var menu = new ContextMenuStrip { BackColor = surface, ForeColor = text, ShowImageMargin = false };
             menu.Items.Add(Loc.T("\u25B6 Run"), null, async (s, e) => { if (selected != null) await ExecuteEntry(selected); });
             menu.Items.Add(Loc.T("Copy command"), null, (s, e) => Copy());
             list.ContextMenuStrip = menu;
-            listHost.Controls.Add(list);
-            detailPane = new Panel { Dock = DockStyle.Right, Width = 320, BackColor = Skin.Panel, Padding = new Padding(10), Name = "SelectedToolPanel" };
-            detailHeading = new Label { Dock = DockStyle.Top, Height = 45, ForeColor = Skin.Text, Font = new Font("Segoe UI", 13, FontStyle.Bold), Text = GuideCatalog.L("Selected tool", "Wybrane narzędzie") };
-            detailBox = Skin.TextBox(true);
-            detailBox.Font = new Font("Segoe UI", 10); detailBox.Name = "SelectedToolDetails"; detailBox.ReadOnly = true; detailBox.WordWrap = true; detailBox.ScrollBars = ScrollBars.Vertical;
-            detailPane.Controls.Add(detailBox); detailPane.Controls.Add(detailHeading);
+            gridPane = new Panel { Dock = DockStyle.Fill, BackColor = bg, Name = "CatalogGridPane" };
+            gridHeader = new Panel { Dock = DockStyle.Top, Height = 32, BackColor = surface, Name = "CatalogColumnHeader" };
+            gridHeaderLabels = list.Columns.Cast<ColumnHeader>().Select(c => new Label
+            {
+                Text = c.Text, BackColor = surface, ForeColor = Skin.ReadableText(muted, surface, text),
+                Font = new Font("Segoe UI", 9, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft,
+                AutoEllipsis = true, Padding = new Padding(12, 0, 4, 0)
+            }).ToArray();
+            foreach (Label label in gridHeaderLabels) gridHeader.Controls.Add(label);
+            gridHeader.Paint += (s,e) => { using (var pen = new Pen(Skin.Line)) e.Graphics.DrawLine(pen, 0, gridHeader.Height - 1, gridHeader.Width, gridHeader.Height - 1); };
+            gridPane.Controls.Add(list);
+            gridPane.Controls.Add(gridHeader);
+            listHost.Controls.Add(gridPane);
+            list.ClientSizeChanged += (s,e) => SizeCatalogColumns();
+            gridHeader.SizeChanged += (s,e) => SizeCatalogColumns();
+
+            detailPane = new Panel { Dock = DockStyle.Right, Width = 320, BackColor = Skin.Panel, Padding = new Padding(14, 8, 14, 12), Name = "SelectedToolPanel" };
+            detailPane.Paint += (s,e) =>
+            {
+                if (detailPane.Width <= 0 || detailPane.Height <= 0) return;
+                using (var pen = new Pen(Skin.Line)) e.Graphics.DrawRectangle(pen, 0, 0, detailPane.Width - 1, detailPane.Height - 1);
+                using (var brush = new SolidBrush(accent)) e.Graphics.FillRectangle(brush, 0, 0, detailPane.Width, 2);
+            };
+            detailHeading = new Label { Dock = DockStyle.Top, Height = 28, ForeColor = Skin.ReadableText(muted, Skin.Panel, text), Font = fDetailSection,
+                Text = GuideCatalog.L("SELECTED TOOL", "WYBRANE NARZĘDZIE"), TextAlign = ContentAlignment.MiddleLeft };
+            detailBox = new RichTextBox { Dock = DockStyle.Fill, Name = "SelectedToolDetails", BorderStyle = BorderStyle.None, BackColor = Skin.Panel,
+                ForeColor = text, Font = fNorm, ReadOnly = true, WordWrap = true, ScrollBars = RichTextBoxScrollBars.Vertical, DetectUrls = false,
+                AccessibleName = GuideCatalog.L("Selected tool details", "Szczegóły wybranego narzędzia") };
+            Skin.DarkScroll(detailBox);
+            detailPane.Controls.Add(detailBox);
+            detailPane.Controls.Add(detailHeading);
             listHost.Controls.Add(detailPane);
             listHost.Resize += (s,e) => PlaceDetails();
             PlaceDetails();
@@ -937,19 +961,43 @@ namespace RepairToolkit
             content.Controls.Add(reference);
         }
 
+        bool sizingCatalogColumns;
+        void SizeCatalogColumns()
+        {
+            if (sizingCatalogColumns || list == null || gridHeaderLabels == null || Math.Min(list.ClientSize.Width, gridHeader.ClientSize.Width) < 30) return;
+            sizingCatalogColumns = true;
+            try
+            {
+                // ClientSize already excludes the native vertical scrollbar. Keep columns
+                // inside it; the remaining header area is painted by our themed panel.
+                int width = Math.Max(1, Math.Min(gridHeader.ClientSize.Width, list.ClientSize.Width) - 2);
+                int[] widths = { (int)(width * 0.52), (int)(width * 0.14), 0 };
+                widths[2] = width - widths[0] - widths[1];
+                int x = 0;
+                for (int i = 0; i < widths.Length; i++)
+                {
+                    if (list.Columns[i].Width != widths[i]) list.Columns[i].Width = widths[i];
+                    gridHeaderLabels[i].Bounds = new Rectangle(x, 0, widths[i], Math.Max(0, gridHeader.Height - 1));
+                    x += widths[i];
+                }
+            }
+            finally { sizingCatalogColumns = false; }
+        }
+
         void PlaceDetails()
         {
-            if (listHost == null || detailPane == null) return;
-            if (listHost.ClientSize.Width >= 805)
+            if (listHost == null || detailPane == null || gridPane == null) return;
+            listHost.SuspendLayout();
+            try
             {
-                detailPane.Dock = DockStyle.Right;
-                detailPane.Width = Math.Min(350, Math.Max(285, listHost.ClientSize.Width / 3));
+                bool wide = listHost.ClientSize.Width >= 805;
+                gridPane.Padding = wide ? new Padding(0, 0, 10, 0) : new Padding(0, 0, 0, 10);
+                detailPane.Dock = wide ? DockStyle.Right : DockStyle.Bottom;
+                if (wide) detailPane.Width = Math.Min(370, Math.Max(300, listHost.ClientSize.Width / 3));
+                else detailPane.Height = Math.Max(92, Math.Min(205, listHost.ClientSize.Height / 2));
             }
-            else
-            {
-                detailPane.Dock = DockStyle.Bottom;
-                detailPane.Height = Math.Max(92, Math.Min(170, listHost.ClientSize.Height / 2));
-            }
+            finally { listHost.ResumeLayout(true); }
+            SizeCatalogColumns();
         }
 
         static int ToolPurpose(Entry e)
@@ -1069,8 +1117,7 @@ namespace RepairToolkit
         {
             selected = null; copy.Enabled = false; run.Enabled = false; open.Visible = false;
             info.Text = ""; tips.SetToolTip(info, "");
-            detailHeading.Text = GuideCatalog.L("Selected tool", "Wybrane narzędzie");
-            detailBox.Text = GuideCatalog.L("Select an item to see what it does.", "Wybierz pozycję, aby zobaczyć, co robi.");
+            SetDetailMessage(GuideCatalog.L("Select an item to see what it does.", "Wybierz pozycję, aby zobaczyć, co robi."));
         }
 
         void PopulateCatalogList(Category c)
@@ -1100,8 +1147,9 @@ namespace RepairToolkit
                 list.EndUpdate();
                 rebuildingCatalog = false;
             }
+            SizeCatalogColumns();
             if (list.Items.Count > 0) { list.Items[0].Selected = true; ShowEntry((Entry)list.Items[0].Tag); }
-            else detailBox.Text = GuideCatalog.L("No commands match this view. Select All tools.", "Brak narzędzi w tym widoku. Wybierz Wszystkie narzędzia.");
+            else SetDetailMessage(GuideCatalog.L("No commands match this view. Select All tools.", "Brak narzędzi w tym widoku. Wybierz Wszystkie narzędzia."));
         }
 
         void RenderBlocks(RichTextBox box, Category c)
@@ -1212,6 +1260,40 @@ namespace RepairToolkit
 
         bool CanRun(Entry e) { return !execution.Busy || !NeedsConsole(e); }
 
+        void SetDetailMessage(string message)
+        {
+            detailBox.Clear();
+            PutRaw(detailBox, message, fNorm, muted);
+            detailBox.Select(0, 0);
+        }
+
+        void RenderToolDetails(Entry e, string undo)
+        {
+            detailBox.Clear();
+            PutRaw(detailBox, e.Name + "\n", fDetailTitle, text);
+            PutRaw(detailBox, GuideCatalog.L("Risk: ", "Ryzyko: "), fNorm, muted);
+            PutRaw(detailBox, RiskLabel(e.Risk), fBold, RiskColor(e.Risk));
+            PutRaw(detailBox, "  |  " + (e.Admin ? Loc.T("Administrator required") :
+                GuideCatalog.L("No admin required", "Bez administratora")) + "\n\n", fNorm, muted);
+
+            PutRaw(detailBox, GuideCatalog.L("WHAT IT DOES", "CO ZROBI") + "\n", fDetailSection, accent);
+            PutRaw(detailBox, (e.Desc ?? "") + "\n\n", fNorm, text);
+            PutRaw(detailBox, GuideCatalog.L("ACTION AND REQUIREMENTS", "DZIAŁANIE I WYMAGANIA") + "\n", fDetailSection, accent);
+            PutRaw(detailBox, ActionLabel(e) + "\n", fNorm, text);
+            if (undo.Length > 0)
+            {
+                PutRaw(detailBox, "\n" + GuideCatalog.L("UNDO / RECOVERY", "COFNIĘCIE / PRZYWRACANIE") + "\n", fDetailSection, accent);
+                PutRaw(detailBox, undo + "\n", fNorm, text);
+            }
+            if (e.Shell == "Shortcut")
+            {
+                PutRaw(detailBox, "\n" + GuideCatalog.L("KEYBOARD SHORTCUT", "SKRÓT KLAWISZOWY") + "\n", fDetailSection, accent);
+                PutRaw(detailBox, e.Code, fBold, text);
+            }
+            detailBox.Select(0, 0);
+            detailBox.ScrollToCaret();
+        }
+
         void ShowEntry(Entry e)
         {
             selected = e;
@@ -1223,14 +1305,7 @@ namespace RepairToolkit
             string head = RiskLabel(e.Risk) + "  \u2022  " + e.Shell + (e.Admin ? "  \u2022  " + Loc.T("Administrator required") : "");
             info.Set(pills, undo.Length > 0 ? Loc.T("Undo: ") + undo : "");
             tips.SetToolTip(info, head + "\n" + (e.Desc ?? "") + (undo.Length > 0 ? "\n" + Loc.T("Undo: ") + undo : ""));
-            detailHeading.Text = e.Name;
-            detailBox.Text = GuideCatalog.L("WHAT IT DOES", "CO ZROBI") + "\r\n" + (e.Desc ?? "") +
-                "\r\n\r\n" + GuideCatalog.L("ACTION AND REQUIREMENTS", "DZIAŁANIE I WYMAGANIA") + "\r\n" + ActionLabel(e) + "\r\n" +
-                GuideCatalog.L("Risk: ", "Ryzyko: ") + RiskLabel(e.Risk) + "\r\n" +
-                (e.Admin ? Loc.T("Administrator required") : GuideCatalog.L("No administrator required by this tool", "Narzędzie nie wymaga administratora")) +
-                (undo.Length > 0 ? "\r\n\r\n" + Loc.T("Undo: ") + undo : "") +
-                (e.Shell == "Shortcut" ? "\r\n\r\n" + e.Code : "");
-            detailBox.SelectionStart = 0; detailBox.SelectionLength = 0;
+            RenderToolDetails(e, undo);
             copy.Enabled = true;
             run.Enabled = CanRun(e);
             run.Text = e.CopyOnly ? Loc.T("Copy (WinRE only)")

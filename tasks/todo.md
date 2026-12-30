@@ -137,3 +137,10 @@ Local verification (Windows 11):
 - [x] Source changes, review and static checks passed (0 failures).
 - [ ] WinForms tests for navigation, search, details, narrow layout, summary evidence, links and no service-session controls; both languages and five themes.
 - [ ] Windows CI build and executable verification. Real client and DPI/device testing remain separate.
+
+# 7.4.5 candidate refinement — selected tool panel
+- [x] Replace the catalog-only native header (including its unpainted right margin) with a completely themed header aligned with the actual list columns; leave other grids alone.
+- [x] Give details a distinct border/gutter, readable title, colored headings and concise risk/admin/undo sections; preserve selectable text and narrow layout.
+- [ ] Verify both languages, five themes, empty/long selections, resize, column alignment and painted gutter, without executing tools.
+- [x] Static validation: no failures.
+- [ ] Windows CI; candidate only, no master or release changes. Confirm the reported artifact on client hardware separately.

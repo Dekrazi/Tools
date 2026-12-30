@@ -4380,6 +4380,7 @@ Win+.                     Wybór emoji</block>
   <category id="changelog" group="Reference" title="Changelog" titlePl="Lista zmian" description="What changed in each version of Tools. The running version is shown at the top." descriptionPl="Co zmieniło się w kolejnych wersjach Tools. Uruchomiona wersja jest pokazana na górze.">
     <reference>
       <block kind="heading">7.4.5</block>
+      <block kind="text">Refined the selected-tool card with distinct typography, risk and requirements, and a themed header and gutter instead of the native header corner.</block>
       <block kind="text">Compact Dashboard quick access, unchanged symptom button sizes; ranked bilingual search, selected-tool details and optional purpose filter (all tools by default); evidence-based console summaries for spooler, device codes and pending reboot with explicit follow-up selection. Removed service session and its diagnostic capture buttons; console copy/export remain. No automatic repairs or persistence.</block>
       <block kind="heading">7.4.4</block>
       <block kind="text">Dashboard shows readings as they arrive, keeps partial results at a bounded timeout, and exposes PC overview and hardware inventory independently of telemetry. Workstation Setup separates Windows 10, Windows 11 and restore. Removed Performance options and the user-facing long-command probe; transport QA stays. Windows Update has a separate category, and activation moves to System Information. No change to company settings or risk prompts.</block>
@@ -4489,6 +4490,7 @@ Win+.                     Wybór emoji</block>
     </reference>
     <reference lang="pl">
       <block kind="heading">7.4.5</block>
+      <block kind="text">Dopracowano kartę wybranego narzędzia: wyraźna hierarchia tekstu, ryzyko i wymagania oraz separator i nagłówek w kolorach motywu zamiast natywnego narożnika.</block>
       <block kind="text">Kompaktowe skróty Pulpitu, rozmiary kafelków bez zmian; dwujęzyczne wyszukiwanie według trafności, opis wybranego narzędzia i opcjonalny filtr celu (domyślnie wszystkie). Wnioski konsoli oparte na dowodach dla bufora wydruku, kodów urządzeń i oczekującego restartu, z jawnym wyborem kolejnego narzędzia. Usunięto zlecenie serwisowe i zapis przed/po; kopiowanie i eksport konsoli pozostają. Bez automatycznych napraw i zapisu ustawień.</block>
       <block kind="heading">7.4.4</block>
       <block kind="text">Pulpit pokazuje odczyty na bieżąco, zachowuje częściowy wynik po limicie czasu i udostępnia przegląd komputera oraz wykaz sprzętu niezależnie od odczytów. Przygotowanie stanowiska rozdzielono na Windows 10, Windows 11 i przywracanie. Usunięto Opcje wydajności i autotest długiego polecenia z katalogu; test techniczny pozostaje. Windows Update ma oddzielną kategorię, a aktywacja jest w Informacjach o systemie. Bez zmian firmowych ustawień i potwierdzeń ryzyka.</block>

@@ -174,7 +174,7 @@ def verify(baseline=None):
           "Navigation uses the buffered tree control")
     info_lines = re.findall(r"info\.Set\(pills,([^\n]*)", program)
     check("entry.Desc" not in source["Workspace.cs"] and bool(info_lines) and all("e.Desc" not in line for line in info_lines)
-          and "list.ShowItemToolTips = true" in program and "item.ToolTipText = (e.Desc" in program and "detailBox.Text = GuideCatalog.L" in program,
+          and "list.ShowItemToolTips = true" in program and "item.ToolTipText = (e.Desc" in program and "RenderToolDetails(e, undo)" in program,
           "Command list retains hover/code and visible selected-tool details")
     check("class ServiceSessionDialog" not in source["Workspace.cs"] and "CaptureSessionScan" not in source["Diagnostics.cs"],
           "Unused service-session UI and capture removed")
