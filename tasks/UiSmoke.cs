@@ -210,6 +210,8 @@ static class UiSmoke
               ", state=" + Field<Label>(panel, "state").Text + ", raw fixture output=" + output.Text +
               ", summary=" + Field<ResultSummaryControl>(panel, "resultText").Summary);
         panel.Restore(summarySnapshot);
+        Task threadUpdate = Task.Run(() => Call(panel, "SetResult", stopped));
+        Until(() => threadUpdate.IsCompleted, 10000, "Worker-thread summary dispatch"); threadUpdate.GetAwaiter().GetResult();
         Check(Field<Panel>(panel, "resultPanel").Visible && Field<ResultSummaryControl>(panel, "resultText").Summary.Contains("Spooler Stopped Automatic"), "Summary not restored");
         Paint(Field<ResultSummaryControl>(panel, "resultText"));
         var follow = Field<FlowLayoutPanel>(panel, "followupBar").Controls.Cast<Button>().First();

@@ -776,6 +776,16 @@ namespace RepairToolkit
 
         void SetResult(ConsoleFinding finding)
         {
+            // PowerShell stream completion may resume on a worker (especially
+            // during a modal/fixture message loop). Creating controls there can
+            // bind child HWNDs to a different thread and even erase their text.
+            // Marshal the entire summary update to this visible console's owner.
+            if (IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                Invoke(new Action<ConsoleFinding>(SetResult), finding);
+                return;
+            }
             result = finding;
             foreach (Control control in followupBar.Controls.Cast<Control>().ToArray()) control.Dispose();
             followupBar.Controls.Clear();
