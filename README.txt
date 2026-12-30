@@ -16,7 +16,7 @@ BUILD (one time, nothing to install)
 
 NOTHING IS LEFT ON THE PC
   No settings, no log. It always starts in English with the cyan color; the EN / PL buttons and the Color menu
-  (green, magenta, cyan, red, white) change language and color for the current run only. The only files it ever creates
+  (green, magenta, cyan, red, white and full light) change language and color for the current run only. The only files it ever creates
   are the ones you explicitly request (reports, support bundle, selected-data backup) and the two Workstation Setup backups made when you run setup.
 
 USE

@@ -32,7 +32,7 @@ The interface is available in **English and Polish** (titles, descriptions, tool
 - **Workstation Setup** - a numbered, repeatable procedure for preparing every new PC the same way, as two separate sets (Windows 11 and Windows 10), with backup and restore (see below).
 - **Knowledge base** with clickable troubleshooting playbooks, event IDs, error codes, BIOS/boot keys, hardware bench runbook, ports and IP ranges, tool licences, Windows 11 setup without a Microsoft account, an intake and hand-over checklist, and a changelog. The group starts collapsed; click its header to open it.
 - **Command-line mode** for unattended use: `Tools.exe --run "Ping a host" --param 8.8.8.8 --out result.txt`.
-- **Five color themes** (cyan by default, green, magenta, red, white) and a language switch; nothing is stored between runs.
+- **Six color themes** (five dark palettes: cyan by default, green, magenta, red, white; plus a full light palette) and a language switch; nothing is stored between runs.
 - **The app itself never downloads anything.** The only web links are search links and official vendor pages that *you* open (commands you run may of course use the network, for example ping or Windows Update).
 
 ## Install

@@ -3091,7 +3091,7 @@ if ($errors.Count -gt 0) { Tr "Failed steps: $($errors.Count)" "Nieudane kroki: 
       <block kind="text">Undo — Caution and High commands show a short "how to undo" note in the confirmation, in the list and at the top of the console.</block>
       <block kind="text">Open — entries marked Open start a normal Windows tool; copy-only entries (Windows Recovery) only copy the command.</block>
       <block kind="heading">Appearance and language</block>
-      <block kind="text">Color — green, magenta, cyan, red or white. EN / PL switches the language. Nothing is saved: the app starts in English with cyan.</block>
+      <block kind="text">Color — five dark themes (green, magenta, cyan, red, white accent) and a full light theme. EN / PL switches the language. Nothing is saved: the app starts in English with dark cyan.</block>
       <block kind="heading">Command line</block>
       <block kind="mono">Tools.exe --run "Ping a host" --param 8.8.8.8 --out result.txt
 Tools.exe --list --out commands.txt</block>
@@ -3124,7 +3124,7 @@ Tools.exe --list --out commands.txt</block>
       <block kind="text">Cofanie — polecenia Uwaga i Wysokie pokazują krótką wskazówkę, jak cofnąć zmianę, w potwierdzeniu, na liście i na początku konsoli.</block>
       <block kind="text">Otwórz — wpisy oznaczone Otwórz uruchamiają zwykłe narzędzie Windows; wpisy tylko do kopiowania (Środowisko odzyskiwania) kopiują samo polecenie.</block>
       <block kind="heading">Wygląd i język</block>
-      <block kind="text">Kolor — zielony, magenta, cyjan, czerwony lub biały. EN / PL przełącza język. Nic nie jest zapisywane: aplikacja startuje po angielsku w kolorze cyjan.</block>
+      <block kind="text">Kolor — pięć ciemnych motywów (zielony, magenta, cyjan, czerwony, biały akcent) i pełny jasny motyw. EN / PL przełącza język. Nic nie jest zapisywane: aplikacja startuje po angielsku w ciemnym motywie cyjan.</block>
       <block kind="heading">Wiersz poleceń</block>
       <block kind="mono">Tools.exe --run "Ping a host" --param 8.8.8.8 --out result.txt
 Tools.exe --list --out commands.txt</block>
